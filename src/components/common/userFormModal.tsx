@@ -27,7 +27,7 @@ type UserFormModalProps = {
   open: boolean;
   onOpenChange: (value: boolean) => void;
   formData: UserForm;
-  setFormData: (data: any) => void;
+  setFormData: (data: UserForm) => void;
   onSubmit: () => void;
   loading?: boolean;
 };

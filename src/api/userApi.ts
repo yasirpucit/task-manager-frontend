@@ -11,7 +11,7 @@ export const userApi = {
     axiosClient.patch(`/users/${id}`, data),
   delete: (id: string) => axiosClient.delete(`/users/${id}`),
   getAllPaginated: (skip?: number, limit?: number) => {
-    const params: Record<string, any> = {};
+    const params: Record<string, number> = {};
     if (skip) params.skip = skip;
     if (limit) params.limit = limit;
 

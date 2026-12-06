@@ -1,12 +1,13 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
+import { getErrorMessage } from "@/utils/errorUtils";
 
 import { Button } from "@/components/ui/button";
 
 import { Badge } from "@/components/ui/badge";
 import { ConfirmDialog } from "../components/common/confirmationDialog";
 import { DataTable } from "@/components/common/dataTable";
-import { UserFormModal } from "@/components/common/UserFormModal";
+import { UserFormModal } from "@/components/common/userFormModal";
 
 import { useToast } from "@/hooks/use-toast";
 
@@ -52,28 +53,31 @@ export default function Users() {
   });
 
   // --- Fetch all users ---
-  const fetchUsers = async (skip: number = 0, limit: number = 5) => {
-    setUsersLoading(true);
-    try {
-      const res = await userApi.getAllPaginated(skip, limit);
-      const { users = [], pagination } = res.data;
-      setPagination(pagination);
-      setUsers(users);
-    } catch (err: any) {
-      console.error(err);
-      toast({
-        title: "Failed to fetch users",
-        description: err?.response?.data?.message || "Please try again",
-        variant: "destructive",
-      });
-    } finally {
-      setUsersLoading(false);
-    }
-  };
+  const fetchUsers = useCallback(
+    async (skip: number = 0, limit: number = 5) => {
+      setUsersLoading(true);
+      try {
+        const res = await userApi.getAllPaginated(skip, limit);
+        const { users = [], pagination } = res.data;
+        setPagination(pagination);
+        setUsers(users);
+      } catch (err) {
+        console.error(err);
+        toast({
+          title: "Failed to fetch users",
+          description: getErrorMessage(err, "Please try again"),
+          variant: "destructive",
+        });
+      } finally {
+        setUsersLoading(false);
+      }
+    },
+    [toast],
+  );
 
   useEffect(() => {
     fetchUsers(pagination.skip, pagination.limit);
-  }, [pagination.skip, pagination.limit]);
+  }, [fetchUsers, pagination.skip, pagination.limit]);
 
   // --- Create user ---
   const handleCreateUser = async () => {
@@ -109,11 +113,11 @@ export default function Users() {
         status: UserStatus.ACTIVE,
       });
       await fetchUsers(0, pagination.limit);
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
       toast({
         title: "Failed to create user",
-        description: err?.response?.data?.message || "Please try again",
+        description: getErrorMessage(err, "Please try again"),
         variant: "destructive",
       });
     } finally {
@@ -149,11 +153,11 @@ export default function Users() {
       setIsEditDialogOpen(false);
       setSelectedUserId(null);
       await fetchUsers(pagination.skip, pagination.limit);
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
       toast({
         title: "Failed to update user",
-        description: err?.response?.data?.message || "Please try again",
+        description: getErrorMessage(err, "Please try again"),
         variant: "destructive",
       });
     } finally {
@@ -174,11 +178,11 @@ export default function Users() {
       await userApi.delete(selectedUserId);
       toast({ title: "User deleted" });
       await fetchUsers(0, pagination.limit);
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
       toast({
         title: "Failed to delete user",
-        description: err?.response?.data?.message || "Please try again",
+        description: getErrorMessage(err, "Please try again"),
         variant: "destructive",
       });
     } finally {

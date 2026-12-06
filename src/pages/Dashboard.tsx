@@ -190,7 +190,7 @@ export default function Dashboard() {
                         </span>
                         <span className="text-xs text-muted-foreground">•</span>
                         <span className="text-xs text-muted-foreground">
-                          {(task.assignedTo as any)?.name || "Unassigned"}
+                          {task.assignedTo?.name || "Unassigned"}
                         </span>
                       </div>
                     </div>

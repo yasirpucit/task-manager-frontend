@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Plus, Pencil, Trash2 } from "lucide-react";
+import { getErrorMessage } from "@/utils/errorUtils";
 
 import { Button } from "@/components/ui/button";
 
@@ -66,28 +67,31 @@ export default function Tasks() {
     fetchUsers();
   }, []);
   // Fetch tasks on page load
-  const fetchTasks = async (skip: number, limit: number) => {
-    setTasksLoading(true);
-    try {
-      const response = await tasksApi.getTasks(skip, limit);
-      const { tasks = [], pagination } = response.data;
-      setTasks(tasks);
-      setPagination(pagination);
-    } catch (err: any) {
-      console.error("Failed to load tasks:", err);
-      toast({
-        title: "Failed to load tasks",
-        description: err?.response?.data?.message || "Could not fetch tasks",
-        variant: "destructive",
-      });
-    } finally {
-      setTasksLoading(false);
-    }
-  };
+  const fetchTasks = useCallback(
+    async (skip: number, limit: number) => {
+      setTasksLoading(true);
+      try {
+        const response = await tasksApi.getTasks(skip, limit);
+        const { tasks = [], pagination } = response.data;
+        setTasks(tasks);
+        setPagination(pagination);
+      } catch (err) {
+        console.error("Failed to load tasks:", err);
+        toast({
+          title: "Failed to load tasks",
+          description: getErrorMessage(err, "Could not fetch tasks"),
+          variant: "destructive",
+        });
+      } finally {
+        setTasksLoading(false);
+      }
+    },
+    [toast],
+  );
 
   useEffect(() => {
     fetchTasks(pagination.skip, pagination.limit);
-  }, [pagination.skip, pagination.limit]);
+  }, [fetchTasks, pagination.skip, pagination.limit]);
 
   // Handlers for adding, editing, and deleting tasks
   const handleAdd = async () => {
@@ -103,11 +107,11 @@ export default function Tasks() {
       setIsAddDialogOpen(false);
       setFormData(emptyForm);
       fetchTasks(0, pagination.limit); // Refresh task list
-    } catch (err: any) {
+    } catch (err) {
       console.error("Create task error", err);
       toast({
         title: "Failed to create task",
-        description: err?.response?.data?.message || "Please try again",
+        description: getErrorMessage(err, "Please try again"),
         variant: "destructive",
       });
     } finally {
@@ -126,11 +130,11 @@ export default function Tasks() {
       setSelectedTaskId(null);
       setFormData(emptyForm);
       fetchTasks(pagination.skip, pagination.limit); // Refresh task list
-    } catch (err: any) {
+    } catch (err) {
       console.error("Update task error", err);
       toast({
         title: "Failed to update task",
-        description: err?.response?.data?.message || "Please try again",
+        description: getErrorMessage(err, "Please try again"),
         variant: "destructive",
       });
     } finally {
@@ -150,11 +154,11 @@ export default function Tasks() {
       await tasksApi.deleteTask(selectedTaskId);
       toast({ title: "Task deleted" });
       fetchTasks(0, pagination.limit); // Refresh task list
-    } catch (err: any) {
+    } catch (err) {
       console.error("Delete task error", err);
       toast({
         title: "Failed to delete task",
-        description: err?.response?.data?.message || "Please try again",
+        description: getErrorMessage(err, "Please try again"),
         variant: "destructive",
       });
     } finally {
@@ -171,7 +175,7 @@ export default function Tasks() {
       description: task.description || "",
       status: task.status,
       priority: task.priority,
-      assignedTo: (task.assignedTo as any)._id || "",
+      assignedTo: task.assignedTo?._id || "",
     });
     setIsEditDialogOpen(true);
   };

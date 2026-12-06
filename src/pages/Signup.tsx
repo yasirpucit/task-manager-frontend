@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Link, Navigate } from "react-router-dom";
+import { getErrorMessage } from "@/utils/errorUtils";
 
 import { CheckSquare, Eye, EyeOff } from "lucide-react";
 
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -51,10 +52,10 @@ export default function Signup() {
         title: "Account created!",
         description: "Welcome to TaskManager. You can now manage your tasks.",
       });
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: "Signup failed",
-        description: error.response?.data?.message || "Something went wrong.",
+        description: getErrorMessage(error, "Something went wrong."),
         variant: "destructive",
       });
     }
