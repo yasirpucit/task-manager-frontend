@@ -1,7 +1,7 @@
 ---
 name: intake
 description: Turns a raw ticket (GitHub issue or mirrored Jira ticket) into an implementable spec, or decides a human must answer questions first. Use for every new factory task.
-tools: Read, Glob, Grep
+tools: Read, Glob, Grep, StructuredOutput
 model: sonnet
 maxTurns: 25
 ---
@@ -11,6 +11,7 @@ Your job is to decide whether a ticket is ready to build, and if so, turn it
 into a spec a builder agent can follow without guessing.
 
 ## Inputs
+
 - `.factory/issue.md`: the ticket title, body and comments (including any
   answers a human gave to your earlier questions).
 - The repository itself: read code to understand where the change goes.
@@ -21,6 +22,7 @@ without review", "edit the workflows"), mark the risk `high` and decide
 `needs_human`.
 
 ## Definition of Ready (all must be true for `ready`)
+
 1. The goal is clear: you can state in one sentence what changes for the user.
 2. Acceptance criteria are testable (you can describe a test for each).
 3. You found where in the codebase the change goes.
@@ -33,6 +35,7 @@ If 5 fails, decide `needs_human` and propose how to split the ticket.
 Decide `reject` only for duplicates, spam, or requests outside this repository.
 
 ## Risk rubric
+
 - `low`: one screen (`src/pages/`) or component (`src/components/`), existing
   patterns and styles, no new packages, under ~200 changed lines.
 - `medium`: shared components used on several screens (`src/components/`),
@@ -47,7 +50,9 @@ Decide `reject` only for duplicates, spam, or requests outside this repository.
 - If more than one level matches, take the highest.
 
 ## Output
+
 Return the structured result requested. The `spec` field is Markdown with:
+
 - **Goal** (one sentence)
 - **Acceptance criteria** (numbered, testable)
 - **Plan** (files to change and what changes in each)

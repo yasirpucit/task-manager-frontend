@@ -124,7 +124,7 @@ jobs:
           claude_args: |
             --agent builder
             --max-turns 60
-            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(npm test:*),Bash(npm run lint:*),Bash(npm run build:*),Bash(npx tsc:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(ls:*)"
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(npm test:*),Bash(npm run lint:*),Bash(npm run build:*),Bash(npx tsc:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(ls:*),StructuredOutput"
             --json-schema '{"type":"object","properties":{"status":{"type":"string","enum":["done","blocked"]},"pr_title":{"type":"string"},"summary":{"type":"string"},"checks_passed":{"type":"boolean"},"question":{"type":"string"}},"required":["status","summary"]}'
 
       - name: Commit, push and open or update the PR
