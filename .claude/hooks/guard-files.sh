@@ -8,12 +8,12 @@ FILE_PATH="${FILE_PATH//\\//}"
 
 PROTECTED=(
   ".env"
-  # ".github/"
-  # ".claude/"
-  # ".git/"
-  # "CODEOWNERS"
-  # ".pem"
-  # ".key"
+  ".github/"
+  ".claude/"
+  ".git/"
+  "CODEOWNERS"
+  ".pem"
+  ".key"
   "secrets"
 )
 
