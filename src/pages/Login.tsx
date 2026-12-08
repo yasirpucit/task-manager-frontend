@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { CheckSquare, Eye, EyeOff } from "lucide-react";
+import { getErrorMessage } from "@/utils/errorUtils";
 
-import { useAuth } from "@/contexts/AuthContext";
+import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -42,10 +43,10 @@ export default function Login() {
         title: "Welcome back!",
         description: "You have successfully signed in.",
       });
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: "Login failed",
-        description: error.response?.data?.message || "Invalid credentials.",
+        description: getErrorMessage(error, "Invalid credentials."),
         variant: "destructive",
       });
     }

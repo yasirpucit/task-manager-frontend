@@ -1,0 +1,331 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { AxiosError, AxiosHeaders } from "axios";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import Tasks from "@/pages/Tasks";
+import { Toaster } from "@/components/ui/toaster";
+import { tasksApi } from "@/api/taskApi";
+import { userApi } from "@/api/userApi";
+import { TaskPriority, TaskStatus } from "@/constants/enum";
+import { Task } from "@/types/task";
+
+// Replace the API modules so no test ever reaches the backend.
+vi.mock("@/api/taskApi", () => ({
+  tasksApi: {
+    getTasks: vi.fn(),
+    getTaskById: vi.fn(),
+    createTask: vi.fn(),
+    updateTask: vi.fn(),
+    deleteTask: vi.fn(),
+  },
+}));
+
+vi.mock("@/api/userApi", () => ({
+  userApi: {
+    getAll: vi.fn(),
+    getById: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    delete: vi.fn(),
+    getAllPaginated: vi.fn(),
+  },
+}));
+
+const mockedTasksApi = vi.mocked(tasksApi);
+const mockedUserApi = vi.mocked(userApi);
+
+const sampleTasks: Task[] = [
+  {
+    _id: "t1",
+    title: "Write report",
+    description: "Quarterly numbers",
+    status: TaskStatus.PENDING,
+    priority: TaskPriority.HIGH,
+    assignedTo: { _id: "u1", name: "Alice", email: "alice@example.com" },
+    updatedAt: "2026-01-01T00:00:00.000Z",
+  },
+  {
+    _id: "t2",
+    title: "Fix bug",
+    description: "Login page crash",
+    status: TaskStatus.IN_PROGRESS,
+    priority: TaskPriority.LOW,
+    updatedAt: "2026-01-02T00:00:00.000Z",
+  },
+];
+
+// axiosClient's response interceptor unwraps response.data, so the API
+// functions resolve to the response body: { data: {...} }.
+const tasksResponse = (tasks: Task[]) => ({
+  data: {
+    tasks,
+    pagination: {
+      skip: 0,
+      limit: 5,
+      total: tasks.length,
+      totalPages: 1,
+      page: 1,
+    },
+  },
+});
+
+// The API functions are typed as returning AxiosResponse, but at runtime
+// they resolve to the unwrapped body. Cast once here.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const resolved = (value: unknown) => Promise.resolve(value as any);
+
+const apiError = (message: string, status = 500) =>
+  new AxiosError(message, String(status), undefined, undefined, {
+    status,
+    statusText: "Error",
+    headers: {},
+    config: { headers: new AxiosHeaders() },
+    data: { message },
+  });
+
+const renderTasks = () =>
+  render(
+    <>
+      <Tasks />
+      <Toaster />
+    </>
+  );
+
+const rowFor = async (title: string) => {
+  const cell = await screen.findByText(title);
+  const row = cell.closest("tr");
+  if (!row) throw new Error(`No table row found for "${title}"`);
+  return row;
+};
+
+// Each row's action buttons are icon-only: [edit, delete].
+const actionButtons = (row: HTMLElement) => {
+  const [edit, remove] = within(row).getAllByRole("button");
+  return { edit, remove };
+};
+
+describe("Tasks page", () => {
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    mockedUserApi.getAll.mockImplementation(() =>
+      resolved({ data: [{ _id: "u1", name: "Alice" }] })
+    );
+    mockedTasksApi.getTasks.mockImplementation(() =>
+      resolved(tasksResponse(sampleTasks))
+    );
+  });
+
+  it("renders the task list from the API", async () => {
+    renderTasks();
+
+    const firstRow = await rowFor("Write report");
+    expect(within(firstRow).getByText("Quarterly numbers")).toBeInTheDocument();
+    expect(within(firstRow).getByText("pending")).toBeInTheDocument();
+    expect(within(firstRow).getByText("high")).toBeInTheDocument();
+    expect(within(firstRow).getByText("Alice")).toBeInTheDocument();
+
+    const secondRow = await rowFor("Fix bug");
+    expect(within(secondRow).getByText("--")).toBeInTheDocument();
+
+    expect(mockedTasksApi.getTasks).toHaveBeenCalledWith(0, 5);
+  });
+
+  it("shows the empty state when there are no tasks", async () => {
+    mockedTasksApi.getTasks.mockImplementation(() =>
+      resolved(tasksResponse([]))
+    );
+    renderTasks();
+
+    expect(await screen.findByText("No tasks available")).toBeInTheDocument();
+  });
+
+  it("creates a task and refreshes the list", async () => {
+    const user = userEvent.setup();
+    mockedTasksApi.createTask.mockImplementation(() => resolved({ data: {} }));
+    renderTasks();
+    await rowFor("Write report");
+
+    const newTask: Task = {
+      _id: "t3",
+      title: "Plan sprint",
+      description: "Next two weeks",
+      status: TaskStatus.PENDING,
+      priority: TaskPriority.MEDIUM,
+      updatedAt: "2026-01-03T00:00:00.000Z",
+    };
+    mockedTasksApi.getTasks.mockImplementation(() =>
+      resolved(tasksResponse([...sampleTasks, newTask]))
+    );
+
+    await user.click(screen.getByRole("button", { name: /add task/i }));
+    const dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByLabelText("Title"), "Plan sprint");
+    await user.type(
+      within(dialog).getByLabelText("Description"),
+      "Next two weeks"
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(mockedTasksApi.createTask).toHaveBeenCalledWith({
+        title: "Plan sprint",
+        description: "Next two weeks",
+        status: TaskStatus.PENDING,
+        priority: TaskPriority.MEDIUM,
+        assignedTo: "",
+      })
+    );
+    expect(await screen.findByText("Task created")).toBeInTheDocument();
+    expect(await rowFor("Plan sprint")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    );
+  });
+
+  it("does not create a task without a title", async () => {
+    const user = userEvent.setup();
+    renderTasks();
+    await rowFor("Write report");
+
+    await user.click(screen.getByRole("button", { name: /add task/i }));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByText("Title is required")).toBeInTheDocument();
+    expect(mockedTasksApi.createTask).not.toHaveBeenCalled();
+  });
+
+  it("edits a task with its existing values pre-filled", async () => {
+    const user = userEvent.setup();
+    mockedTasksApi.updateTask.mockImplementation(() => resolved({ data: {} }));
+    renderTasks();
+
+    await user.click(actionButtons(await rowFor("Write report")).edit);
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Edit Task")).toBeInTheDocument();
+
+    const titleInput = within(dialog).getByLabelText("Title");
+    expect(titleInput).toHaveValue("Write report");
+    await user.clear(titleInput);
+    await user.type(titleInput, "Write final report");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+
+    await waitFor(() =>
+      expect(mockedTasksApi.updateTask).toHaveBeenCalledWith("t1", {
+        title: "Write final report",
+        description: "Quarterly numbers",
+        status: TaskStatus.PENDING,
+        priority: TaskPriority.HIGH,
+        assignedTo: "u1",
+      })
+    );
+    expect(await screen.findByText("Task updated")).toBeInTheDocument();
+    // List is re-fetched after the update.
+    await waitFor(() =>
+      expect(mockedTasksApi.getTasks).toHaveBeenCalledTimes(2)
+    );
+  });
+
+  it("deletes a task after confirmation", async () => {
+    const user = userEvent.setup();
+    mockedTasksApi.deleteTask.mockImplementation(() => resolved({ data: {} }));
+    renderTasks();
+
+    await user.click(actionButtons(await rowFor("Fix bug")).remove);
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Delete Task")).toBeInTheDocument();
+
+    mockedTasksApi.getTasks.mockImplementation(() =>
+      resolved(tasksResponse([sampleTasks[0]]))
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+
+    await waitFor(() =>
+      expect(mockedTasksApi.deleteTask).toHaveBeenCalledWith("t2")
+    );
+    expect(await screen.findByText("Task deleted")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByText("Fix bug")).not.toBeInTheDocument()
+    );
+  });
+
+  it("does not delete when the confirmation is cancelled", async () => {
+    const user = userEvent.setup();
+    renderTasks();
+
+    await user.click(actionButtons(await rowFor("Fix bug")).remove);
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    );
+    expect(mockedTasksApi.deleteTask).not.toHaveBeenCalled();
+    expect(screen.getByText("Fix bug")).toBeInTheDocument();
+  });
+
+  describe("when the API fails", () => {
+    it("shows the server's error message when loading tasks fails", async () => {
+      mockedTasksApi.getTasks.mockImplementation(() =>
+        Promise.reject(apiError("Database unavailable"))
+      );
+      renderTasks();
+
+      expect(
+        await screen.findByText("Failed to load tasks")
+      ).toBeInTheDocument();
+      expect(screen.getByText("Database unavailable")).toBeInTheDocument();
+      expect(screen.getByText("No tasks available")).toBeInTheDocument();
+    });
+
+    it("falls back to a generic message for non-HTTP errors", async () => {
+      mockedTasksApi.getTasks.mockImplementation(() =>
+        Promise.reject(new Error("Network down"))
+      );
+      renderTasks();
+
+      expect(
+        await screen.findByText("Could not fetch tasks")
+      ).toBeInTheDocument();
+    });
+
+    it("keeps the dialog open and shows an error when creating fails", async () => {
+      const user = userEvent.setup();
+      mockedTasksApi.createTask.mockImplementation(() =>
+        Promise.reject(apiError("Title already exists", 400))
+      );
+      renderTasks();
+      await rowFor("Write report");
+
+      await user.click(screen.getByRole("button", { name: /add task/i }));
+      const dialog = await screen.findByRole("dialog");
+      await user.type(within(dialog).getByLabelText("Title"), "Write report");
+      await user.click(within(dialog).getByRole("button", { name: "Save" }));
+
+      expect(
+        await screen.findByText("Failed to create task")
+      ).toBeInTheDocument();
+      expect(screen.getByText("Title already exists")).toBeInTheDocument();
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+    });
+
+    it("shows an error when deleting fails", async () => {
+      const user = userEvent.setup();
+      mockedTasksApi.deleteTask.mockImplementation(() =>
+        Promise.reject(apiError("Not allowed", 403))
+      );
+      renderTasks();
+
+      await user.click(actionButtons(await rowFor("Fix bug")).remove);
+      const dialog = await screen.findByRole("dialog");
+      await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+
+      expect(
+        await screen.findByText("Failed to delete task")
+      ).toBeInTheDocument();
+      expect(screen.getByText("Not allowed")).toBeInTheDocument();
+      expect(screen.getByText("Fix bug")).toBeInTheDocument();
+    });
+  });
+});

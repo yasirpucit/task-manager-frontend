@@ -1,8 +1,9 @@
 import axios from "axios";
 
+const apiUrl = import.meta.env.VITE_API_URL;
 // Create instance
 const axiosClient = axios.create({
-  baseURL: import.meta.env.VITE_API_URL, // adjust as needed
+  baseURL: `${apiUrl}/api/v1`, // adjust as needed
   headers: {
     "Content-Type": "application/json",
   },
@@ -18,7 +19,7 @@ axiosClient.interceptors.request.use(
     }
     return config;
   },
-  (error) => Promise.reject(error)
+  (error) => Promise.reject(error),
 );
 
 // Response interceptor — handle errors globally
@@ -45,7 +46,7 @@ axiosClient.interceptors.response.use(
 
     // Any other errors
     return Promise.reject(error);
-  }
+  },
 );
 
 export default axiosClient;
