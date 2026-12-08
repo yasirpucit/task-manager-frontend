@@ -34,7 +34,8 @@ docs/jira-automation-rule.md
 ```
 
 ## Repository settings checklist
-Secrets: `ANTHROPIC_API_KEY`, `FACTORY_APP_PRIVATE_KEY`, `JIRA_API_TOKEN` (optional)
+
+Secrets: `CLAUDE_CODE_OAUTH_TOKEN`, `FACTORY_APP_PRIVATE_KEY`, `JIRA_API_TOKEN` (optional)
 Variables: `FACTORY_APP_ID`, `FACTORY_BOT_NAME` (e.g. `my-factory[bot]`),
 `FACTORY_AUTONOMY` (`suggest` | `auto-low` | `auto-medium`, start with `suggest`),
 `FACTORY_HUMAN_REVIEWERS` (comma-separated logins), `FACTORY_MAX_ROUNDS` (default 3),
