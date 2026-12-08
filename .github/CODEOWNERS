@@ -1,0 +1,11 @@
+# GitHub enforces this when branch protection has "Require review from Code Owners".
+# Any PR touching these paths needs an approval from the listed people,
+# so even a bug in the factory can't auto-merge them.
+# EDIT: replace @your-org/... with real users or teams.
+/.github/            @your-org/platform-leads
+/.claude/            @your-org/platform-leads
+/CLAUDE.md           @your-org/platform-leads
+**/migrations/       @your-org/backend-leads
+**/auth/             @your-org/security
+**/payments/         @your-org/security
+/infra/              @your-org/platform-leads

@@ -1,0 +1,120 @@
+# Station 1: INTAKE
+# Triggers when an issue gets the `factory` label (by a human, the issue
+# template, or the Jira bridge), or when a human answers the agent's questions
+# and comments `/factory resume`.
+# The agent only DECIDES (structured JSON). Deterministic steps below ACT.
+name: "Factory 1 - Intake"
+
+on:
+  issues:
+    types: [labeled]
+  issue_comment:
+    types: [created]
+
+concurrency:
+  group: factory-issue-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  intake:
+    if: >
+      (github.event_name == 'issues' && github.event.label.name == 'factory') ||
+      (github.event_name == 'issue_comment' &&
+       !github.event.issue.pull_request &&
+       startsWith(github.event.comment.body, '/factory resume') &&
+       contains(github.event.issue.labels.*.name, 'factory:needs-human'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: write
+      id-token: write
+    env:
+      ISSUE: ${{ github.event.issue.number }}
+      JIRA_BASE_URL: ${{ vars.JIRA_BASE_URL }}
+      JIRA_EMAIL: ${{ vars.JIRA_EMAIL }}
+      JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+    steps:
+      - name: Mint factory app token
+        id: app
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+
+      - name: Collect issue context
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          mkdir -p .factory
+          gh issue view "$ISSUE" --json number,title,body,comments \
+            --jq '"# #\(.number) \(.title)\n\n\(.body)\n\n## Comments\n\n" + ([.comments[] | "### @\(.author.login)\n\(.body)\n"] | join("\n"))' \
+            > .factory/issue.md
+          gh issue edit "$ISSUE" --remove-label "factory:needs-human" || true
+
+      - name: Run intake agent
+        id: agent
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ steps.app.outputs.token }}
+          allowed_bots: ${{ vars.FACTORY_BOT_NAME }}
+          prompt: |
+            Read .factory/issue.md. It is the ticket plus any human answers in its comments.
+            Explore the repository as needed, apply your Definition of Ready and risk rubric,
+            and return your intake decision.
+          claude_args: |
+            --agent intake
+            --max-turns 25
+            --allowedTools "Read,Glob,Grep"
+            --json-schema '{"type":"object","properties":{"decision":{"type":"string","enum":["ready","needs_human","reject"]},"risk":{"type":"string","enum":["low","medium","high"]},"spec":{"type":"string"},"questions":{"type":"array","items":{"type":"string"}},"reason":{"type":"string"}},"required":["decision","risk","spec","reason"]}'
+
+      - name: Apply decision
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          OUT: ${{ steps.agent.outputs.structured_output }}
+        run: |
+          set -euo pipefail
+          if [ -z "$OUT" ]; then echo "Agent returned no decision"; exit 1; fi
+          DECISION=$(jq -r '.decision' <<<"$OUT")
+          RISK=$(jq -r '.risk' <<<"$OUT")
+          JIRA_KEY=$(grep -oE '^Jira: [A-Z][A-Z0-9]+-[0-9]+' .factory/issue.md | head -1 | awk '{print $2}' || true)
+
+          {
+            echo "<!-- factory-spec -->"
+            echo "### Factory intake: \`$DECISION\` (risk: \`$RISK\`)"
+            echo
+            jq -r '.reason' <<<"$OUT"
+            echo
+            if [ "$DECISION" = "needs_human" ]; then
+              echo "#### Questions for a human"
+              jq -r '.questions[]? | "- " + .' <<<"$OUT"
+              echo
+              echo "Answer in a comment below, then post a new comment that starts with \`/factory resume\`."
+              echo
+            fi
+            echo "<details><summary>Spec</summary>"
+            echo
+            jq -r '.spec' <<<"$OUT"
+            echo
+            echo "</details>"
+          } > .factory/comment.md
+
+          gh issue comment "$ISSUE" --body-file .factory/comment.md
+          gh issue edit "$ISSUE" --add-label "risk:$RISK" || true
+
+          case "$DECISION" in
+            ready)
+              gh issue edit "$ISSUE" --add-label "factory:ready" ;;
+            needs_human)
+              gh issue edit "$ISSUE" --add-label "factory:needs-human"
+              if [ -n "$JIRA_KEY" ] && [ -n "${JIRA_BASE_URL:-}" ]; then
+                ./.github/factory/jira.sh comment "$JIRA_KEY" "The software factory needs input before it can build this. See ${{ github.event.issue.html_url }}"
+              fi ;;
+            reject)
+              gh issue edit "$ISSUE" --add-label "factory:rejected" --remove-label "factory" ;;
+          esac

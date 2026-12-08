@@ -1,0 +1,186 @@
+# Station 2: BUILDER
+# new mode: issue labeled `factory:ready` -> branch factory/issue-N, build, open PR
+# fix mode: PR labeled `factory:changes-requested` (by the approver gate), or a
+#           human comments `/factory fix <instructions>` on a factory PR
+# The agent edits files only. This workflow commits, pushes and opens the PR.
+name: "Factory 2 - Build"
+
+on:
+  issues:
+    types: [labeled]
+  pull_request:
+    types: [labeled]
+  issue_comment:
+    types: [created]
+
+concurrency:
+  group: factory-build-${{ github.event.issue.number || github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: >
+      (github.event_name == 'issues' && github.event.label.name == 'factory:ready') ||
+      (github.event_name == 'pull_request' && github.event.label.name == 'factory:changes-requested' &&
+       startsWith(github.event.pull_request.head.ref, 'factory/')) ||
+      (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
+       startsWith(github.event.comment.body, '/factory fix'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+    steps:
+      - name: Mint factory app token
+        id: app
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+
+      - name: Resolve mode, branch and issue
+        id: ctx
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = "issues" ]; then
+            echo "mode=new" >> "$GITHUB_OUTPUT"
+            echo "issue=${{ github.event.issue.number }}" >> "$GITHUB_OUTPUT"
+            echo "branch=factory/issue-${{ github.event.issue.number }}" >> "$GITHUB_OUTPUT"
+          else
+            PR=${{ github.event.pull_request.number || github.event.issue.number }}
+            HEAD=$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json headRefName --jq .headRefName)
+            case "$HEAD" in factory/*) ;; *) echo "Not a factory PR"; exit 1;; esac
+            ISSUE=$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json body --jq .body | grep -oE 'Closes #[0-9]+' | head -1 | tr -dc '0-9')
+            echo "mode=fix" >> "$GITHUB_OUTPUT"
+            echo "pr=$PR" >> "$GITHUB_OUTPUT"
+            echo "issue=$ISSUE" >> "$GITHUB_OUTPUT"
+            echo "branch=$HEAD" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          token: ${{ steps.app.outputs.token }}
+
+      - name: Prepare branch and task files
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          MODE: ${{ steps.ctx.outputs.mode }}
+          ISSUE: ${{ steps.ctx.outputs.issue }}
+          BRANCH: ${{ steps.ctx.outputs.branch }}
+          PR: ${{ steps.ctx.outputs.pr }}
+          HUMAN_FIX: ${{ github.event.comment.body }}
+        run: |
+          set -euo pipefail
+          mkdir -p .factory
+          if [ "$MODE" = "new" ]; then
+            git checkout -B "$BRANCH"
+          else
+            git checkout "$BRANCH"
+          fi
+
+          # Task = ticket + the latest intake spec comment
+          gh issue view "$ISSUE" --json title,body --jq '"# \(.title)\n\n\(.body)\n"' > .factory/task.md
+          gh issue view "$ISSUE" --json comments \
+            --jq '[.comments[] | select(.body | contains("<!-- factory-spec -->"))] | last | .body // ""' >> .factory/task.md
+
+          if [ "$MODE" = "fix" ]; then
+            if [ -n "$HUMAN_FIX" ]; then
+              printf '# Fix requested by a human\n\n%s\n' "$HUMAN_FIX" > .factory/review.md
+            else
+              gh pr view "$PR" --json comments \
+                --jq '[.comments[] | select(.body | contains("<!-- factory-review -->"))] | last | .body // ""' > .factory/review.md
+            fi
+            gh pr edit "$PR" --remove-label "factory:changes-requested" --add-label "factory:building" || true
+          else
+            gh issue edit "$ISSUE" --remove-label "factory:ready" --add-label "factory:building" || true
+          fi
+
+      # EDIT: install your project's dependencies so the agent can run tests.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.22.3
+          cache: npm
+      - run: npm ci
+
+      - name: Run builder agent
+        id: agent
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ steps.app.outputs.token }}
+          allowed_bots: ${{ vars.FACTORY_BOT_NAME }}
+          prompt: |
+            Mode: ${{ steps.ctx.outputs.mode }}.
+            Read .factory/task.md (ticket + agreed spec).
+            If .factory/review.md exists, you are fixing review findings: address every blocking item.
+            Implement, add tests, run the checks from CLAUDE.md, then return your result.
+          # EDIT: allow the commands your stack needs (pytest, ruff, go test, ...).
+          claude_args: |
+            --agent builder
+            --max-turns 60
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(npm test:*),Bash(npm run lint:*),Bash(npm run build:*),Bash(npx tsc:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(ls:*)"
+            --json-schema '{"type":"object","properties":{"status":{"type":"string","enum":["done","blocked"]},"pr_title":{"type":"string"},"summary":{"type":"string"},"checks_passed":{"type":"boolean"},"question":{"type":"string"}},"required":["status","summary"]}'
+
+      - name: Commit, push and open or update the PR
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          OUT: ${{ steps.agent.outputs.structured_output }}
+          MODE: ${{ steps.ctx.outputs.mode }}
+          ISSUE: ${{ steps.ctx.outputs.issue }}
+          BRANCH: ${{ steps.ctx.outputs.branch }}
+          PR: ${{ steps.ctx.outputs.pr }}
+          BASE: ${{ github.event.repository.default_branch }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+        run: |
+          set -euo pipefail
+          if [ -z "$OUT" ]; then echo "Agent returned no result"; exit 1; fi
+          STATUS=$(jq -r '.status' <<<"$OUT")
+          SUMMARY=$(jq -r '.summary' <<<"$OUT")
+          TITLE=$(jq -r '.pr_title // "Factory change for #'"$ISSUE"'"' <<<"$OUT")
+          CHECKS=$(jq -r '.checks_passed // false' <<<"$OUT")
+
+          escalate() {
+            local msg="$1"
+            gh issue comment "$ISSUE" --body "$msg"
+            gh issue edit "$ISSUE" --remove-label "factory:building" --add-label "factory:needs-human" || true
+            if [ -n "$PR" ]; then gh pr edit "$PR" --remove-label "factory:building" --add-label "factory:needs-human" || true; fi
+          }
+
+          if [ "$STATUS" = "blocked" ]; then
+            escalate "$(printf '### Factory builder is blocked\n\n%s\n\n**Question:** %s\n\nAnswer on the issue, then comment `/factory resume` there (or `/factory fix <answer>` on the PR).' "$SUMMARY" "$(jq -r '.question // ""' <<<"$OUT")")"
+            exit 0
+          fi
+
+          BOT="${APP_SLUG}[bot]"
+          BOT_ID=$(gh api "/users/${BOT}" --jq .id)
+          git config user.name "$BOT"
+          git config user.email "${BOT_ID}+${BOT}@users.noreply.github.com"
+
+          git add -A -- . ':(exclude).factory'
+          if git diff --cached --quiet; then
+            escalate "$(printf '### Factory builder produced no changes\n\n%s' "$SUMMARY")"
+            exit 0
+          fi
+          git commit -m "$TITLE" -m "Refs #$ISSUE"
+          git push --force-with-lease origin "$BRANCH"
+
+          JIRA_KEY=$(gh issue view "$ISSUE" --json body --jq .body | grep -oE '^Jira: [A-Z][A-Z0-9]+-[0-9]+' | head -1 | awk '{print $2}' || true)
+          BODY=$(printf '%s\n\nChecks passed in agent session: %s\n\nCloses #%s\n%s\n' "$SUMMARY" "$CHECKS" "$ISSUE" "${JIRA_KEY:+Jira: $JIRA_KEY}")
+
+          if [ "$MODE" = "new" ]; then
+            if gh pr view "$BRANCH" >/dev/null 2>&1; then
+              gh pr edit "$BRANCH" --body "$BODY" --add-label "factory:in-review"
+            else
+              gh pr create --base "$BASE" --head "$BRANCH" --title "$TITLE" --body "$BODY" --label "factory" --label "factory:in-review"
+            fi
+            gh issue edit "$ISSUE" --remove-label "factory:building" || true
+          else
+            gh pr comment "$PR" --body "$(printf '### Factory builder pushed fixes\n\n%s' "$SUMMARY")"
+            gh pr edit "$PR" --remove-label "factory:building" --add-label "factory:in-review"
+          fi

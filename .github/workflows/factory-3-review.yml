@@ -1,0 +1,174 @@
+# Stations 3 + 4: REVIEWERS (parallel subagents) and APPROVER
+# Runs on every push to a factory/* PR. The approver returns a decision;
+# this workflow applies it using the repository's autonomy setting:
+#   vars.FACTORY_AUTONOMY = suggest      -> never auto-merge, always ask a human
+#                           auto-low     -> auto-merge approved low-risk PRs
+#                           auto-medium  -> auto-merge approved low and medium-risk PRs
+# Changes to paths in .github/factory-sensitive-paths.txt always go to a human.
+name: "Factory 3 - Review and approve"
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+concurrency:
+  group: factory-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: startsWith(github.event.pull_request.head.ref, 'factory/') && !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+    env:
+      PR: ${{ github.event.pull_request.number }}
+      BASE: ${{ github.event.pull_request.base.ref }}
+      MAX_ROUNDS: ${{ vars.FACTORY_MAX_ROUNDS || '3' }}
+      AUTONOMY: ${{ vars.FACTORY_AUTONOMY || 'suggest' }}
+      HUMANS: ${{ vars.FACTORY_HUMAN_REVIEWERS }}
+      JIRA_BASE_URL: ${{ vars.JIRA_BASE_URL }}
+      JIRA_EMAIL: ${{ vars.JIRA_EMAIL }}
+      JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+    steps:
+      - name: Mint factory app token
+        id: app
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Gather diff, spec and metadata
+        id: meta
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p .factory
+          git fetch origin "$BASE" --depth=50
+          git diff "origin/$BASE...HEAD" > .factory/diff.patch
+          git diff --name-only "origin/$BASE...HEAD" > .factory/files.txt
+          LINES=$(git diff --shortstat "origin/$BASE...HEAD" | grep -oE '[0-9]+ (insertion|deletion)' | awk '{s+=$1} END {print s+0}')
+
+          ISSUE=$(gh pr view "$PR" --json body --jq .body | grep -oE 'Closes #[0-9]+' | head -1 | tr -dc '0-9')
+          gh issue view "$ISSUE" --json title,body --jq '"# \(.title)\n\n\(.body)\n"' > .factory/task.md
+          gh issue view "$ISSUE" --json comments \
+            --jq '[.comments[] | select(.body | contains("<!-- factory-spec -->"))] | last | .body // ""' >> .factory/task.md
+
+          ROUND=$(( $(gh pr view "$PR" --json comments --jq '[.comments[] | select(.body | contains("<!-- factory-review -->"))] | length') + 1 ))
+
+          # Policy files come from the BASE branch, so a PR can't weaken its own gate.
+          git show "origin/$BASE:.github/factory-sensitive-paths.txt" > .factory/sensitive.txt 2>/dev/null || echo '^\.github/' > .factory/sensitive.txt
+          git show "origin/$BASE:.github/factory/jira.sh" > .factory/jira.sh 2>/dev/null && chmod +x .factory/jira.sh || true
+          SENSITIVE=false
+          if grep -vE '^[[:space:]]*(#|$)' .factory/sensitive.txt | grep -Ef - .factory/files.txt >/dev/null; then
+            SENSITIVE=true
+          fi
+
+          { echo "Review round: $ROUND of $MAX_ROUNDS"; echo "Changed lines: $LINES"; echo "Sensitive paths touched: $SENSITIVE"; echo; echo "Changed files:"; cat .factory/files.txt; } > .factory/meta.md
+          echo "issue=$ISSUE" >> "$GITHUB_OUTPUT"
+          echo "round=$ROUND" >> "$GITHUB_OUTPUT"
+          echo "sensitive=$SENSITIVE" >> "$GITHUB_OUTPUT"
+
+      # reviewer-tests runs the test suite, so it needs the dependencies.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.22.3
+          cache: npm
+      - run: npm ci
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.22.3
+          cache: npm
+      - run: npm ci
+
+      - name: Run reviewers and approver
+        id: agent
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ steps.app.outputs.token }}
+          allowed_bots: ${{ vars.FACTORY_BOT_NAME }}
+          prompt: |
+            You coordinate the review stations of a software factory. Do not review the code yourself.
+            1. Launch the reviewer-code, reviewer-security and reviewer-tests subagents IN PARALLEL.
+               Tell each to review .factory/diff.patch against the spec in .factory/task.md.
+            2. When all three finish, give their complete findings to the approver subagent,
+               together with .factory/meta.md.
+            3. Return the approver's decision exactly as it gave it.
+          claude_args: |
+            --max-turns 40
+            --allowedTools "Agent,Read,Glob,Grep,Bash(npm test:*),Bash(git diff:*),Bash(git log:*)"
+            --json-schema '{"type":"object","properties":{"decision":{"type":"string","enum":["approve","changes","escalate"]},"risk":{"type":"string","enum":["low","medium","high"]},"summary":{"type":"string"},"blocking_findings":{"type":"array","items":{"type":"string"}}},"required":["decision","risk","summary","blocking_findings"]}'
+
+      - name: Apply the gate
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          OUT: ${{ steps.agent.outputs.structured_output }}
+          ISSUE: ${{ steps.meta.outputs.issue }}
+          ROUND: ${{ steps.meta.outputs.round }}
+          SENSITIVE: ${{ steps.meta.outputs.sensitive }}
+        run: |
+          set -euo pipefail
+          if [ -z "$OUT" ]; then echo "Approver returned no decision"; exit 1; fi
+          DECISION=$(jq -r '.decision' <<<"$OUT")
+          RISK=$(jq -r '.risk' <<<"$OUT")
+
+          # Deterministic policy. The model recommends; this code decides.
+          case "$AUTONOMY" in
+            auto-medium) ALLOWED="low medium" ;;
+            auto-low)    ALLOWED="low" ;;
+            *)           ALLOWED="" ;;
+          esac
+
+          ACTION=human
+          if [ "$DECISION" = "approve" ] && [ "$SENSITIVE" = "false" ] && [[ " $ALLOWED " == *" $RISK "* ]]; then
+            ACTION=merge
+          elif [ "$DECISION" = "approve" ]; then
+            ACTION=human
+          elif [ "$DECISION" = "changes" ] && [ "$ROUND" -lt "$MAX_ROUNDS" ]; then
+            ACTION=fix
+          fi
+
+          {
+            echo "<!-- factory-review -->"
+            echo "### Factory review, round $ROUND: \`$DECISION\` (risk: \`$RISK\`) -> \`$ACTION\`"
+            echo
+            jq -r '.summary' <<<"$OUT"
+            echo
+            if [ "$(jq '.blocking_findings | length' <<<"$OUT")" -gt 0 ]; then
+              echo "#### Blocking findings"
+              jq -r '.blocking_findings[] | "- " + .' <<<"$OUT"
+              echo
+            fi
+            [ "$SENSITIVE" = "true" ] && echo "_Sensitive paths changed: a human must approve this PR._"
+            [ "$ACTION" = "human" ] && echo "_Waiting for a human. Approve and merge, or comment \`/factory fix <instructions>\`._"
+          } > .factory/review-comment.md
+          gh pr comment "$PR" --body-file .factory/review-comment.md
+          gh pr edit "$PR" --remove-label "factory:in-review" || true
+
+          case "$ACTION" in
+            merge)
+              gh pr edit "$PR" --add-label "factory:approved"
+              # Waits for required status checks and CODEOWNERS rules in branch protection.
+              gh pr merge "$PR" --auto --squash --delete-branch ;;
+            fix)
+              gh pr edit "$PR" --add-label "factory:changes-requested" ;;
+            human)
+              gh pr edit "$PR" --add-label "factory:needs-human"
+              if [ -n "${HUMANS:-}" ]; then gh pr edit "$PR" --add-reviewer "$HUMANS" || true; fi
+              JIRA_KEY=$(gh pr view "$PR" --json body --jq .body | grep -oE 'Jira: [A-Z][A-Z0-9]+-[0-9]+' | head -1 | awk '{print $2}' || true)
+              if [ -n "$JIRA_KEY" ] && [ -n "${JIRA_BASE_URL:-}" ]; then
+                ./.factory/jira.sh comment "$JIRA_KEY" "PR ready for human review: ${{ github.event.pull_request.html_url }}"
+              fi ;;
+          esac

@@ -1,0 +1,33 @@
+# After a factory PR merges: tell Jira. (GitHub closes the issue itself
+# because the PR body says "Closes #N".)
+name: "Factory 4 - Done"
+
+on:
+  pull_request:
+    types: [closed]
+
+jobs:
+  done:
+    if: github.event.pull_request.merged == true && contains(github.event.pull_request.labels.*.name, 'factory')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      JIRA_BASE_URL: ${{ vars.JIRA_BASE_URL }}
+      JIRA_EMAIL: ${{ vars.JIRA_EMAIL }}
+      JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+      PR_BODY: ${{ github.event.pull_request.body }}
+      PR_URL: ${{ github.event.pull_request.html_url }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          fetch-depth: 1
+      - name: Update Jira
+        run: |
+          set -euo pipefail
+          JIRA_KEY=$(grep -oE 'Jira: [A-Z][A-Z0-9]+-[0-9]+' <<<"$PR_BODY" | head -1 | awk '{print $2}' || true)
+          if [ -z "$JIRA_KEY" ] || [ -z "${JIRA_BASE_URL:-}" ]; then echo "No Jira link"; exit 0; fi
+          ./.github/factory/jira.sh comment "$JIRA_KEY" "Merged by the software factory: $PR_URL"
+          ./.github/factory/jira.sh transition "$JIRA_KEY" "${{ vars.JIRA_DONE_STATUS || 'Done' }}"

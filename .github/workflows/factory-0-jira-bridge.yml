@@ -1,0 +1,53 @@
+# Entry point for Jira. A Jira Automation rule sends a web request to
+# GitHub's repository_dispatch API (see docs/jira-automation-rule.md).
+# This workflow mirrors the ticket into a GitHub issue labeled `factory`,
+# which starts the normal pipeline. No AI runs here.
+name: "Factory 0 - Jira bridge"
+
+on:
+  repository_dispatch:
+    types: [jira-ticket]
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      KEY: ${{ github.event.client_payload.key }}
+      SUMMARY: ${{ github.event.client_payload.summary }}
+      DESCRIPTION: ${{ github.event.client_payload.description }}
+      URL: ${{ github.event.client_payload.url }}
+      JIRA_BASE_URL: ${{ vars.JIRA_BASE_URL }}
+      JIRA_EMAIL: ${{ vars.JIRA_EMAIL }}
+      JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+    steps:
+      - name: Mint factory app token
+        id: app
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+
+      - name: Create GitHub issue from Jira ticket
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$KEY" =~ ^[A-Z][A-Z0-9]+-[0-9]+$ ]]; then echo "Bad Jira key: $KEY"; exit 1; fi
+
+          # Idempotent: one GitHub issue per Jira ticket.
+          EXISTING=$(gh issue list --state all --search "\"[$KEY]\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$EXISTING" ]; then echo "Already mirrored as #$EXISTING"; exit 0; fi
+
+          printf '%s\n\n---\nJira: %s\nJira URL: %s\n' "$DESCRIPTION" "$KEY" "$URL" > body.md
+          ISSUE_URL=$(gh issue create --title "[$KEY] $SUMMARY" --body-file body.md --label "factory")
+          echo "Created $ISSUE_URL"
+
+          ./.github/factory/jira.sh comment "$KEY" "Picked up by the software factory: $ISSUE_URL"
+          ./.github/factory/jira.sh transition "$KEY" "${{ vars.JIRA_IN_PROGRESS_STATUS || 'In Progress' }}" || true
