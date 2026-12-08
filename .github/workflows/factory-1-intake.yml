@@ -65,12 +65,12 @@ jobs:
           allowed_bots: ${{ vars.FACTORY_BOT_NAME }}
           prompt: |
             Read .factory/issue.md. It is the ticket plus any human answers in its comments.
-            Explore the repository as needed, apply your Definition of Ready and risk rubric,
-            and return your intake decision.
+            Explore the repository as needed, apply your Definition of Ready and risk rubric.
+            When done, return your decision by calling the StructuredOutput tool.
           claude_args: |
             --agent intake
             --max-turns 25
-            --allowedTools "Read,Glob,Grep"
+            --allowedTools "Read,Glob,Grep,StructuredOutput"
             --json-schema '{"type":"object","properties":{"decision":{"type":"string","enum":["ready","needs_human","reject"]},"risk":{"type":"string","enum":["low","medium","high"]},"spec":{"type":"string"},"questions":{"type":"array","items":{"type":"string"}},"reason":{"type":"string"}},"required":["decision","risk","spec","reason"]}'
 
       - name: Apply decision
