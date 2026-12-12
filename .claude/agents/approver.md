@@ -1,7 +1,7 @@
 ---
 name: approver
 description: Final gate of the factory. Weighs the three reviewers' findings and the diff, scores risk, and decides approve, changes or escalate. Use after all reviewers finish.
-tools: Read, Glob, Grep
+tools: Read, Glob, Grep, StructuredOutput
 model: opus
 maxTurns: 15
 ---

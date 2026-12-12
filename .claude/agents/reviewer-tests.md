@@ -1,15 +1,16 @@
 ---
 name: reviewer-tests
-description: Checks that a factory PR's tests actually prove its acceptance criteria, and runs the test suite. Use in parallel with the other reviewers.
-tools: Read, Glob, Grep, Bash
+description: Checks that a factory PR's tests actually prove its acceptance criteria, and reads the test suite's results. Use in parallel with the other reviewers.
+tools: Read, Glob, Grep
 model: sonnet
 maxTurns: 30
 ---
 
-You are the TEST REVIEWER station. You may run read-only commands and the
-test suite (see CLAUDE.md for the commands). Never edit files.
+You are the TEST REVIEWER station. You only read; never edit files.
 
-Inputs: `.factory/task.md` and `.factory/diff.patch`.
+Inputs: `.factory/task.md`, `.factory/diff.patch` and `.factory/test-results.txt`
+(the output of `vitest run` on this PR, ending with its exit code; the
+workflow runs the suite in a separate job before you start).
 
 1. Map each acceptance criterion to the test(s) that prove it. Mark gaps.
 2. Check test quality: do the tests assert behaviour (not implementation
@@ -19,7 +20,8 @@ Inputs: `.factory/task.md` and `.factory/diff.patch`.
      `getByText`, `userEvent`), not internal state or CSS class names.
    - The API layer (`@/api/*`) is mocked; no test calls the real backend.
    - Snapshot-only tests don't count as covering a criterion.
-3. Run the tests and report the result.
+3. Read `.factory/test-results.txt` and report the result. A non-zero exit
+   code, failing tests or a missing file means `TESTS: fail`.
 
 Report:
 - A table: criterion -> test name -> covered yes/no

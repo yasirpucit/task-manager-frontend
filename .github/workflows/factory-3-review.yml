@@ -1,6 +1,10 @@
-# Stations 3 + 4: REVIEWERS (parallel subagents) and APPROVER
-# Runs on every push to a factory/* PR. The approver returns a decision;
-# this workflow applies it using the repository's autonomy setting:
+# Stations 3 + 4: REVIEWERS and APPROVER
+# Runs on every push to a factory/* PR.
+#   job `tests`:  runs the PR's test suite with no secrets and a read-only token.
+#   job `review`: runs reviewer-code, reviewer-security and reviewer-tests one after
+#                 another, then the approver on their saved reports. The approver
+#                 returns a decision; this workflow applies it using the
+#                 repository's autonomy setting:
 #   vars.FACTORY_AUTONOMY = suggest      -> never auto-merge, always ask a human
 #                           auto-low     -> auto-merge approved low-risk PRs
 #                           auto-medium  -> auto-merge approved low and medium-risk PRs
@@ -16,10 +20,43 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  review:
-    if: startsWith(github.event.pull_request.head.ref, 'factory/') && !github.event.pull_request.draft
+  # PR code runs only here: a read-only token, no secrets, no saved git credentials.
+  tests:
+    if: >
+      startsWith(github.event.pull_request.head.ref, 'factory/') &&
+      !github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.22.3
+          cache: npm
+      - run: npm ci
+      - name: Run test suite
+        run: |
+          set +e
+          npx vitest run > test-results.txt 2>&1
+          CODE=$?
+          echo "" >> test-results.txt
+          echo "vitest exit code: $CODE" >> test-results.txt
+          exit 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: test-results.txt
+
+  review:
+    needs: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
     permissions:
       contents: write
       pull-requests: write
@@ -69,6 +106,8 @@ jobs:
           # Policy files come from the BASE branch, so a PR can't weaken its own gate.
           git show "origin/$BASE:.github/factory-sensitive-paths.txt" > .factory/sensitive.txt 2>/dev/null || echo '^\.github/' > .factory/sensitive.txt
           git show "origin/$BASE:.github/factory/jira.sh" > .factory/jira.sh 2>/dev/null && chmod +x .factory/jira.sh || true
+          # Reviewer and approver instructions also come from BASE, so a PR can't rewrite its reviewers.
+          git restore --source="origin/$BASE" --worktree -- .claude CLAUDE.md
           SENSITIVE=false
           if grep -vE '^[[:space:]]*(#|$)' .factory/sensitive.txt | grep -Ef - .factory/files.txt >/dev/null; then
             SENSITIVE=true
@@ -79,20 +118,71 @@ jobs:
           echo "round=$ROUND" >> "$GITHUB_OUTPUT"
           echo "sensitive=$SENSITIVE" >> "$GITHUB_OUTPUT"
 
-      # reviewer-tests runs the test suite, so it needs the dependencies.
-      - uses: actions/setup-node@v4
+      - name: Get test results
+        uses: actions/download-artifact@v4
         with:
-          node-version: 22.22.3
-          cache: npm
-      - run: npm ci
+          name: test-results
+          path: .factory
 
-      - uses: actions/setup-node@v4
+      - name: Reviewer - code
+        id: rcode
+        uses: anthropics/claude-code-action@v1
         with:
-          node-version: 22.22.3
-          cache: npm
-      - run: npm ci
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ steps.app.outputs.token }}
+          allowed_bots: ${{ vars.FACTORY_BOT_NAME }}
+          prompt: |
+            Review .factory/diff.patch against the spec in .factory/task.md.
+            Report your findings in the format your instructions give.
+          claude_args: |
+            --agent reviewer-code
+            --max-turns 30
+            --allowedTools "Read,Glob,Grep"
+      - name: Save code findings
+        env:
+          EXEC: ${{ steps.rcode.outputs.execution_file }}
+        run: jq -r '[.[] | select(.type == "result")] | last | .result // "No report."' "$EXEC" > .factory/findings-code.md
 
-      - name: Run reviewers and approver
+      - name: Reviewer - security
+        id: rsec
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ steps.app.outputs.token }}
+          allowed_bots: ${{ vars.FACTORY_BOT_NAME }}
+          prompt: |
+            Review .factory/diff.patch against the spec in .factory/task.md.
+            Report your findings in the format your instructions give.
+          claude_args: |
+            --agent reviewer-security
+            --max-turns 30
+            --allowedTools "Read,Glob,Grep"
+      - name: Save security findings
+        env:
+          EXEC: ${{ steps.rsec.outputs.execution_file }}
+        run: jq -r '[.[] | select(.type == "result")] | last | .result // "No report."' "$EXEC" > .factory/findings-security.md
+
+      - name: Reviewer - tests
+        id: rtests
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ steps.app.outputs.token }}
+          allowed_bots: ${{ vars.FACTORY_BOT_NAME }}
+          prompt: |
+            Review .factory/diff.patch against the spec in .factory/task.md.
+            The test suite already ran; its output is in .factory/test-results.txt.
+            Report your findings in the format your instructions give.
+          claude_args: |
+            --agent reviewer-tests
+            --max-turns 30
+            --allowedTools "Read,Glob,Grep"
+      - name: Save tests findings
+        env:
+          EXEC: ${{ steps.rtests.outputs.execution_file }}
+        run: jq -r '[.[] | select(.type == "result")] | last | .result // "No report."' "$EXEC" > .factory/findings-tests.md
+
+      - name: Approver
         id: agent
         uses: anthropics/claude-code-action@v1
         with:
@@ -100,15 +190,14 @@ jobs:
           github_token: ${{ steps.app.outputs.token }}
           allowed_bots: ${{ vars.FACTORY_BOT_NAME }}
           prompt: |
-            You coordinate the review stations of a software factory. Do not review the code yourself.
-            1. Launch the reviewer-code, reviewer-security and reviewer-tests subagents IN PARALLEL.
-               Tell each to review .factory/diff.patch against the spec in .factory/task.md.
-            2. When all three finish, give their complete findings to the approver subagent,
-               together with .factory/meta.md.
-            3. Return the approver's decision exactly as it gave it.
+            The reviewers have finished. Their reports are in .factory/findings-code.md,
+            .factory/findings-security.md and .factory/findings-tests.md.
+            Also read .factory/task.md, .factory/diff.patch and .factory/meta.md.
+            Apply your decision rules and return the result by calling the StructuredOutput tool.
           claude_args: |
-            --max-turns 40
-            --allowedTools "Agent,Read,Glob,Grep,Bash(npm test:*),Bash(git diff:*),Bash(git log:*)"
+            --agent approver
+            --max-turns 20
+            --allowedTools "Read,Glob,Grep,StructuredOutput"
             --json-schema '{"type":"object","properties":{"decision":{"type":"string","enum":["approve","changes","escalate"]},"risk":{"type":"string","enum":["low","medium","high"]},"summary":{"type":"string"},"blocking_findings":{"type":"array","items":{"type":"string"}}},"required":["decision","risk","summary","blocking_findings"]}'
 
       - name: Apply the gate
