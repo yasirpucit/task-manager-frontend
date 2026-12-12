@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/card";
 
 import { useToast } from "@/hooks/use-toast";
+import { ThemeToggle } from "@/components/common/ThemeToggle";
 
 import { isValidEmail, isValidPassword } from "@/utils/validation";
 
@@ -62,7 +63,10 @@ export default function Signup() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/30 px-4">
+    <div className="relative flex min-h-screen items-center justify-center bg-muted/30 px-4">
+      <div className="absolute right-4 top-4">
+        <ThemeToggle />
+      </div>
       <div className="w-full max-w-md">
         {/* Header Section */}
         <div className="mb-8 text-center">

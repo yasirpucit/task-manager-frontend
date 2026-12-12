@@ -33,7 +33,7 @@ export const ConfirmDialog = ({
     <Dialog open={open} onOpenChange={(open) => !open && onCancel()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="text-destructive">{title}</DialogTitle>
+          <DialogTitle className="text-destructive dark:text-red-400">{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
         <DialogFooter className="flex justify-end gap-2">

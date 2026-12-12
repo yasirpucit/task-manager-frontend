@@ -42,7 +42,7 @@ const DISTRIBUTION_BAR_COLORS: Record<TaskStatus, string> = {
   [TaskStatus.PENDING]: "bg-muted-foreground",
   [TaskStatus.IN_PROGRESS]: "bg-warning",
   [TaskStatus.COMPLETED]: "bg-accent",
-  [TaskStatus.CANCELLED]: "bg-destructive",
+  [TaskStatus.CANCELLED]: "bg-destructive dark:bg-red-500",
 };
 
 // Whole-number share of the total, safe against 0 / missing values.
@@ -152,7 +152,7 @@ export default function Dashboard() {
     );
 
   if (error)
-    return <div className="text-center py-20 text-red-500">{error}</div>;
+    return <div className="text-center py-20 text-destructive dark:text-red-400">{error}</div>;
 
   const totalTasks = Number(cardStatistics?.totalTasks ?? 0) || 0;
   const hasTasks = totalTasks > 0;
@@ -193,11 +193,11 @@ export default function Dashboard() {
   const getPriorityColor = (priority: TaskPriority) => {
     switch (priority) {
       case TaskPriority.HIGH:
-        return "text-destructive";
+        return "text-destructive dark:text-red-400";
       case TaskPriority.MEDIUM:
         return "text-warning";
       case TaskPriority.LOW:
-        return "text-accent";
+        return "text-accent dark:text-green-400";
       default:
         return "text-muted-foreground";
     }
@@ -206,13 +206,13 @@ export default function Dashboard() {
   const getStatusColor = (status: TaskStatus) => {
     switch (status) {
       case TaskStatus.COMPLETED:
-        return "bg-accent/10 text-accent";
+        return "bg-accent/10 text-accent dark:bg-accent/20 dark:text-green-400";
       case TaskStatus.IN_PROGRESS:
-        return "bg-warning/10 text-warning";
+        return "bg-warning/10 text-warning dark:bg-warning/20";
       case TaskStatus.PENDING:
-        return "bg-muted text-muted-foreground";
+        return "bg-muted text-muted-foreground dark:bg-background";
       case TaskStatus.CANCELLED:
-        return "bg-destructive/10 text-destructive";
+        return "bg-destructive/10 text-destructive dark:bg-red-500/20 dark:text-red-400";
       default:
         return "bg-muted text-muted-foreground";
     }
@@ -346,7 +346,7 @@ export default function Dashboard() {
                         aria-valuenow={percent}
                         aria-valuemin={0}
                         aria-valuemax={100}
-                        className="h-2 rounded-full bg-muted overflow-hidden"
+                        className="h-2 rounded-full bg-muted dark:bg-background overflow-hidden"
                       >
                         <div
                           className={`h-full rounded-full ${DISTRIBUTION_BAR_COLORS[status]}`}
