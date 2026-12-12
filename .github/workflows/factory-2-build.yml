@@ -26,7 +26,7 @@ jobs:
       (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
        startsWith(github.event.comment.body, '/factory fix'))
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     permissions:
       contents: write
       pull-requests: write
@@ -123,7 +123,7 @@ jobs:
           # EDIT: allow the commands your stack needs (pytest, ruff, go test, ...).
           claude_args: |
             --agent builder
-            --max-turns 60
+            --max-turns 100
             --allowedTools "Read,Edit,Write,Glob,Grep,Bash(npm test:*),Bash(npm run lint:*),Bash(npm run build:*),Bash(npx tsc:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(ls:*),StructuredOutput"
             --json-schema '{"type":"object","properties":{"status":{"type":"string","enum":["done","blocked"]},"pr_title":{"type":"string"},"summary":{"type":"string"},"checks_passed":{"type":"boolean"},"question":{"type":"string"}},"required":["status","summary"]}'
 
