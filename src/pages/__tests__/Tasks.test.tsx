@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AxiosError, AxiosHeaders } from "axios";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import Tasks from "@/pages/Tasks";
@@ -84,12 +85,29 @@ const apiError = (message: string, status = 500) =>
     data: { message },
   });
 
-const renderTasks = () =>
+const LocationDisplay = () => {
+  const location = useLocation();
+  return (
+    <div data-testid="location">{`${location.pathname}${location.search}`}</div>
+  );
+};
+
+const renderTasks = (initialPath = "/tasks") =>
   render(
-    <>
-      <Tasks />
+    <MemoryRouter initialEntries={[initialPath]}>
+      <Routes>
+        <Route
+          path="/tasks"
+          element={
+            <>
+              <Tasks />
+              <LocationDisplay />
+            </>
+          }
+        />
+      </Routes>
       <Toaster />
-    </>
+    </MemoryRouter>
   );
 
 const rowFor = async (title: string) => {
@@ -263,6 +281,41 @@ describe("Tasks page", () => {
     );
     expect(mockedTasksApi.deleteTask).not.toHaveBeenCalled();
     expect(screen.getByText("Fix bug")).toBeInTheDocument();
+  });
+
+  describe("opening the create modal from the URL", () => {
+    it("opens the Add Task modal on /tasks?create=1 and removes the param", async () => {
+      renderTasks("/tasks?create=1");
+
+      const dialog = await screen.findByRole("dialog");
+      expect(within(dialog).getByText("Add New Task")).toBeInTheDocument();
+      await waitFor(() =>
+        expect(screen.getByTestId("location")).toHaveTextContent(/^\/tasks$/)
+      );
+      // The modal stays open after the param is removed.
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
+    });
+
+    it("closing the modal without saving stays on /tasks", async () => {
+      const user = userEvent.setup();
+      renderTasks("/tasks?create=1");
+
+      const dialog = await screen.findByRole("dialog");
+      await user.keyboard("{Escape}");
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+      );
+      expect(dialog).not.toBeInTheDocument();
+      expect(screen.getByTestId("location")).toHaveTextContent(/^\/tasks$/);
+      expect(mockedTasksApi.createTask).not.toHaveBeenCalled();
+    });
+
+    it("does not open the modal without the param", async () => {
+      renderTasks();
+      await rowFor("Write report");
+
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
   });
 
   describe("when the API fails", () => {

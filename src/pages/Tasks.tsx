@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Plus, Pencil, Trash2 } from "lucide-react";
 import { getErrorMessage } from "@/utils/errorUtils";
 
@@ -29,6 +30,7 @@ const emptyForm: TaskForm = {
 
 export default function Tasks() {
   const { toast } = useToast();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [formData, setFormData] = useState<TaskForm>(emptyForm);
 
@@ -66,6 +68,16 @@ export default function Tasks() {
     };
     fetchUsers();
   }, []);
+
+  // Open the Add Task modal when arriving via /tasks?create=1 (e.g. from the
+  // dashboard), then drop the param so a refresh doesn't reopen it.
+  useEffect(() => {
+    if (searchParams.get("create") !== "1") return;
+    setIsAddDialogOpen(true);
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete("create");
+    setSearchParams(nextParams, { replace: true });
+  }, [searchParams, setSearchParams]);
   // Fetch tasks on page load
   const fetchTasks = useCallback(
     async (skip: number, limit: number) => {
