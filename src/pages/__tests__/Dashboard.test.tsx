@@ -1,0 +1,255 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import Dashboard from "@/pages/Dashboard";
+import { dashboardApi } from "@/api/dashboardApi";
+import { TaskPriority, TaskStatus } from "@/constants/enum";
+import { CardStatistics } from "@/types/dashboard";
+import { Task } from "@/types/task";
+
+// Replace the API module so no test ever reaches the backend.
+vi.mock("@/api/dashboardApi", () => ({
+  dashboardApi: {
+    getCardStatistics: vi.fn(),
+    getTaskAnalytics: vi.fn(),
+  },
+}));
+
+const mockedDashboardApi = vi.mocked(dashboardApi);
+
+// The API functions are typed as returning AxiosResponse, but at runtime
+// they resolve to the unwrapped body. Cast once here.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const resolved = (value: unknown) => Promise.resolve(value as any);
+
+const stats = (overrides: Partial<CardStatistics> = {}): CardStatistics => ({
+  totalTasks: 0,
+  totalCompletedTasks: 0,
+  totalInProgressTasks: 0,
+  totalUsers: 2,
+  totalActiveUsers: 1,
+  taskCompletionPercentage: 0,
+  ...overrides,
+});
+
+const sampleTask: Task = {
+  _id: "t1",
+  title: "Write report",
+  description: "Quarterly numbers",
+  status: TaskStatus.PENDING,
+  priority: TaskPriority.HIGH,
+  updatedAt: "2026-01-01T00:00:00.000Z",
+};
+
+const mockDashboard = (
+  cardStats: CardStatistics,
+  analytics: { latestTasks: Task[]; taskDistribution: Record<string, number> }
+) => {
+  mockedDashboardApi.getCardStatistics.mockImplementation(() =>
+    resolved({ data: cardStats })
+  );
+  mockedDashboardApi.getTaskAnalytics.mockImplementation(() =>
+    resolved({ data: analytics })
+  );
+};
+
+const LocationDisplay = () => {
+  const location = useLocation();
+  return (
+    <div data-testid="location">{`${location.pathname}${location.search}`}</div>
+  );
+};
+
+const renderDashboard = () =>
+  render(
+    <MemoryRouter initialEntries={["/dashboard"]}>
+      <Routes>
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/tasks" element={<LocationDisplay />} />
+      </Routes>
+    </MemoryRouter>
+  );
+
+const barFill = (bar: HTMLElement) => bar.firstElementChild as HTMLElement;
+
+describe("Dashboard page", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  describe("Task Distribution", () => {
+    it("sizes each bar by its share of total tasks", async () => {
+      mockDashboard(
+        stats({ totalTasks: 4, totalCompletedTasks: 1 }),
+        {
+          latestTasks: [sampleTask],
+          taskDistribution: { pending: 3, completed: 1 },
+        }
+      );
+      renderDashboard();
+
+      const pending = await screen.findByRole("progressbar", {
+        name: "Pending tasks",
+      });
+      const completed = screen.getByRole("progressbar", {
+        name: "Completed tasks",
+      });
+      const inProgress = screen.getByRole("progressbar", {
+        name: "In progress tasks",
+      });
+      const cancelled = screen.getByRole("progressbar", {
+        name: "Cancelled tasks",
+      });
+
+      expect(pending).toHaveAttribute("aria-valuenow", "75");
+      expect(pending).toHaveAttribute("aria-valuemin", "0");
+      expect(pending).toHaveAttribute("aria-valuemax", "100");
+      expect(barFill(pending).style.width).toBe("75%");
+
+      expect(completed).toHaveAttribute("aria-valuenow", "25");
+      expect(barFill(completed).style.width).toBe("25%");
+
+      // Missing keys count as 0.
+      expect(inProgress).toHaveAttribute("aria-valuenow", "0");
+      expect(barFill(inProgress).style.width).toBe("0%");
+      expect(cancelled).toHaveAttribute("aria-valuenow", "0");
+
+      expect(screen.getByText("Pending · 3 tasks · 75%")).toBeInTheDocument();
+      expect(screen.getByText("Completed · 1 task · 25%")).toBeInTheDocument();
+      expect(
+        screen.getByText("In progress · 0 tasks · 0%")
+      ).toBeInTheDocument();
+      expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    });
+
+    it("shows empty bars with no NaN when there are 0 tasks", async () => {
+      mockDashboard(stats({ totalTasks: 0 }), {
+        latestTasks: [],
+        taskDistribution: {},
+      });
+      renderDashboard();
+
+      await screen.findByText("Task Distribution");
+      const bars = screen.getAllByRole("progressbar");
+      expect(bars).toHaveLength(4);
+      bars.forEach((bar) => {
+        expect(bar).toHaveAttribute("aria-valuenow", "0");
+        expect(barFill(bar).style.width).toBe("0%");
+      });
+      expect(screen.getByText("Pending · 0 tasks · 0%")).toBeInTheDocument();
+      expect(screen.queryByText(/NaN|Infinity/)).not.toBeInTheDocument();
+    });
+  });
+
+  describe("Recent Tasks empty state", () => {
+    it("shows a Create task button that opens the create flow", async () => {
+      const user = userEvent.setup();
+      mockDashboard(stats(), { latestTasks: [], taskDistribution: {} });
+      renderDashboard();
+
+      const recentCard = (await screen.findByText("Recent Tasks")).closest(
+        ".rounded-lg"
+      ) as HTMLElement;
+      expect(within(recentCard).getByText("No tasks yet")).toBeInTheDocument();
+
+      await user.click(
+        within(recentCard).getByRole("button", { name: "Create task" })
+      );
+
+      expect(await screen.findByTestId("location")).toHaveTextContent(
+        "/tasks?create=1"
+      );
+    });
+
+    it("lists tasks instead of the empty state when there are tasks", async () => {
+      mockDashboard(stats({ totalTasks: 1 }), {
+        latestTasks: [sampleTask],
+        taskDistribution: { pending: 1 },
+      });
+      renderDashboard();
+
+      expect(await screen.findByText("Write report")).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "Create task" })
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  describe("Completion Rate card", () => {
+    it("is neutral with 'No tasks yet' when there are 0 tasks", async () => {
+      mockDashboard(stats({ totalTasks: 0 }), {
+        latestTasks: [],
+        taskDistribution: {},
+      });
+      renderDashboard();
+
+      const icon = await screen.findByTestId("stat-icon-Completion Rate");
+      expect(icon).toHaveClass("text-muted-foreground");
+      expect(icon).not.toHaveClass("text-success");
+      expect(screen.queryByText("Overall progress")).not.toBeInTheDocument();
+      // One in the Completion Rate card, one in the Recent Tasks empty state.
+      expect(screen.getAllByText("No tasks yet")).toHaveLength(2);
+    });
+
+    it("keeps the success style with tasks", async () => {
+      mockDashboard(
+        stats({
+          totalTasks: 4,
+          totalCompletedTasks: 1,
+          taskCompletionPercentage: 25,
+        }),
+        {
+          latestTasks: [sampleTask],
+          taskDistribution: { pending: 3, completed: 1 },
+        }
+      );
+      renderDashboard();
+
+      const icon = await screen.findByTestId("stat-icon-Completion Rate");
+      expect(icon).toHaveClass("text-success");
+      expect(screen.getByText("Overall progress")).toBeInTheDocument();
+      expect(screen.queryByText("No tasks yet")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("loading state", () => {
+    it("shows skeletons instead of zeros while loading", () => {
+      mockedDashboardApi.getCardStatistics.mockImplementation(
+        () => new Promise(() => {})
+      );
+      mockedDashboardApi.getTaskAnalytics.mockImplementation(
+        () => new Promise(() => {})
+      );
+      renderDashboard();
+
+      expect(
+        screen.getByRole("status", { name: "Loading dashboard data" })
+      ).toBeInTheDocument();
+      expect(screen.getAllByTestId("skeleton").length).toBeGreaterThan(0);
+      expect(
+        screen.queryByText("Loading dashboard...")
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText("0%")).not.toBeInTheDocument();
+      expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("heading", { level: 1, name: "Dashboard" })
+      ).toBeInTheDocument();
+    });
+  });
+
+  it("keeps the error state when loading fails", async () => {
+    mockedDashboardApi.getCardStatistics.mockImplementation(() =>
+      Promise.reject(new Error("boom"))
+    );
+    mockedDashboardApi.getTaskAnalytics.mockImplementation(() =>
+      resolved({ data: { latestTasks: [], taskDistribution: {} } })
+    );
+    renderDashboard();
+
+    expect(
+      await screen.findByText("Failed to fetch dashboard data")
+    ).toBeInTheDocument();
+  });
+});
