@@ -218,6 +218,19 @@ export default function Tasks() {
     }
   };
 
+  // In dark mode the secondary/outline badges blend into the card, so give
+  // them a visible tint/border. Light mode is unchanged.
+  const getStatusDarkClass = (status: TaskStatus) => {
+    switch (status) {
+      case TaskStatus.IN_PROGRESS:
+        return "dark:bg-warning/20 dark:text-warning";
+      case TaskStatus.PENDING:
+        return "dark:border-muted-foreground/50";
+      default:
+        return undefined;
+    }
+  };
+
   const currentPage = Math.floor(pagination.skip / pagination.limit) + 1;
   const totalPages = pagination.totalPages;
 
@@ -279,7 +292,10 @@ export default function Tasks() {
             {
               label: "Status",
               render: (task) => (
-                <Badge variant={getStatusVariant(task.status)}>
+                <Badge
+                  variant={getStatusVariant(task.status)}
+                  className={getStatusDarkClass(task.status)}
+                >
                   {task.status}
                 </Badge>
               ),

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Copy, LogOut } from "lucide-react";
+import { useTheme } from "next-themes";
 
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
@@ -14,7 +15,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { ConfirmDialog } from "@/components/common/confirmationDialog";
+import { THEME_OPTIONS } from "@/constants/theme";
 import { UserRole } from "@/constants/enum";
 
 const COPIED_RESET_MS = 2000;
@@ -78,6 +82,7 @@ export default function Settings() {
   const [copied, setCopied] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { theme, setTheme } = useTheme();
 
   useEffect(
     () => () => {
@@ -194,6 +199,41 @@ export default function Settings() {
             </Card>
           </>
         )}
+
+        <Card>
+          <CardHeader>
+            <CardTitle id="appearance-title">Appearance</CardTitle>
+            <CardDescription>
+              Choose how TaskManager looks on this device
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <RadioGroup
+              aria-labelledby="appearance-title"
+              value={theme ?? "system"}
+              onValueChange={setTheme}
+              className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+            >
+              {THEME_OPTIONS.map((option) => {
+                const id = `theme-${option.value}`;
+                return (
+                  <Label
+                    key={option.value}
+                    htmlFor={id}
+                    className="flex cursor-pointer items-center gap-3 rounded-lg border p-4 hover:bg-muted/50 [&:has([data-state=checked])]:border-primary"
+                  >
+                    <RadioGroupItem id={id} value={option.value} />
+                    <option.icon
+                      className="h-4 w-4 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                    <span className="text-foreground">{option.label}</span>
+                  </Label>
+                );
+              })}
+            </RadioGroup>
+          </CardContent>
+        </Card>
 
         <Card>
           <CardHeader>

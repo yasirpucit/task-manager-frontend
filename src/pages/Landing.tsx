@@ -17,6 +17,7 @@ import type { LucideIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { ThemeToggle } from "@/components/common/ThemeToggle";
 import { TASK_STATUS_LABELS, TaskStatus } from "@/constants/enum";
 import { cn } from "@/lib/utils";
 
@@ -34,7 +35,7 @@ const STATUS_COLORS: Record<TaskStatus, string> = {
   [TaskStatus.PENDING]: "bg-muted-foreground",
   [TaskStatus.IN_PROGRESS]: "bg-warning",
   [TaskStatus.COMPLETED]: "bg-accent",
-  [TaskStatus.CANCELLED]: "bg-destructive",
+  [TaskStatus.CANCELLED]: "bg-destructive dark:bg-red-500",
 };
 
 const STATUS_FLOW: TaskStatus[] = [
@@ -189,6 +190,7 @@ const Landing = () => {
           </nav>
 
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <Button asChild className="hidden md:inline-flex">
               <Link to={LOGIN_PATH}>Log in</Link>
             </Button>

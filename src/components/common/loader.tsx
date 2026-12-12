@@ -11,7 +11,7 @@ export const Loader: React.FC<LoaderProps> = ({
   size = 50,
 }) => {
   return (
-    <div className="fixed inset-0 flex flex-col items-center justify-center bg-white z-50">
+    <div className="fixed inset-0 flex flex-col items-center justify-center bg-background z-50">
       <LoaderCircle className="animate-spin text-primary" size={size} />
       <p className="mt-4 text-muted-foreground text-lg">{message}</p>
     </div>

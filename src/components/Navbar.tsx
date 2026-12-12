@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
+import { ThemeToggle } from "@/components/common/ThemeToggle";
 import { cn } from "@/lib/utils";
 
 interface NavbarProps {
@@ -51,6 +52,7 @@ export const Navbar = ({ sidebarCollapsed }: NavbarProps) => {
         </div>
 
         <div className="flex items-center gap-4">
+          <ThemeToggle />
           <Button variant="ghost" size="icon" className="relative">
             <Bell className="h-5 w-5" />
             <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-accent" />
@@ -82,7 +84,7 @@ export const Navbar = ({ sidebarCollapsed }: NavbarProps) => {
                 Profile
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={logout} className="text-destructive">
+              <DropdownMenuItem onClick={logout} className="text-destructive dark:text-red-400">
                 Log out
               </DropdownMenuItem>
             </DropdownMenuContent>
