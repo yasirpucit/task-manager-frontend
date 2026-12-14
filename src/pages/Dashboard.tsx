@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   CheckSquare,
   ClipboardList,
@@ -26,6 +26,7 @@ import {
 } from "@/constants/enum";
 
 import { trimText } from "@/utils/textUtils";
+import { cn } from "@/lib/utils";
 import { CardStatistics } from "@/types/dashboard";
 import { Task } from "@/types/task";
 
@@ -54,12 +55,18 @@ const toPercent = (count: number, total: number): number => {
   return Math.min(100, Math.max(0, percent));
 };
 
-const PageHeader = () => (
-  <div>
-    <h1 className="text-3xl font-bold text-foreground">Dashboard</h1>
-    <p className="text-muted-foreground mt-1">
-      Overview of your tasks and team
-    </p>
+const PageHeader = ({ onNewTask }: { onNewTask: () => void }) => (
+  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h1 className="text-3xl font-bold text-foreground">Dashboard</h1>
+      <p className="text-muted-foreground mt-1">
+        Overview of your tasks and team
+      </p>
+    </div>
+    <Button type="button" onClick={onNewTask} className="w-full sm:w-auto">
+      <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
+      New task
+    </Button>
   </div>
 );
 
@@ -75,10 +82,10 @@ const DashboardSkeleton = () => (
         <Card key={index}>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <Skeleton data-testid="skeleton" className="h-4 w-24" />
-            <Skeleton data-testid="skeleton" className="h-5 w-5 rounded-full" />
+            <Skeleton data-testid="skeleton" className="h-10 w-10 rounded-full" />
           </CardHeader>
           <CardContent className="space-y-2">
-            <Skeleton data-testid="skeleton" className="h-8 w-16" />
+            <Skeleton data-testid="skeleton" className="h-10 w-16" />
             <Skeleton data-testid="skeleton" className="h-3 w-20" />
           </CardContent>
         </Card>
@@ -104,8 +111,12 @@ const DashboardSkeleton = () => (
   </div>
 );
 
+const NEW_TASK_PATH = "/tasks?create=1";
+const RECENT_TASKS_LIMIT = 5;
+
 export default function Dashboard() {
   const navigate = useNavigate();
+  const goToNewTask = () => navigate(NEW_TASK_PATH);
   const [cardStatistics, setCardStatistics] = useState<CardStatistics>({
     totalTasks: 0,
     totalCompletedTasks: 0,
@@ -146,7 +157,7 @@ export default function Dashboard() {
   if (loading)
     return (
       <div className="space-y-6">
-        <PageHeader />
+        <PageHeader onNewTask={goToNewTask} />
         <DashboardSkeleton />
       </div>
     );
@@ -158,6 +169,7 @@ export default function Dashboard() {
   const hasTasks = totalTasks > 0;
   const taskDistribution = taskAnalytics?.taskDistribution;
   const latestTasks = taskAnalytics?.latestTasks ?? [];
+  const recentTasks = latestTasks.slice(0, RECENT_TASKS_LIMIT);
 
   const statCards = [
     {
@@ -165,28 +177,37 @@ export default function Dashboard() {
       value: cardStatistics.totalTasks,
       icon: CheckSquare,
       description: `${cardStatistics.totalCompletedTasks} completed`,
-      color: "text-primary",
+      iconColor: "text-blue-600 dark:text-blue-400",
+      circleColor: "bg-blue-100 dark:bg-blue-500/20",
     },
     {
       title: "In Progress",
       value: cardStatistics.totalInProgressTasks,
       icon: Clock,
       description: "Active tasks",
-      color: "text-warning",
+      iconColor: "text-amber-600 dark:text-amber-400",
+      circleColor: "bg-amber-100 dark:bg-amber-500/20",
     },
     {
       title: "Total Users",
       value: cardStatistics.totalUsers,
       icon: Users,
       description: `${cardStatistics.totalActiveUsers} active`,
-      color: "text-accent",
+      iconColor: "text-green-600 dark:text-green-400",
+      circleColor: "bg-green-100 dark:bg-green-500/20",
     },
     {
       title: "Completion Rate",
       value: `${cardStatistics.taskCompletionPercentage}%`,
       icon: TrendingUp,
       description: hasTasks ? "Overall progress" : "No tasks yet",
-      color: hasTasks ? "text-success" : "text-muted-foreground",
+      // Neutral until there is something to measure.
+      iconColor: hasTasks
+        ? "text-purple-600 dark:text-purple-400"
+        : "text-muted-foreground",
+      circleColor: hasTasks
+        ? "bg-purple-100 dark:bg-purple-500/20"
+        : "bg-muted",
     },
   ];
 
@@ -220,23 +241,33 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-6">
-      <PageHeader />
+      <PageHeader onNewTask={goToNewTask} />
 
       <div className="grid gap-6 grid-cols-1 md:grid-cols-2 xl:grid-cols-4">
         {statCards.map((stat) => (
-          <Card key={stat.title}>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
+          <Card
+            key={stat.title}
+            className="transition-shadow duration-200 hover:shadow-md"
+          >
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
                 {stat.title}
               </CardTitle>
-              <stat.icon
-                aria-hidden="true"
-                data-testid={`stat-icon-${stat.title}`}
-                className={`h-5 w-5 ${stat.color}`}
-              />
+              <div
+                className={cn(
+                  "flex h-10 w-10 shrink-0 items-center justify-center rounded-full",
+                  stat.circleColor
+                )}
+              >
+                <stat.icon
+                  aria-hidden="true"
+                  data-testid={`stat-icon-${stat.title}`}
+                  className={cn("h-5 w-5", stat.iconColor)}
+                />
+              </div>
             </CardHeader>
             <CardContent>
-              <div className="text-3xl font-bold text-foreground">
+              <div className="text-4xl font-bold tracking-tight text-foreground">
                 {stat.value}
               </div>
               <p className="text-xs text-muted-foreground mt-1">
@@ -249,8 +280,14 @@ export default function Dashboard() {
 
       <div className="grid gap-6 grid-cols-1 lg:grid-cols-2">
         <Card>
-          <CardHeader>
+          <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
             <CardTitle>Recent Tasks</CardTitle>
+            <Link
+              to="/tasks"
+              className="rounded-sm text-sm font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              View all
+            </Link>
           </CardHeader>
           <CardContent>
             {!latestTasks.length ? (
@@ -262,24 +299,24 @@ export default function Dashboard() {
                 <p className="text-muted-foreground">No tasks yet</p>
                 <Button
                   type="button"
-                  onClick={() => navigate("/tasks?create=1")}
+                  onClick={goToNewTask}
                 >
                   <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
                   Create task
                 </Button>
               </div>
             ) : (
-              <div className="space-y-4">
-                {latestTasks.map((task) => (
-                  <div
+              <ul className="space-y-4" aria-label="Recent tasks">
+                {recentTasks.map((task) => (
+                  <li
                     key={task._id}
-                    className="flex items-start justify-between border-b pb-4 last:border-0"
+                    className="flex items-start justify-between gap-3 border-b pb-4 last:border-0 last:pb-0"
                   >
-                    <div className="space-y-1">
+                    <div className="min-w-0 space-y-1">
                       <TooltipProvider>
                         <Tooltip>
                           <TooltipTrigger asChild>
-                            <p className="font-medium text-foreground cursor-default">
+                            <p className="truncate font-medium text-foreground cursor-default">
                               {trimText(task.title, 20)}
                             </p>
                           </TooltipTrigger>
@@ -288,7 +325,7 @@ export default function Dashboard() {
                           </TooltipContent>
                         </Tooltip>
                       </TooltipProvider>
-                      <div className="flex items-center gap-2">
+                      <div className="flex min-w-0 items-center gap-2">
                         <span
                           className={`text-xs font-medium ${getPriorityColor(
                             task.priority
@@ -297,21 +334,23 @@ export default function Dashboard() {
                           {task.priority.toUpperCase()}
                         </span>
                         <span className="text-xs text-muted-foreground">•</span>
-                        <span className="text-xs text-muted-foreground">
+                        <span className="truncate text-xs text-muted-foreground">
                           {task.assignedTo?.name || "Unassigned"}
                         </span>
                       </div>
                     </div>
                     <span
-                      className={`rounded-full px-2 py-1 text-xs font-medium ${getStatusColor(
-                        task.status
-                      )}`}
+                      data-testid="recent-task-status"
+                      className={cn(
+                        "shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium",
+                        getStatusColor(task.status)
+                      )}
                     >
-                      {task.status}
+                      {TASK_STATUS_LABELS[task.status] ?? task.status}
                     </span>
-                  </div>
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
           </CardContent>
         </Card>

@@ -187,13 +187,14 @@ describe("Dashboard page", () => {
 
       const icon = await screen.findByTestId("stat-icon-Completion Rate");
       expect(icon).toHaveClass("text-muted-foreground");
-      expect(icon).not.toHaveClass("text-success");
+      expect(icon).not.toHaveClass("text-purple-600");
+      expect(icon.parentElement).toHaveClass("bg-muted");
       expect(screen.queryByText("Overall progress")).not.toBeInTheDocument();
       // One in the Completion Rate card, one in the Recent Tasks empty state.
       expect(screen.getAllByText("No tasks yet")).toHaveLength(2);
     });
 
-    it("keeps the success style with tasks", async () => {
+    it("uses the purple accent with tasks", async () => {
       mockDashboard(
         stats({
           totalTasks: 4,
@@ -208,9 +209,104 @@ describe("Dashboard page", () => {
       renderDashboard();
 
       const icon = await screen.findByTestId("stat-icon-Completion Rate");
-      expect(icon).toHaveClass("text-success");
+      expect(icon).toHaveClass("text-purple-600");
+      expect(icon.parentElement).toHaveClass("bg-purple-100", "rounded-full");
       expect(screen.getByText("Overall progress")).toBeInTheDocument();
       expect(screen.queryByText("No tasks yet")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("page header", () => {
+    it("has a New task button that opens the create flow on the Tasks page", async () => {
+      const user = userEvent.setup();
+      mockDashboard(stats({ totalTasks: 1 }), {
+        latestTasks: [sampleTask],
+        taskDistribution: { pending: 1 },
+      });
+      renderDashboard();
+
+      await screen.findByText("Write report");
+      await user.click(screen.getByRole("button", { name: "New task" }));
+
+      expect(await screen.findByTestId("location")).toHaveTextContent(
+        "/tasks?create=1"
+      );
+    });
+  });
+
+  describe("stat cards", () => {
+    it("shows each icon in a coloured circle", async () => {
+      mockDashboard(stats({ totalTasks: 1, taskCompletionPercentage: 10 }), {
+        latestTasks: [sampleTask],
+        taskDistribution: { pending: 1 },
+      });
+      renderDashboard();
+
+      const expected: Record<string, string> = {
+        "Total Tasks": "bg-blue-100",
+        "In Progress": "bg-amber-100",
+        "Total Users": "bg-green-100",
+        "Completion Rate": "bg-purple-100",
+      };
+      for (const [title, circle] of Object.entries(expected)) {
+        const icon = await screen.findByTestId(`stat-icon-${title}`);
+        expect(icon.parentElement).toHaveClass(circle, "rounded-full");
+      }
+    });
+  });
+
+  describe("Recent Tasks list", () => {
+    const manyTasks: Task[] = Array.from({ length: 7 }, (_, i) => ({
+      ...sampleTask,
+      _id: `t${i + 1}`,
+      title: `Task ${i + 1}`,
+      status: i % 2 === 0 ? TaskStatus.PENDING : TaskStatus.COMPLETED,
+    }));
+
+    it("shows at most 5 tasks, each with a status badge", async () => {
+      mockDashboard(stats({ totalTasks: 7 }), {
+        latestTasks: manyTasks,
+        taskDistribution: { pending: 4, completed: 3 },
+      });
+      renderDashboard();
+
+      const list = await screen.findByRole("list", { name: "Recent tasks" });
+      const rows = within(list).getAllByRole("listitem");
+      expect(rows).toHaveLength(5);
+
+      for (let i = 1; i <= 5; i++) {
+        expect(within(list).getByText(`Task ${i}`)).toBeInTheDocument();
+      }
+      expect(screen.queryByText("Task 6")).not.toBeInTheDocument();
+      expect(screen.queryByText("Task 7")).not.toBeInTheDocument();
+
+      rows.forEach((row, i) => {
+        const badge = within(row).getByTestId("recent-task-status");
+        expect(badge).toHaveTextContent(
+          i % 2 === 0 ? "Pending" : "Completed"
+        );
+        expect(badge).toHaveClass("rounded-full");
+      });
+      expect(within(rows[1]).getByTestId("recent-task-status")).toHaveClass(
+        "text-accent"
+      );
+    });
+
+    it("has a View all link to the Tasks page", async () => {
+      const user = userEvent.setup();
+      mockDashboard(stats({ totalTasks: 1 }), {
+        latestTasks: [sampleTask],
+        taskDistribution: { pending: 1 },
+      });
+      renderDashboard();
+
+      const link = await screen.findByRole("link", { name: "View all" });
+      expect(link).toHaveAttribute("href", "/tasks");
+
+      await user.click(link);
+      expect(await screen.findByTestId("location")).toHaveTextContent(
+        /^\/tasks$/
+      );
     });
   });
 
