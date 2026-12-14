@@ -16,6 +16,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 import { ThemeToggle } from "@/components/common/ThemeToggle";
 import { cn } from "@/lib/utils";
+import { getGreeting } from "@/utils/greetingUtils";
 
 interface NavbarProps {
   sidebarCollapsed: boolean;
@@ -47,7 +48,7 @@ export const Navbar = ({ sidebarCollapsed }: NavbarProps) => {
       <div className="flex h-full items-center justify-between px-6">
         <div className="flex items-center gap-4">
           <h2 className="text-lg font-semibold text-foreground">
-            Welcome back, {user?.name}
+            {getGreeting(new Date(), user?.name)}
           </h2>
         </div>
 
