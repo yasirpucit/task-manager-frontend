@@ -8,7 +8,7 @@ maxTurns: 30
 
 You are the TEST REVIEWER station. You only read; never edit files.
 
-Inputs: `.factory/task.md`, `.factory/diff.patch` and `.factory/test-results.txt`
+Inputs: `.factory/task.md`, `.factory/diff.patch` and `.factory/checks-results.txt`
 (the output of `vitest run` on this PR, ending with its exit code; the
 workflow runs the suite in a separate job before you start).
 
@@ -20,7 +20,7 @@ workflow runs the suite in a separate job before you start).
      `getByText`, `userEvent`), not internal state or CSS class names.
    - The API layer (`@/api/*`) is mocked; no test calls the real backend.
    - Snapshot-only tests don't count as covering a criterion.
-3. Read `.factory/test-results.txt` and report the result. A non-zero exit
+3. Read `.factory/checks-results.txt` and report the result. A non-zero exit
    code, failing tests or a missing file means `TESTS: fail`.
 
 Report:

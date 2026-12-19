@@ -41,7 +41,7 @@ jobs:
           private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
 
       - name: Require an approved intake spec
-        id: gate
+        id: proof
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           GH_REPO: ${{ github.repository }}
@@ -66,7 +66,7 @@ jobs:
           echo "ok=$OK" >> "$GITHUB_OUTPUT"
 
       - name: Resolve mode, branch and issue
-        if: steps.gate.outputs.ok == 'true'
+        if: steps.proof.outputs.ok == 'true'
         id: ctx
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
@@ -89,13 +89,13 @@ jobs:
           fi
 
       - uses: actions/checkout@v6
-        if: steps.gate.outputs.ok == 'true'
+        if: steps.proof.outputs.ok == 'true'
         with:
           fetch-depth: 0
           token: ${{ steps.app.outputs.token }}
 
       - name: Prepare branch and task files
-        if: steps.gate.outputs.ok == 'true'
+        if: steps.proof.outputs.ok == 'true'
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           MODE: ${{ steps.ctx.outputs.mode }}
@@ -138,15 +138,15 @@ jobs:
 
       # EDIT: install your project's dependencies so the agent can run tests.
       - uses: actions/setup-node@v4
-        if: steps.gate.outputs.ok == 'true'
+        if: steps.proof.outputs.ok == 'true'
         with:
           node-version: 22.22.3
           cache: npm
       - run: npm ci
-        if: steps.gate.outputs.ok == 'true'
+        if: steps.proof.outputs.ok == 'true'
 
       - name: Run builder agent
-        if: steps.gate.outputs.ok == 'true'
+        if: steps.proof.outputs.ok == 'true'
         id: agent
         uses: anthropics/claude-code-action@v1
         with:
@@ -158,15 +158,16 @@ jobs:
             Read .factory/task.md (ticket + agreed spec).
             If .factory/review.md exists, you are fixing review findings: address every blocking item.
             Implement, add tests, run the checks from CLAUDE.md, then return your result.
+            Before finishing, run bash scripts/checks.sh and fix any failures you caused.
           # EDIT: allow the commands your stack needs (pytest, ruff, go test, ...).
           claude_args: |
             --agent builder
             --max-turns 100
-            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(npm test:*),Bash(npm run lint:*),Bash(npm run build:*),Bash(npx tsc:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(ls:*),StructuredOutput"
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(npm test:*),Bash(npm run lint:*),Bash(npm run build:*),Bash(npx tsc:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(ls:*),Bash(bash scripts/checks.sh),Bash(npx vitest:*),StructuredOutput"
             --json-schema '{"type":"object","properties":{"status":{"type":"string","enum":["done","blocked"]},"pr_title":{"type":"string"},"summary":{"type":"string"},"checks_passed":{"type":"boolean"},"question":{"type":"string"}},"required":["status","summary"]}'
 
       - name: Commit, push and open or update the PR
-        if: steps.gate.outputs.ok == 'true'
+        if: steps.proof.outputs.ok == 'true'
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           OUT: ${{ steps.agent.outputs.structured_output }}
