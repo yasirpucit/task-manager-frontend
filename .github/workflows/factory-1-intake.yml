@@ -1,6 +1,6 @@
 # Station 1: INTAKE
-# Triggers when an issue gets the `factory` label (by a human, the issue
-# template, or the Jira bridge), or when a human answers the agent's questions
+# Triggers when an issue gets the `factory` label (by a human or the issue
+# template), or when a human answers the agent's questions
 # and comments `/factory resume`.
 # The agent only DECIDES (structured JSON). Deterministic steps below ACT.
 name: "Factory 1 - Intake"
@@ -110,3 +110,15 @@ jobs:
             reject)
               gh issue edit "$ISSUE" --add-label "factory:rejected" --remove-label "factory" ;;
           esac
+
+      - name: "Report failure"
+        if: failure()
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh issue comment "$ISSUE" --body "$(printf '### Factory 1 - Intake failed\n\n[See the run](%s).\n\nTo retry: remove the `factory:error` label, then remove and re-add `factory`.' "$RUN_URL")" || true
+          gh issue edit "$ISSUE" --remove-label "factory:building" || true
+          gh issue edit "$ISSUE" --remove-label "factory:in-review" || true
+          gh issue edit "$ISSUE" --add-label "factory:error" || true
