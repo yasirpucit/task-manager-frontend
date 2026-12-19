@@ -149,6 +149,52 @@ jobs:
           echo "round=$ROUND" >> "$GITHUB_OUTPUT"
           echo "sensitive=$SENSITIVE" >> "$GITHUB_OUTPUT"
 
+      - name: Route reviewers
+        id: route
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          ISSUE: ${{ steps.meta.outputs.issue }}
+          SENSITIVE: ${{ steps.meta.outputs.sensitive }}
+        run: |
+          set -euo pipefail
+          # The routing table comes from the BASE branch. If it is missing there, run everything.
+          git show "origin/$BASE:.github/factory-routing.json" > .factory/routing.json 2>/dev/null \
+            || echo '{"high":{"reviewers":{"code":"sonnet","tests":"sonnet","security":"sonnet"},"approver":"opus"}}' > .factory/routing.json
+          LABELS=$(gh issue view "$ISSUE" --json labels --jq '.labels[].name')
+
+          # Re-running intake can leave several risk labels, so the highest wins. None means high.
+          RISK=high
+          for LEVEL in high medium low; do
+            if grep -qx "risk:$LEVEL" <<<"$LABELS"; then RISK=$LEVEL; break; fi
+          done
+          SURFACES=$(sed -n 's/^surface://p' <<<"$LABELS")
+
+          ROUTE=$(jq -c --arg risk "$RISK" --arg surfaces "$SURFACES" --arg sensitive "$SENSITIVE" '
+            . as $t
+            | ($t[$risk] // $t.high) as $row
+            | reduce ($surfaces | split("\n")[]) as $s ($row.reviewers; . + ($t.surfaces[$s] // {}))
+            | if $sensitive == "true" then . + ($t.sensitive_paths_add // {}) else . end
+            | {reviewers: ., approver: $row.approver}' .factory/routing.json)
+
+          SUMMARY=$(jq -r --arg risk "$RISK" '
+            .reviewers as $r
+            | ["code", "tests", "security"] as $all
+            | ([$all[] | select($r[.]) | "\(.) (\($r[.]))"] | join(", "))
+              + "; skipped: "
+              + ([$all[] | select($r[.] | not)] | if length == 0 then "none" else join(", ") end)
+              + " (risk \($risk))"' <<<"$ROUTE")
+
+          {
+            for NAME in code tests security; do
+              MODEL=$(jq -r --arg n "$NAME" '.reviewers[$n] // ""' <<<"$ROUTE")
+              if [ -n "$MODEL" ]; then echo "run_$NAME=true"; else echo "run_$NAME=false"; fi
+              echo "model_$NAME=$MODEL"
+            done
+            echo "model_approver=$(jq -r '.approver' <<<"$ROUTE")"
+            echo "summary=$SUMMARY"
+          } >> "$GITHUB_OUTPUT"
+          { echo; echo "Reviewer routing: $SUMMARY"; } >> .factory/meta.md
+
       - name: Get check results
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
@@ -157,6 +203,7 @@ jobs:
 
       - name: Reviewer - code
         id: rcode
+        if: steps.route.outputs.run_code == 'true'
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -167,15 +214,24 @@ jobs:
             Report your findings in the format your instructions give.
           claude_args: |
             --agent reviewer-code
+            --model ${{ steps.route.outputs.model_code }}
             --max-turns 30
             --allowedTools "Read,Glob,Grep"
       - name: Save code findings
+        if: always()
         env:
           EXEC: ${{ steps.rcode.outputs.execution_file }}
-        run: jq -r '[.[] | select(.type == "result")] | last | .result // "No report."' "$EXEC" > .factory/findings-code.md
+          RUN: ${{ steps.route.outputs.run_code }}
+        run: |
+          if [ "$RUN" = "false" ]; then
+            echo "SKIPPED: not routed for this risk level" > .factory/findings-code.md
+          else
+            jq -r '[.[] | select(.type == "result")] | last | .result // "No report."' "$EXEC" > .factory/findings-code.md
+          fi
 
       - name: Reviewer - security
         id: rsec
+        if: steps.route.outputs.run_security == 'true'
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -186,15 +242,24 @@ jobs:
             Report your findings in the format your instructions give.
           claude_args: |
             --agent reviewer-security
+            --model ${{ steps.route.outputs.model_security }}
             --max-turns 30
             --allowedTools "Read,Glob,Grep"
       - name: Save security findings
+        if: always()
         env:
           EXEC: ${{ steps.rsec.outputs.execution_file }}
-        run: jq -r '[.[] | select(.type == "result")] | last | .result // "No report."' "$EXEC" > .factory/findings-security.md
+          RUN: ${{ steps.route.outputs.run_security }}
+        run: |
+          if [ "$RUN" = "false" ]; then
+            echo "SKIPPED: not routed for this risk level" > .factory/findings-security.md
+          else
+            jq -r '[.[] | select(.type == "result")] | last | .result // "No report."' "$EXEC" > .factory/findings-security.md
+          fi
 
       - name: Reviewer - tests
         id: rtests
+        if: steps.route.outputs.run_tests == 'true'
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -206,12 +271,20 @@ jobs:
             Report your findings in the format your instructions give.
           claude_args: |
             --agent reviewer-tests
+            --model ${{ steps.route.outputs.model_tests }}
             --max-turns 30
             --allowedTools "Read,Glob,Grep"
       - name: Save tests findings
+        if: always()
         env:
           EXEC: ${{ steps.rtests.outputs.execution_file }}
-        run: jq -r '[.[] | select(.type == "result")] | last | .result // "No report."' "$EXEC" > .factory/findings-tests.md
+          RUN: ${{ steps.route.outputs.run_tests }}
+        run: |
+          if [ "$RUN" = "false" ]; then
+            echo "SKIPPED: not routed for this risk level" > .factory/findings-tests.md
+          else
+            jq -r '[.[] | select(.type == "result")] | last | .result // "No report."' "$EXEC" > .factory/findings-tests.md
+          fi
 
       - name: Approver
         id: agent
@@ -227,6 +300,7 @@ jobs:
             Apply your decision rules and return the result by calling the StructuredOutput tool.
           claude_args: |
             --agent approver
+            --model ${{ steps.route.outputs.model_approver }}
             --max-turns 20
             --allowedTools "Read,Glob,Grep,StructuredOutput"
             --json-schema '{"type":"object","properties":{"decision":{"type":"string","enum":["approve","changes","escalate"]},"risk":{"type":"string","enum":["low","medium","high"]},"summary":{"type":"string"},"blocking_findings":{"type":"array","items":{"type":"string"}}},"required":["decision","risk","summary","blocking_findings"]}'
@@ -238,6 +312,7 @@ jobs:
           ISSUE: ${{ steps.meta.outputs.issue }}
           ROUND: ${{ steps.meta.outputs.round }}
           SENSITIVE: ${{ steps.meta.outputs.sensitive }}
+          ROUTE: ${{ steps.route.outputs.summary }}
         run: |
           set -euo pipefail
           if [ -z "$OUT" ]; then echo "Approver returned no decision"; exit 1; fi
@@ -265,6 +340,8 @@ jobs:
             echo "### Factory review, round $ROUND: \`$DECISION\` (risk: \`$RISK\`) -> \`$ACTION\`"
             echo
             jq -r '.summary' <<<"$OUT"
+            echo
+            echo "_Reviewers: ${ROUTE}_"
             echo
             if [ "$(jq '.blocking_findings | length' <<<"$OUT")" -gt 0 ]; then
               echo "#### Blocking findings"

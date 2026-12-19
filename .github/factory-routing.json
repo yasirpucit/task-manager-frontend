@@ -1,0 +1,13 @@
+{
+  "low": { "reviewers": { "code": "sonnet" }, "approver": "sonnet" },
+  "medium": {
+    "reviewers": { "code": "sonnet", "tests": "sonnet" },
+    "approver": "sonnet"
+  },
+  "high": {
+    "reviewers": { "code": "sonnet", "tests": "sonnet", "security": "sonnet" },
+    "approver": "opus"
+  },
+  "surfaces": { "security": { "security": "sonnet" }, "ui": {} },
+  "sensitive_paths_add": { "security": "sonnet" }
+}

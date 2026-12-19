@@ -76,7 +76,7 @@ jobs:
             --agent intake
             --max-turns 25
             --allowedTools "Read,Glob,Grep,StructuredOutput"
-            --json-schema '{"type":"object","properties":{"decision":{"type":"string","enum":["ready","needs_human","reject"]},"risk":{"type":"string","enum":["low","medium","high"]},"spec":{"type":"string"},"questions":{"type":"array","items":{"type":"string"}},"reason":{"type":"string"}},"required":["decision","risk","spec","reason"]}'
+            --json-schema '{"type":"object","properties":{"decision":{"type":"string","enum":["ready","needs_human","reject"]},"risk":{"type":"string","enum":["low","medium","high"]},"spec":{"type":"string"},"questions":{"type":"array","items":{"type":"string"}},"reason":{"type":"string"},"surfaces":{"type":"array","items":{"type":"string","enum":["ui","security"]}}},"required":["decision","risk","spec","reason","surfaces"]}'
 
       - name: Apply decision
         env:
@@ -87,10 +87,13 @@ jobs:
           if [ -z "$OUT" ]; then echo "Agent returned no decision"; exit 1; fi
           DECISION=$(jq -r '.decision' <<<"$OUT")
           RISK=$(jq -r '.risk' <<<"$OUT")
+          SURFACES=$(jq -r '.surfaces // [] | unique | join(" ")' <<<"$OUT")
 
           {
             echo "<!-- factory-spec -->"
             echo "### Factory intake: \`$DECISION\` (risk: \`$RISK\`)"
+            echo
+            echo "Surfaces: ${SURFACES:-none}"
             echo
             jq -r '.reason' <<<"$OUT"
             echo
@@ -110,6 +113,9 @@ jobs:
 
           gh issue comment "$ISSUE" --body-file .factory/comment.md
           gh issue edit "$ISSUE" --add-label "risk:$RISK" || true
+          for SURFACE in $SURFACES; do
+            gh issue edit "$ISSUE" --add-label "surface:$SURFACE" || true
+          done
 
           case "$DECISION" in
             ready)

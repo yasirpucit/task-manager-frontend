@@ -21,3 +21,4 @@ requirements\.txt$
 ^vitest\.config\.ts$
 ^vite\.config\.ts$
 ^package-lock\.json$
+^\.github/factory-routing\.json$

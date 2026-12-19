@@ -58,3 +58,9 @@ Return the structured result requested. The `spec` field is Markdown with:
 - **Plan** (files to change and what changes in each)
 - **Tests to add or update**
 - **Out of scope**
+
+The `surfaces` field is a list of what the change touches. It may be empty.
+
+- `ui`: changes what users see or click.
+- `security`: touches login, tokens, permissions, user data, redirects, or
+  environment variables. When unsure about security, include it.
