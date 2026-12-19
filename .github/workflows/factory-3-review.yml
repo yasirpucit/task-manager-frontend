@@ -85,6 +85,7 @@ jobs:
         id: meta
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
+          BOT: ${{ vars.FACTORY_BOT_NAME }}
         run: |
           set -euo pipefail
           mkdir -p .factory
@@ -95,8 +96,14 @@ jobs:
 
           ISSUE=$(gh pr view "$PR" --json body --jq .body | grep -oE 'Closes #[0-9]+' | head -1 | tr -dc '0-9')
           gh issue view "$ISSUE" --json title,body --jq '"# \(.title)\n\n\(.body)\n"' > .factory/task.md
-          gh issue view "$ISSUE" --json comments \
-            --jq '[.comments[] | select(.body | contains("<!-- factory-spec -->"))] | last | .body // ""' >> .factory/task.md
+          gh issue view "$ISSUE" --json author,comments \
+            | jq -r --arg bot "$BOT" '
+              def norm: sub("\\[bot\\]$"; "");
+              def trusted($author): (.author.login // "") as $login
+                | (.authorAssociation | IN("OWNER", "MEMBER", "COLLABORATOR"))
+                  or ($login != "" and ($login == $author or ($login | norm) == ($bot | norm)));
+              (.author.login // "") as $author
+              | [.comments[] | select(trusted($author)) | select(.body | contains("<!-- factory-spec -->"))] | last | .body // ""' >> .factory/task.md
 
           ROUND=$(( $(gh pr view "$PR" --json comments --jq '[.comments[] | select(.body | contains("<!-- factory-review -->"))] | length') + 1 ))
 

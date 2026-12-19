@@ -18,6 +18,7 @@ jobs:
       (github.event_name == 'issue_comment' &&
        !github.event.issue.pull_request &&
        startsWith(github.event.comment.body, '/factory resume') &&
+       contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association) &&
        contains(github.event.issue.labels.*.name, 'factory:needs-human'))
     concurrency:
       group: factory-issue-${{ github.event.issue.number }}
@@ -45,10 +46,18 @@ jobs:
       - name: Collect issue context
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
+          BOT: ${{ vars.FACTORY_BOT_NAME }}
         run: |
+          set -o pipefail
           mkdir -p .factory
-          gh issue view "$ISSUE" --json number,title,body,comments \
-            --jq '"# #\(.number) \(.title)\n\n\(.body)\n\n## Comments\n\n" + ([.comments[] | "### @\(.author.login)\n\(.body)\n"] | join("\n"))' \
+          gh issue view "$ISSUE" --json number,title,body,author,comments \
+            | jq -r --arg bot "$BOT" '
+            def norm: sub("\\[bot\\]$"; "");
+            def trusted($author): (.author.login // "") as $login
+              | (.authorAssociation | IN("OWNER", "MEMBER", "COLLABORATOR"))
+                or ($login != "" and ($login == $author or ($login | norm) == ($bot | norm)));
+            (.author.login // "") as $author
+            | "# #\(.number) \(.title)\n\n\(.body)\n\n## Comments\n\n" + ([.comments[] | select(trusted($author)) | "### @\(.author.login)\n\(.body)\n"] | join("\n"))' \
             > .factory/issue.md
           gh issue edit "$ISSUE" --remove-label "factory:needs-human" || true
 
