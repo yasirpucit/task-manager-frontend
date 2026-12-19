@@ -1,0 +1,29 @@
+[
+  {
+    "_id": "665f1c2a9b1e4a0012a00001",
+    "name": "Ava Morgan",
+    "email": "ava.morgan@example.com",
+    "role": "admin",
+    "status": "active",
+    "createdAt": "2026-01-12T09:00:00.000Z",
+    "updatedAt": "2026-06-01T09:00:00.000Z"
+  },
+  {
+    "_id": "665f1c2a9b1e4a0012a00002",
+    "name": "Liam Chen",
+    "email": "liam.chen@example.com",
+    "role": "user",
+    "status": "active",
+    "createdAt": "2026-02-03T11:30:00.000Z",
+    "updatedAt": "2026-05-18T14:10:00.000Z"
+  },
+  {
+    "_id": "665f1c2a9b1e4a0012a00003",
+    "name": "Priya Natarajan",
+    "email": "priya.natarajan@example.com",
+    "role": "user",
+    "status": "inactive",
+    "createdAt": "2026-03-21T08:45:00.000Z",
+    "updatedAt": "2026-04-30T16:20:00.000Z"
+  }
+]

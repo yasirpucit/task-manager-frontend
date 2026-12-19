@@ -1,0 +1,74 @@
+[
+  {
+    "_id": "665f1c2a9b1e4a0012b00001",
+    "title": "Prepare quarterly roadmap review",
+    "description": "Collect updates from each team and draft the agenda.",
+    "status": "in-progress",
+    "priority": "high",
+    "assignedTo": {
+      "_id": "665f1c2a9b1e4a0012a00001",
+      "name": "Ava Morgan",
+      "email": "ava.morgan@example.com"
+    },
+    "updatedAt": "2026-06-14T10:00:00.000Z"
+  },
+  {
+    "_id": "665f1c2a9b1e4a0012b00002",
+    "title": "Fix overdue invoice reminders",
+    "description": "Reminders are sent twice for some customers.",
+    "status": "pending",
+    "priority": "high",
+    "assignedTo": {
+      "_id": "665f1c2a9b1e4a0012a00002",
+      "name": "Liam Chen",
+      "email": "liam.chen@example.com"
+    },
+    "updatedAt": "2026-06-13T10:00:00.000Z"
+  },
+  {
+    "_id": "665f1c2a9b1e4a0012b00003",
+    "title": "Write onboarding checklist",
+    "description": "First-week steps for new team members.",
+    "status": "completed",
+    "priority": "medium",
+    "assignedTo": {
+      "_id": "665f1c2a9b1e4a0012a00003",
+      "name": "Priya Natarajan",
+      "email": "priya.natarajan@example.com"
+    },
+    "updatedAt": "2026-06-12T10:00:00.000Z"
+  },
+  {
+    "_id": "665f1c2a9b1e4a0012b00004",
+    "title": "Migrate legacy report exports",
+    "description": "Dropped in favour of the new analytics view.",
+    "status": "cancelled",
+    "priority": "low",
+    "assignedTo": {
+      "_id": "665f1c2a9b1e4a0012a00002",
+      "name": "Liam Chen",
+      "email": "liam.chen@example.com"
+    },
+    "updatedAt": "2026-06-11T10:00:00.000Z"
+  },
+  {
+    "_id": "665f1c2a9b1e4a0012b00005",
+    "title": "Update team contact directory",
+    "status": "pending",
+    "priority": "low",
+    "updatedAt": "2026-06-10T10:00:00.000Z"
+  },
+  {
+    "_id": "665f1c2a9b1e4a0012b00006",
+    "title": "Review accessibility audit findings",
+    "description": "Triage the issues and assign owners.",
+    "status": "completed",
+    "priority": "medium",
+    "assignedTo": {
+      "_id": "665f1c2a9b1e4a0012a00001",
+      "name": "Ava Morgan",
+      "email": "ava.morgan@example.com"
+    },
+    "updatedAt": "2026-06-09T10:00:00.000Z"
+  }
+]

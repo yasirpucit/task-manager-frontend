@@ -1,0 +1,55 @@
+# Visual smoke check: Playwright against a mocked API. Report-only for now, so a
+# failing page never fails the job. Read the run summary for the result.
+name: "Visual check"
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22.22.3
+          cache: npm
+      - run: npm ci
+      - name: Get Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      # Always run: the system packages aren't cached. A cached browser isn't downloaded again.
+      - run: npx playwright install --with-deps chromium
+      - name: Run visual checks
+        env:
+          NO_COLOR: "1"
+        run: |
+          set +e
+          npx playwright test
+          echo "playwright exit code: $?"
+          exit 0
+      - name: Write summary
+        if: always()
+        run: node e2e/summary.mjs >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: visual-screenshots
+          path: e2e-results/
+          retention-days: 14
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: visual-report
+          path: playwright-report/
+          retention-days: 14

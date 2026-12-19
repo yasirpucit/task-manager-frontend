@@ -13,6 +13,8 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+e2e-results
+playwright-report
 *.local
 .env
 

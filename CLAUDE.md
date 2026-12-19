@@ -84,6 +84,8 @@ Import with the `@/` alias (maps to `src/`).
 - Render `<Toaster />` alongside the page to assert on toasts.
 - Every bug fix gets a regression test; every feature gets a test per
   acceptance criterion.
+- E2E smoke tests live in e2e/ (Playwright, mocked API). If you add a page or route,
+  add it to the page list in e2e/smoke.spec.ts.
 
 ## API contract
 - Use only endpoints and fields that already exist in `src/api/` and the

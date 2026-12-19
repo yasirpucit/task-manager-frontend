@@ -22,3 +22,4 @@ requirements\.txt$
 ^vite\.config\.ts$
 ^package-lock\.json$
 ^\.github/factory-routing\.json$
+^playwright\.config\.ts$

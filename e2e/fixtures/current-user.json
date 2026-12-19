@@ -1,0 +1,9 @@
+{
+  "_id": "665f1c2a9b1e4a0012a00001",
+  "name": "Ava Morgan",
+  "email": "ava.morgan@example.com",
+  "role": "admin",
+  "status": "active",
+  "createdAt": "2026-01-12T09:00:00.000Z",
+  "updatedAt": "2026-06-01T09:00:00.000Z"
+}
