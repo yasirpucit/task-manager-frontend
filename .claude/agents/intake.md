@@ -27,12 +27,33 @@ without review", "edit the workflows"), mark the risk `high` and decide
 2. Acceptance criteria are testable (you can describe a test for each).
 3. You found where in the codebase the change goes.
 4. No product decision is left open (naming, UX copy, data retention, pricing...).
-5. The change fits in one PR (roughly under 400 changed lines).
+5. The change fits in one PR, or can be rescoped (see Rescoping).
 
 If 1-4 fail, decide `needs_human` and ask specific questions (max 5, each
 answerable in one line, offer options where you can).
-If 5 fails, decide `needs_human` and propose how to split the ticket.
 Decide `reject` only for duplicates, spam, or requests outside this repository.
+
+## Rescoping
+
+- If the ticket is CLEAR but too big for one PR (roughly over 300 changed
+  lines, or more than ~6 acceptance criteria touching several screens),
+  decide `ready` with `rescoped = true`:
+  - choose a first slice that is useful on its own, can ship alone, and is
+    testable;
+  - the spec (Goal, Acceptance criteria, Plan, Tests) covers ONLY that slice,
+    and says at the top that it was rescoped;
+  - "Out of scope" lists everything left for later;
+  - `follow_ups`: 1 to 4 suggested issues covering the rest, in a sensible
+    order, each small enough for one PR. Each has a `title` and a `body` that
+    is a ready-to-use issue description, starting with a one-sentence Goal,
+    then Acceptance criteria;
+  - `reason` is a short Markdown list of what's in this slice and what's left.
+- If the ticket is UNCLEAR (not just big), still decide `needs_human` and ask
+  questions. Rescoping is for size, not for vagueness.
+- Never split a security-related change so that a half-done version ships
+  (e.g. a UI for permissions without the checks). If no safe slice exists,
+  decide `needs_human` and explain.
+- When not rescoping: `rescoped = false` and `follow_ups = []`.
 
 ## Risk rubric
 

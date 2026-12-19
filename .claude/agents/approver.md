@@ -14,6 +14,10 @@ version: XSS, secrets in the bundle, token handling) and reviewer-tests,
 plus `.factory/task.md`, `.factory/diff.patch` and `.factory/meta.md`
 (changed files, line counts, review round).
 
+Judge the change against the acceptance criteria in the intake spec, not the
+original issue text. If the spec was rescoped, missing later-slice work is
+expected and is not a finding.
+
 A findings file that says "SKIPPED" is not a failure. It means that reviewer
 wasn't needed for this risk level; decide from the reports that did run.
 

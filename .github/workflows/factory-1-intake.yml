@@ -76,7 +76,7 @@ jobs:
             --agent intake
             --max-turns 25
             --allowedTools "Read,Glob,Grep,StructuredOutput"
-            --json-schema '{"type":"object","properties":{"decision":{"type":"string","enum":["ready","needs_human","reject"]},"risk":{"type":"string","enum":["low","medium","high"]},"spec":{"type":"string"},"questions":{"type":"array","items":{"type":"string"}},"reason":{"type":"string"},"surfaces":{"type":"array","items":{"type":"string","enum":["ui","security"]}}},"required":["decision","risk","spec","reason","surfaces"]}'
+            --json-schema '{"type":"object","properties":{"decision":{"type":"string","enum":["ready","needs_human","reject"]},"risk":{"type":"string","enum":["low","medium","high"]},"spec":{"type":"string"},"questions":{"type":"array","items":{"type":"string"}},"reason":{"type":"string"},"surfaces":{"type":"array","items":{"type":"string","enum":["ui","security"]}},"rescoped":{"type":"boolean"},"follow_ups":{"type":"array","items":{"type":"object","properties":{"title":{"type":"string"},"body":{"type":"string"}},"required":["title","body"]}}},"required":["decision","risk","spec","reason","surfaces","rescoped","follow_ups"]}'
 
       - name: Apply decision
         env:
@@ -88,6 +88,7 @@ jobs:
           DECISION=$(jq -r '.decision' <<<"$OUT")
           RISK=$(jq -r '.risk' <<<"$OUT")
           SURFACES=$(jq -r '.surfaces // [] | unique | join(" ")' <<<"$OUT")
+          RESCOPED=$(jq -r '.decision == "ready" and .rescoped == true' <<<"$OUT")
 
           {
             echo "<!-- factory-spec -->"
@@ -95,7 +96,20 @@ jobs:
             echo
             echo "Surfaces: ${SURFACES:-none}"
             echo
-            jq -r '.reason' <<<"$OUT"
+            if [ "$RESCOPED" = "true" ]; then
+              echo "#### Rescoped: this PR builds slice 1 only"
+              echo
+              jq -r '.reason' <<<"$OUT"
+              echo
+              echo "#### Suggested follow-up issues"
+              # One line each: the title, then the first line of the body that isn't just a "Goal" heading.
+              jq -r '.follow_ups[]? | "- **" + (.title | gsub("\n"; " ")) + "**: "
+                + ([.body | split("\n")[] | gsub("^[\\s#>*-]*(Goal\\b[\\s:*]*)?"; "") | gsub("\\s+$"; "") | select(length > 0)] | first // "")' <<<"$OUT"
+              echo
+              echo "Comment \`/factory followups\` to create them as issues (they won't start building until you add the \`factory\` label). This issue closes when slice 1 merges."
+            else
+              jq -r '.reason' <<<"$OUT"
+            fi
             echo
             if [ "$DECISION" = "needs_human" ]; then
               echo "#### Questions for a human"
@@ -109,6 +123,11 @@ jobs:
             jq -r '.spec' <<<"$OUT"
             echo
             echo "</details>"
+            if [ "$RESCOPED" = "true" ]; then
+              # Read back by factory-followups.yml. It must stay at the very end of the comment.
+              echo
+              echo "<!-- factory-followups: $(jq -c '.follow_ups // []' <<<"$OUT" | base64 | tr -d '\n') -->"
+            fi
           } > .factory/comment.md
 
           gh issue comment "$ISSUE" --body-file .factory/comment.md
@@ -116,6 +135,9 @@ jobs:
           for SURFACE in $SURFACES; do
             gh issue edit "$ISSUE" --add-label "surface:$SURFACE" || true
           done
+          if [ "$RESCOPED" = "true" ]; then
+            gh issue edit "$ISSUE" --add-label "factory:rescoped" || true
+          fi
 
           case "$DECISION" in
             ready)

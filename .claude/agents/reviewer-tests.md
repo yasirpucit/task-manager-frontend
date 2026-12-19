@@ -12,6 +12,10 @@ Inputs: `.factory/task.md`, `.factory/diff.patch` and `.factory/checks-results.t
 (the output of `vitest run` on this PR, ending with its exit code; the
 workflow runs the suite in a separate job before you start).
 
+Judge the change against the acceptance criteria in the intake spec, not the
+original issue text. If the spec was rescoped, missing later-slice work is
+expected and is not a finding.
+
 1. Map each acceptance criterion to the test(s) that prove it. Mark gaps.
 2. Check test quality: do the tests assert behaviour (not implementation
    details)? Would they fail if the feature broke? Any skipped or weakened
