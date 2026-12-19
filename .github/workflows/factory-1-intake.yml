@@ -11,10 +11,6 @@ on:
   issue_comment:
     types: [created]
 
-concurrency:
-  group: factory-issue-${{ github.event.issue.number }}
-  cancel-in-progress: false
-
 jobs:
   intake:
     if: >
@@ -23,6 +19,9 @@ jobs:
        !github.event.issue.pull_request &&
        startsWith(github.event.comment.body, '/factory resume') &&
        contains(github.event.issue.labels.*.name, 'factory:needs-human'))
+    concurrency:
+      group: factory-issue-${{ github.event.issue.number }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -31,9 +30,6 @@ jobs:
       id-token: write
     env:
       ISSUE: ${{ github.event.issue.number }}
-      JIRA_BASE_URL: ${{ vars.JIRA_BASE_URL }}
-      JIRA_EMAIL: ${{ vars.JIRA_EMAIL }}
-      JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
     steps:
       - name: Mint factory app token
         id: app
@@ -82,7 +78,6 @@ jobs:
           if [ -z "$OUT" ]; then echo "Agent returned no decision"; exit 1; fi
           DECISION=$(jq -r '.decision' <<<"$OUT")
           RISK=$(jq -r '.risk' <<<"$OUT")
-          JIRA_KEY=$(grep -oE '^Jira: [A-Z][A-Z0-9]+-[0-9]+' .factory/issue.md | head -1 | awk '{print $2}' || true)
 
           {
             echo "<!-- factory-spec -->"
@@ -111,10 +106,7 @@ jobs:
             ready)
               gh issue edit "$ISSUE" --add-label "factory:ready" ;;
             needs_human)
-              gh issue edit "$ISSUE" --add-label "factory:needs-human"
-              if [ -n "$JIRA_KEY" ] && [ -n "${JIRA_BASE_URL:-}" ]; then
-                ./.github/factory/jira.sh comment "$JIRA_KEY" "The software factory needs input before it can build this. See ${{ github.event.issue.html_url }}"
-              fi ;;
+              gh issue edit "$ISSUE" --add-label "factory:needs-human" ;;
             reject)
               gh issue edit "$ISSUE" --add-label "factory:rejected" --remove-label "factory" ;;
           esac

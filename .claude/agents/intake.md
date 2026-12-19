@@ -1,6 +1,6 @@
 ---
 name: intake
-description: Turns a raw ticket (GitHub issue or mirrored Jira ticket) into an implementable spec, or decides a human must answer questions first. Use for every new factory task.
+description: Turns a raw ticket (GitHub issue) into an implementable spec, or decides a human must answer questions first. Use for every new factory task.
 tools: Read, Glob, Grep, StructuredOutput
 model: sonnet
 maxTurns: 25

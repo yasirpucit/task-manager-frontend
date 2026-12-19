@@ -13,10 +13,6 @@ on:
   issue_comment:
     types: [created]
 
-concurrency:
-  group: factory-build-${{ github.event.issue.number || github.event.pull_request.number }}
-  cancel-in-progress: false
-
 jobs:
   build:
     if: >
@@ -25,6 +21,9 @@ jobs:
        startsWith(github.event.pull_request.head.ref, 'factory/')) ||
       (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
        startsWith(github.event.comment.body, '/factory fix'))
+    concurrency:
+      group: factory-build-${{ github.event.issue.number || github.event.pull_request.number }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -170,8 +169,7 @@ jobs:
           git commit -m "$TITLE" -m "Refs #$ISSUE"
           git push --force-with-lease origin "$BRANCH"
 
-          JIRA_KEY=$(gh issue view "$ISSUE" --json body --jq .body | grep -oE '^Jira: [A-Z][A-Z0-9]+-[0-9]+' | head -1 | awk '{print $2}' || true)
-          BODY=$(printf '%s\n\nChecks passed in agent session: %s\n\nCloses #%s\n%s\n' "$SUMMARY" "$CHECKS" "$ISSUE" "${JIRA_KEY:+Jira: $JIRA_KEY}")
+          BODY=$(printf '%s\n\nChecks passed in agent session: %s\n\nCloses #%s\n' "$SUMMARY" "$CHECKS" "$ISSUE")
 
           if [ "$MODE" = "new" ]; then
             if gh pr view "$BRANCH" >/dev/null 2>&1; then

@@ -68,9 +68,6 @@ jobs:
       MAX_ROUNDS: ${{ vars.FACTORY_MAX_ROUNDS || '3' }}
       AUTONOMY: ${{ vars.FACTORY_AUTONOMY || 'suggest' }}
       HUMANS: ${{ vars.FACTORY_HUMAN_REVIEWERS }}
-      JIRA_BASE_URL: ${{ vars.JIRA_BASE_URL }}
-      JIRA_EMAIL: ${{ vars.JIRA_EMAIL }}
-      JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
     steps:
       - name: Mint factory app token
         id: app
@@ -105,7 +102,6 @@ jobs:
 
           # Policy files come from the BASE branch, so a PR can't weaken its own gate.
           git show "origin/$BASE:.github/factory-sensitive-paths.txt" > .factory/sensitive.txt 2>/dev/null || echo '^\.github/' > .factory/sensitive.txt
-          git show "origin/$BASE:.github/factory/jira.sh" > .factory/jira.sh 2>/dev/null && chmod +x .factory/jira.sh || true
           # Reviewer and approver instructions also come from BASE, so a PR can't rewrite its reviewers.
           git restore --source="origin/$BASE" --worktree -- .claude CLAUDE.md
           SENSITIVE=false
@@ -255,9 +251,5 @@ jobs:
               gh pr edit "$PR" --add-label "factory:changes-requested" ;;
             human)
               gh pr edit "$PR" --add-label "factory:needs-human"
-              if [ -n "${HUMANS:-}" ]; then gh pr edit "$PR" --add-reviewer "$HUMANS" || true; fi
-              JIRA_KEY=$(gh pr view "$PR" --json body --jq .body | grep -oE 'Jira: [A-Z][A-Z0-9]+-[0-9]+' | head -1 | awk '{print $2}' || true)
-              if [ -n "$JIRA_KEY" ] && [ -n "${JIRA_BASE_URL:-}" ]; then
-                ./.factory/jira.sh comment "$JIRA_KEY" "PR ready for human review: ${{ github.event.pull_request.html_url }}"
-              fi ;;
+              if [ -n "${HUMANS:-}" ]; then gh pr edit "$PR" --add-reviewer "$HUMANS" || true; fi ;;
           esac
