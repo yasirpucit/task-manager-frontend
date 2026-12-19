@@ -81,3 +81,19 @@ jobs:
         run: |
           gh issue comment "$ISSUE" --body "$(printf '### Factory - Create follow-ups failed\n\n[See the run](%s).\n\nTo retry: remove the `factory:error` label, then comment `/factory followups` again.' "$RUN_URL")" || true
           gh issue edit "$ISSUE" --add-label "factory:error" || true
+
+      - name: Record error
+        if: failure()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/contents/.github/factory/record.sh?ref=$BASE" \
+            -H "Accept: application/vnd.github.raw+json" > "$RUNNER_TEMP/record.sh"
+          jq -n --arg issue "$ISSUE" --arg workflow "$GITHUB_WORKFLOW" \
+            --arg timestamp "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --arg run_url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            '{issue: ($issue | tonumber? // null), stage: "error", round: null,
+              timestamp: $timestamp, run_url: $run_url, workflow: $workflow}' > "$RUNNER_TEMP/record.json"
+          bash "$RUNNER_TEMP/record.sh" "$ISSUE" error "$RUNNER_TEMP/record.json"

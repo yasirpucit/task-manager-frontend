@@ -201,6 +201,28 @@ jobs:
           name: checks-results
           path: .factory
 
+      - name: Get record helpers from the base branch
+        continue-on-error: true
+        run: |
+          for FILE in record.sh metrics.jq; do
+            git show "origin/$BASE:.github/factory/$FILE" > "$RUNNER_TEMP/$FILE"
+          done
+
+      - name: Record gate
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          ISSUE: ${{ steps.meta.outputs.issue }}
+          ROUND: ${{ steps.meta.outputs.round }}
+        run: |
+          # This job only runs when the checks passed.
+          jq -n --arg issue "$ISSUE" --arg round "$ROUND" \
+            --arg timestamp "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --arg run_url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            '{issue: ($issue | tonumber), stage: "gate", round: ($round | tonumber), timestamp: $timestamp,
+              run_url: $run_url, passed: true}' > "$RUNNER_TEMP/record.json"
+          bash "$RUNNER_TEMP/record.sh" "$ISSUE" gate "$RUNNER_TEMP/record.json"
+
       - name: Reviewer - code
         id: rcode
         if: steps.route.outputs.run_code == 'true'
@@ -223,11 +245,14 @@ jobs:
           EXEC: ${{ steps.rcode.outputs.execution_file }}
           RUN: ${{ steps.route.outputs.run_code }}
         run: |
+          # Every agent writes the same execution file, so read it now and remove it afterwards.
+          jq -c -f "$RUNNER_TEMP/metrics.jq" "${EXEC:-/dev/null}" > "$RUNNER_TEMP/metrics-code.json" 2>/dev/null || true
           if [ "$RUN" = "false" ]; then
             echo "SKIPPED: not routed for this risk level" > .factory/findings-code.md
           else
             jq -r '[.[] | select(.type == "result")] | last | .result // "No report."' "$EXEC" > .factory/findings-code.md
           fi
+          if [ -n "$EXEC" ]; then rm -f "$EXEC"; fi
 
       - name: Reviewer - security
         id: rsec
@@ -251,11 +276,14 @@ jobs:
           EXEC: ${{ steps.rsec.outputs.execution_file }}
           RUN: ${{ steps.route.outputs.run_security }}
         run: |
+          # Every agent writes the same execution file, so read it now and remove it afterwards.
+          jq -c -f "$RUNNER_TEMP/metrics.jq" "${EXEC:-/dev/null}" > "$RUNNER_TEMP/metrics-security.json" 2>/dev/null || true
           if [ "$RUN" = "false" ]; then
             echo "SKIPPED: not routed for this risk level" > .factory/findings-security.md
           else
             jq -r '[.[] | select(.type == "result")] | last | .result // "No report."' "$EXEC" > .factory/findings-security.md
           fi
+          if [ -n "$EXEC" ]; then rm -f "$EXEC"; fi
 
       - name: Reviewer - tests
         id: rtests
@@ -280,11 +308,14 @@ jobs:
           EXEC: ${{ steps.rtests.outputs.execution_file }}
           RUN: ${{ steps.route.outputs.run_tests }}
         run: |
+          # Every agent writes the same execution file, so read it now and remove it afterwards.
+          jq -c -f "$RUNNER_TEMP/metrics.jq" "${EXEC:-/dev/null}" > "$RUNNER_TEMP/metrics-tests.json" 2>/dev/null || true
           if [ "$RUN" = "false" ]; then
             echo "SKIPPED: not routed for this risk level" > .factory/findings-tests.md
           else
             jq -r '[.[] | select(.type == "result")] | last | .result // "No report."' "$EXEC" > .factory/findings-tests.md
           fi
+          if [ -n "$EXEC" ]; then rm -f "$EXEC"; fi
 
       - name: Approver
         id: agent
@@ -306,6 +337,7 @@ jobs:
             --json-schema '{"type":"object","properties":{"decision":{"type":"string","enum":["approve","changes","escalate"]},"risk":{"type":"string","enum":["low","medium","high"]},"summary":{"type":"string"},"blocking_findings":{"type":"array","items":{"type":"string"}}},"required":["decision","risk","summary","blocking_findings"]}'
 
       - name: Apply the gate
+        id: gate
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           OUT: ${{ steps.agent.outputs.structured_output }}
@@ -334,6 +366,7 @@ jobs:
           elif [ "$DECISION" = "changes" ] && [ "$ROUND" -lt "$MAX_ROUNDS" ]; then
             ACTION=fix
           fi
+          echo "action=$ACTION" >> "$GITHUB_OUTPUT"
 
           {
             echo "<!-- factory-review -->"
@@ -366,6 +399,55 @@ jobs:
               if [ -n "${HUMANS:-}" ]; then gh pr edit "$PR" --add-reviewer "$HUMANS" || true; fi ;;
           esac
 
+      - name: Record review
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          ISSUE: ${{ steps.meta.outputs.issue }}
+          ROUND: ${{ steps.meta.outputs.round }}
+          SENSITIVE: ${{ steps.meta.outputs.sensitive }}
+          ROUTE: ${{ steps.route.outputs.summary }}
+          OUTCOME_CODE: ${{ steps.rcode.outcome }}
+          MODEL_CODE: ${{ steps.route.outputs.model_code }}
+          OUTCOME_SECURITY: ${{ steps.rsec.outcome }}
+          MODEL_SECURITY: ${{ steps.route.outputs.model_security }}
+          OUTCOME_TESTS: ${{ steps.rtests.outcome }}
+          MODEL_TESTS: ${{ steps.route.outputs.model_tests }}
+          MODEL_APPROVER: ${{ steps.route.outputs.model_approver }}
+          OUT: ${{ steps.agent.outputs.structured_output }}
+          EXEC: ${{ steps.agent.outputs.execution_file }}
+          ACTION: ${{ steps.gate.outputs.action }}
+        run: |
+          jq -c -f "$RUNNER_TEMP/metrics.jq" "${EXEC:-/dev/null}" > "$RUNNER_TEMP/metrics-approver.json" 2>/dev/null \
+            || echo '[]' | jq -c -f "$RUNNER_TEMP/metrics.jq" > "$RUNNER_TEMP/metrics-approver.json"
+          # reviewer <name> <step outcome> <routed model>
+          reviewer() {
+            local metrics="$RUNNER_TEMP/metrics-$1.json" findings=".factory/findings-$1.md"
+            [ -f "$metrics" ] || metrics=/dev/null
+            [ -f "$findings" ] || findings=/dev/null
+            jq -n --arg outcome "$2" --arg model "$3" --slurpfile agent "$metrics" --rawfile findings "$findings" \
+              '{ran: ($outcome == "success" or $outcome == "failure"), outcome: $outcome,
+                model: (if $model == "" then null else $model end), agent: $agent[0], findings: $findings}'
+          }
+          reviewer code "$OUTCOME_CODE" "$MODEL_CODE" > "$RUNNER_TEMP/code.json"
+          reviewer security "$OUTCOME_SECURITY" "$MODEL_SECURITY" > "$RUNNER_TEMP/security.json"
+          reviewer tests "$OUTCOME_TESTS" "$MODEL_TESTS" > "$RUNNER_TEMP/tests.json"
+          jq --arg issue "$ISSUE" --arg round "$ROUND" --arg sensitive "$SENSITIVE" --arg route "$ROUTE" \
+            --arg approver_model "$MODEL_APPROVER" --arg action "$ACTION" \
+            --slurpfile code "$RUNNER_TEMP/code.json" --slurpfile security "$RUNNER_TEMP/security.json" \
+            --slurpfile tests "$RUNNER_TEMP/tests.json" --slurpfile approver_agent "$RUNNER_TEMP/metrics-approver.json" \
+            --arg timestamp "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --arg run_url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            'def orNull: if . == "" then null else . end;
+             {issue: ($issue | tonumber? // null), stage: "review", round: ($round | tonumber? // null),
+              timestamp: $timestamp, run_url: $run_url, routing: ($route | orNull),
+              reviewers: {code: $code[0], security: $security[0], tests: $tests[0]},
+              approver: {model: ($approver_model | orNull), output: ., agent: $approver_agent[0]},
+              action: ($action | orNull), sensitive_paths: (if $sensitive == "" then null else $sensitive == "true" end)}' \
+            <<<"${OUT:-null}" > "$RUNNER_TEMP/record.json"
+          bash "$RUNNER_TEMP/record.sh" "$ISSUE" review "$RUNNER_TEMP/record.json"
+
   gate-failed:
     needs: tests
     if: needs.tests.outputs.passed == 'false'
@@ -388,6 +470,7 @@ jobs:
           name: checks-results
 
       - name: Send back to the builder or a human
+        id: sendback
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           GH_REPO: ${{ github.repository }}
@@ -409,6 +492,7 @@ jobs:
             tail -n 80 checks-results.txt | tail -c 60000
             echo '``````'
           } > gate-comment.md
+          echo "round=$ROUND" >> "$GITHUB_OUTPUT"
           gh pr comment "$PR" --body-file gate-comment.md
 
           gh pr edit "$PR" --remove-label "factory:in-review" || true
@@ -417,6 +501,26 @@ jobs:
           else
             gh pr edit "$PR" --add-label "factory:needs-human" || true
           fi
+
+      - name: Record gate
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          PR: ${{ github.event.pull_request.number }}
+          ROUND: ${{ steps.sendback.outputs.round }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/contents/.github/factory/record.sh?ref=$BASE" \
+            -H "Accept: application/vnd.github.raw+json" > "$RUNNER_TEMP/record.sh"
+          ISSUE=$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json body --jq .body | grep -oE 'Closes #[0-9]+' | head -1 | tr -dc '0-9')
+          tail -n 80 checks-results.txt | tail -c 60000 > "$RUNNER_TEMP/checks-tail.txt"
+          jq -n --arg issue "$ISSUE" --arg round "$ROUND" --rawfile checks "$RUNNER_TEMP/checks-tail.txt" \
+            --arg timestamp "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --arg run_url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            '{issue: ($issue | tonumber? // null), stage: "gate", round: ($round | tonumber? // null),
+              timestamp: $timestamp, run_url: $run_url, passed: false, checks_tail: $checks}' > "$RUNNER_TEMP/record.json"
+          bash "$RUNNER_TEMP/record.sh" "$ISSUE" gate "$RUNNER_TEMP/record.json"
 
   report-failure:
     needs: [tests, review, gate-failed]
@@ -446,3 +550,21 @@ jobs:
           gh pr comment "$PR" --body "$(printf '### Factory 3 - Review and approve failed\n\n[See the run](%s).\n\nTo retry: re-run this workflow from the Actions tab.' "$RUN_URL")" || true
           gh pr edit "$PR" --remove-label "factory:in-review" || true
           gh pr edit "$PR" --add-label "factory:error" || true
+
+      - name: Record error
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/contents/.github/factory/record.sh?ref=$BASE" \
+            -H "Accept: application/vnd.github.raw+json" > "$RUNNER_TEMP/record.sh"
+          ISSUE=$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json body --jq .body | grep -oE 'Closes #[0-9]+' | head -1 | tr -dc '0-9')
+          jq -n --arg issue "$ISSUE" --arg workflow "$GITHUB_WORKFLOW" \
+            --arg timestamp "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --arg run_url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            '{issue: ($issue | tonumber? // null), stage: "error", round: null,
+              timestamp: $timestamp, run_url: $run_url, workflow: $workflow}' > "$RUNNER_TEMP/record.json"
+          bash "$RUNNER_TEMP/record.sh" "$ISSUE" error "$RUNNER_TEMP/record.json"

@@ -226,6 +226,68 @@ jobs:
             gh pr edit "$PR" --remove-label "factory:building" --add-label "factory:in-review"
           fi
 
+      - name: Record build
+        if: always() && steps.proof.outputs.ok == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          OUT: ${{ steps.agent.outputs.structured_output }}
+          EXEC: ${{ steps.agent.outputs.execution_file }}
+          MODE: ${{ steps.ctx.outputs.mode }}
+          ISSUE: ${{ steps.ctx.outputs.issue }}
+          BRANCH: ${{ steps.ctx.outputs.branch }}
+          PR: ${{ steps.ctx.outputs.pr }}
+          BOT: ${{ vars.FACTORY_BOT_NAME }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          # From the base branch, read only now: the builder ran code from this branch.
+          git fetch origin "$BASE" --depth=50
+          for FILE in record.sh metrics.jq; do
+            git show "origin/$BASE:.github/factory/$FILE" > "$RUNNER_TEMP/$FILE"
+          done
+          jq -c -f "$RUNNER_TEMP/metrics.jq" "${EXEC:-/dev/null}" > "$RUNNER_TEMP/metrics.json" 2>/dev/null \
+            || echo '[]' | jq -c -f "$RUNNER_TEMP/metrics.jq" > "$RUNNER_TEMP/metrics.json"
+          if [ -z "$PR" ] && [ -n "$BRANCH" ]; then
+            PR=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          fi
+          # In fix mode, the round is the review whose findings are being fixed.
+          ROUND=""
+          if [ "$MODE" = "fix" ]; then
+            ROUND=$(gh pr view "$PR" --json comments | jq --arg bot "$BOT" '
+              def norm: sub("\\[bot\\]$"; "");
+              [.comments[] | select((.author.login // "") != "" and (.author.login | norm) == ($bot | norm))
+                | select(.body | contains("<!-- factory-review -->"))] | length')
+          fi
+          STAT=$(git diff --shortstat "origin/$BASE...HEAD")
+          count() { grep -oE "[0-9]+ $1" <<<"$STAT" | grep -oE '^[0-9]+' || echo 0; }
+          jq --arg issue "$ISSUE" --arg mode "$MODE" --arg pr "$PR" --arg round "$ROUND" \
+            --arg files "$(count file)" --arg added "$(count insertion)" --arg removed "$(count deletion)" \
+            --slurpfile agent "$RUNNER_TEMP/metrics.json" \
+            --arg timestamp "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --arg run_url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            '{issue: ($issue | tonumber? // null), stage: "build", round: ($round | tonumber? // null),
+              timestamp: $timestamp, run_url: $run_url, mode: $mode, pr: ($pr | tonumber? // null),
+              files_changed: ($files | tonumber), lines_added: ($added | tonumber), lines_removed: ($removed | tonumber)}
+             + (. // {}) + {agent: $agent[0]}' <<<"${OUT:-null}" > "$RUNNER_TEMP/record.json"
+          bash "$RUNNER_TEMP/record.sh" "$ISSUE" build "$RUNNER_TEMP/record.json"
+
+      - name: Record refused build
+        if: always() && steps.proof.outputs.ok == 'false'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          ISSUE: ${{ github.event.issue.number }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/contents/.github/factory/record.sh?ref=$BASE" \
+            -H "Accept: application/vnd.github.raw+json" > "$RUNNER_TEMP/record.sh"
+          jq -n --arg issue "$ISSUE" \
+            --arg timestamp "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --arg run_url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            '{issue: ($issue | tonumber), stage: "build-refused", round: null, timestamp: $timestamp, run_url: $run_url,
+              reason: "factory:ready was added but there is no approved intake spec"}' > "$RUNNER_TEMP/record.json"
+          bash "$RUNNER_TEMP/record.sh" "$ISSUE" build-refused "$RUNNER_TEMP/record.json"
+
       - name: "Report failure"
         if: failure()
         env:
@@ -246,3 +308,27 @@ jobs:
           gh "$KIND" edit "$NUMBER" --remove-label "factory:building" || true
           gh "$KIND" edit "$NUMBER" --remove-label "factory:in-review" || true
           gh "$KIND" edit "$NUMBER" --add-label "factory:error" || true
+
+      - name: Record error
+        if: failure()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
+          EVENT: ${{ github.event_name }}
+          NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/contents/.github/factory/record.sh?ref=$BASE" \
+            -H "Accept: application/vnd.github.raw+json" > "$RUNNER_TEMP/record.sh"
+          if [ "$EVENT" = "issues" ]; then
+            ISSUE=$NUMBER
+          else
+            PR=$NUMBER
+            ISSUE=$(gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json body --jq .body | grep -oE 'Closes #[0-9]+' | head -1 | tr -dc '0-9')
+          fi
+          jq -n --arg issue "$ISSUE" --arg workflow "$GITHUB_WORKFLOW" \
+            --arg timestamp "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --arg run_url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            '{issue: ($issue | tonumber? // null), stage: "error", round: null,
+              timestamp: $timestamp, run_url: $run_url, workflow: $workflow}' > "$RUNNER_TEMP/record.json"
+          bash "$RUNNER_TEMP/record.sh" "$ISSUE" error "$RUNNER_TEMP/record.json"
