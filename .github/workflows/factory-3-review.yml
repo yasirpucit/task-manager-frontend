@@ -130,7 +130,10 @@ jobs:
               (.author.login // "") as $author
               | [.comments[] | select(trusted($author)) | select(.body | contains("<!-- factory-spec -->"))] | last | .body // ""' >> .factory/task.md
 
-          ROUND=$(( $(gh pr view "$PR" --json comments --jq '[.comments[] | select(.body | contains("<!-- factory-review -->"))] | length') + 1 ))
+          ROUND=$(( $(gh pr view "$PR" --json comments \
+            | jq --arg bot "$BOT" '
+              def norm: sub("\\[bot\\]$"; "");
+              [.comments[] | select((.author.login // "") != "" and (.author.login | norm) == ($bot | norm)) | select(.body | contains("<!-- factory-review -->"))] | length') + 1 ))
 
           # Policy files come from the BASE branch, so a PR can't weaken its own gate.
           git show "origin/$BASE:.github/factory-sensitive-paths.txt" > .factory/sensitive.txt 2>/dev/null || echo '^\.github/' > .factory/sensitive.txt
@@ -313,9 +316,13 @@ jobs:
           GH_REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
           MAX_ROUNDS: ${{ vars.FACTORY_MAX_ROUNDS || '3' }}
+          BOT: ${{ vars.FACTORY_BOT_NAME }}
         run: |
           set -euo pipefail
-          ROUND=$(( $(gh pr view "$PR" --json comments --jq '[.comments[] | select(.body | contains("<!-- factory-review -->"))] | length') + 1 ))
+          ROUND=$(( $(gh pr view "$PR" --json comments \
+            | jq --arg bot "$BOT" '
+              def norm: sub("\\[bot\\]$"; "");
+              [.comments[] | select((.author.login // "") != "" and (.author.login | norm) == ($bot | norm)) | select(.body | contains("<!-- factory-review -->"))] | length') + 1 ))
 
           {
             echo "<!-- factory-review -->"
