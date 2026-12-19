@@ -30,6 +30,8 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
+    outputs:
+      passed: ${{ steps.checks.outputs.passed }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -39,22 +41,45 @@ jobs:
         with:
           node-version: 22.22.3
           cache: npm
+      # checks.sh comes from the BASE branch, so a PR can't weaken its own checks.
+      # Runs before npm ci: no PR code has run while the token is in use.
+      - name: Get check script from base branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          set -euo pipefail
+          AUTH=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $AUTH" \
+            fetch --depth=1 origin "+refs/heads/$BASE:refs/remotes/origin/$BASE"
+          if git cat-file -e "origin/$BASE:scripts/checks.sh" 2>/dev/null; then
+            git show "origin/$BASE:scripts/checks.sh" > /tmp/checks.sh
+          else
+            cp scripts/checks.sh /tmp/checks.sh
+          fi
       - run: npm ci
-      - name: Run test suite
+      - name: Run checks
+        id: checks
+        env:
+          NO_COLOR: "1"
+          FORCE_COLOR: "0"
         run: |
           set +e
-          npx vitest run > test-results.txt 2>&1
+          bash /tmp/checks.sh > checks-results.txt 2>&1
           CODE=$?
-          echo "" >> test-results.txt
-          echo "vitest exit code: $CODE" >> test-results.txt
+          echo "" >> checks-results.txt
+          echo "checks exit code: $CODE" >> checks-results.txt
+          if [ "$CODE" -eq 0 ]; then PASSED=true; else PASSED=false; fi
+          echo "passed=$PASSED" >> "$GITHUB_OUTPUT"
           exit 0
       - uses: actions/upload-artifact@v4
         with:
-          name: test-results
-          path: test-results.txt
+          name: checks-results
+          path: checks-results.txt
 
   review:
     needs: tests
+    if: needs.tests.outputs.passed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
@@ -121,10 +146,10 @@ jobs:
           echo "round=$ROUND" >> "$GITHUB_OUTPUT"
           echo "sensitive=$SENSITIVE" >> "$GITHUB_OUTPUT"
 
-      - name: Get test results
+      - name: Get check results
         uses: actions/download-artifact@v4
         with:
-          name: test-results
+          name: checks-results
           path: .factory
 
       - name: Reviewer - code
@@ -174,7 +199,7 @@ jobs:
           allowed_bots: ${{ vars.FACTORY_BOT_NAME }}
           prompt: |
             Review .factory/diff.patch against the spec in .factory/task.md.
-            The test suite already ran; its output is in .factory/test-results.txt.
+            The checks (lint, typecheck, tests, build) already ran; their output, including the test suite's, is in .factory/checks-results.txt (it replaces test-results.txt).
             Report your findings in the format your instructions give.
           claude_args: |
             --agent reviewer-tests
@@ -261,8 +286,56 @@ jobs:
               if [ -n "${HUMANS:-}" ]; then gh pr edit "$PR" --add-reviewer "$HUMANS" || true; fi ;;
           esac
 
+  gate-failed:
+    needs: tests
+    if: needs.tests.outputs.passed == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Mint factory app token
+        id: app
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+
+      - name: Get check results
+        uses: actions/download-artifact@v4
+        with:
+          name: checks-results
+
+      - name: Send back to the builder or a human
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          MAX_ROUNDS: ${{ vars.FACTORY_MAX_ROUNDS || '3' }}
+        run: |
+          set -euo pipefail
+          ROUND=$(( $(gh pr view "$PR" --json comments --jq '[.comments[] | select(.body | contains("<!-- factory-review -->"))] | length') + 1 ))
+
+          {
+            echo "<!-- factory-review -->"
+            echo "### Factory check gate, round $ROUND: FAIL"
+            echo
+            echo '``````'
+            tail -n 80 checks-results.txt | tail -c 60000
+            echo '``````'
+          } > gate-comment.md
+          gh pr comment "$PR" --body-file gate-comment.md
+
+          gh pr edit "$PR" --remove-label "factory:in-review" || true
+          if [ "$ROUND" -lt "$MAX_ROUNDS" ]; then
+            gh pr edit "$PR" --add-label "factory:changes-requested" || true
+          else
+            gh pr edit "$PR" --add-label "factory:needs-human" || true
+          fi
+
   report-failure:
-    needs: [tests, review]
+    needs: [tests, review, gate-failed]
     if: failure()
     runs-on: ubuntu-latest
     timeout-minutes: 5
