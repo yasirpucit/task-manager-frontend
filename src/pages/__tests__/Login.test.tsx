@@ -171,6 +171,37 @@ describe("Login page", () => {
     expect(screen.getByRole("link", { name: "Sign up" })).toHaveFocus();
   });
 
-  // No image alt-text test: the side image is not in the repo yet. A later
-  // ticket swaps the gradient for /images/login-side.jpg and adds that test.
+  it("shows the decorative photo in the brand panel under the overlay and text", () => {
+    const { container } = renderLogin();
+
+    const img = container.querySelector('img[src="/login_page.jpg"]');
+    expect(img).not.toBeNull();
+    expect(img).toHaveAttribute("alt", "");
+    expect(img).toHaveAttribute("aria-hidden", "true");
+    expect(img).toHaveClass(
+      "absolute",
+      "inset-0",
+      "h-full",
+      "w-full",
+      "object-cover",
+    );
+
+    // The panel stays hidden below lg.
+    const panel = img?.parentElement;
+    expect(panel).toHaveClass("hidden", "lg:flex");
+
+    // The primary-colour gradient is gone; the dark bottom overlay remains
+    // and comes after the image so it renders on top.
+    expect(panel?.querySelector(".from-primary")).toBeNull();
+    const overlay = panel?.querySelector(".from-black\\/70");
+    expect(overlay).not.toBeNull();
+    expect(
+      img?.compareDocumentPosition(overlay as Node) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    // Brand text is still rendered inside the panel.
+    expect(panel).toHaveTextContent("TaskManager");
+    expect(panel).toHaveTextContent("Organize your team's work in one place");
+  });
 });

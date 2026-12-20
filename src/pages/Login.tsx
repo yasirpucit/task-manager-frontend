@@ -50,13 +50,12 @@ export default function Login() {
     <div className="grid min-h-screen bg-background lg:grid-cols-2">
       {/* Brand panel: only shown from lg (1024px) up. */}
       <div className="relative hidden overflow-hidden lg:flex">
-        {/*
-          Decorative background. A later ticket can swap this element for
-          <img src="/images/login-side.jpg" alt="..." className="absolute inset-0 h-full w-full object-cover" />
-        */}
-        <div
+        {/* Decorative background photo filling the whole panel. */}
+        <img
+          src="/login_page.jpg"
+          alt=""
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-br from-primary to-primary/60"
+          className="absolute inset-0 h-full w-full object-cover"
         />
         {/* Dark overlay so the white text at the bottom stays readable. */}
         <div
