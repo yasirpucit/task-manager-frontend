@@ -77,6 +77,51 @@ jobs:
           name: checks-results
           path: checks-results.txt
 
+  # Moves the ticket's card to Checks while "tests" runs. No PR code runs here,
+  # and only this job's board step gets the project token, never "tests".
+  board-checks:
+    if: >
+      startsWith(github.event.pull_request.head.ref, 'factory/') &&
+      !github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Get board helper from the base branch
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/contents/.github/factory/board.sh?ref=$BASE" \
+            -H "Accept: application/vnd.github.raw+json" > "$RUNNER_TEMP/board.sh"
+
+      - name: "Board: checks"
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PROJECT_TOKEN }}
+          READ_TOKEN: ${{ github.token }}
+          FACTORY_PROJECT_OWNER: ${{ vars.FACTORY_PROJECT_OWNER }}
+          FACTORY_PROJECT_NUMBER: ${{ vars.FACTORY_PROJECT_NUMBER }}
+          PR: ${{ github.event.pull_request.number }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BOT: ${{ vars.FACTORY_BOT_NAME }}
+        run: |
+          ISSUE=$( { grep -oE 'Closes #[0-9]+' <<<"$PR_BODY" || true; } | head -1 | tr -dc '0-9')
+          # The round, counted as in the review job: the bot's review comments so far, plus one.
+          ROUND=()
+          if REVIEWS=$(GH_TOKEN="$READ_TOKEN" gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json comments \
+            | jq --arg bot "$BOT" '
+              def norm: sub("\\[bot\\]$"; "");
+              [.comments[] | select((.author.login // "") != "" and (.author.login | norm) == ($bot | norm)) | select(.body | contains("<!-- factory-review -->"))] | length'); then
+            ROUND=(--round "$((REVIEWS + 1))")
+          fi
+          bash "$RUNNER_TEMP/board.sh" "$ISSUE" --status Checks "${ROUND[@]}" --clear-failed --mark "Checks=⏳"
+
   review:
     needs: tests
     if: needs.tests.outputs.passed == 'true'
@@ -204,7 +249,7 @@ jobs:
       - name: Get record helpers from the base branch
         continue-on-error: true
         run: |
-          for FILE in record.sh metrics.jq; do
+          for FILE in record.sh metrics.jq board.sh; do
             git show "origin/$BASE:.github/factory/$FILE" > "$RUNNER_TEMP/$FILE"
           done
 
@@ -222,6 +267,26 @@ jobs:
             '{issue: ($issue | tonumber), stage: "gate", round: ($round | tonumber), timestamp: $timestamp,
               run_url: $run_url, passed: true}' > "$RUNNER_TEMP/record.json"
           bash "$RUNNER_TEMP/record.sh" "$ISSUE" gate "$RUNNER_TEMP/record.json"
+
+      # Board steps: the project token goes only in their env, and they never stop the job.
+      - name: "Board: checks passed"
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PROJECT_TOKEN }}
+          FACTORY_PROJECT_OWNER: ${{ vars.FACTORY_PROJECT_OWNER }}
+          FACTORY_PROJECT_NUMBER: ${{ vars.FACTORY_PROJECT_NUMBER }}
+          ISSUE: ${{ steps.meta.outputs.issue }}
+        run: bash "$RUNNER_TEMP/board.sh" "$ISSUE" --mark "Checks=✅"
+
+      - name: "Board: code review"
+        if: steps.route.outputs.run_code == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PROJECT_TOKEN }}
+          FACTORY_PROJECT_OWNER: ${{ vars.FACTORY_PROJECT_OWNER }}
+          FACTORY_PROJECT_NUMBER: ${{ vars.FACTORY_PROJECT_NUMBER }}
+          ISSUE: ${{ steps.meta.outputs.issue }}
+        run: bash "$RUNNER_TEMP/board.sh" "$ISSUE" --status "Code review" --mark "Code=⏳"
 
       - name: Reviewer - code
         id: rcode
@@ -254,6 +319,29 @@ jobs:
           fi
           if [ -n "$EXEC" ]; then rm -f "$EXEC"; fi
 
+      - name: "Board: code result"
+        if: steps.route.outputs.run_code == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PROJECT_TOKEN }}
+          FACTORY_PROJECT_OWNER: ${{ vars.FACTORY_PROJECT_OWNER }}
+          FACTORY_PROJECT_NUMBER: ${{ vars.FACTORY_PROJECT_NUMBER }}
+          ISSUE: ${{ steps.meta.outputs.issue }}
+        run: |
+          VERDICT=$( { grep -oE 'VERDICT: (pass|fail)' .factory/findings-code.md || true; } | tail -1)
+          if [ "$VERDICT" = "VERDICT: pass" ]; then MARK=✅; else MARK=❌; fi
+          bash "$RUNNER_TEMP/board.sh" "$ISSUE" --mark "Code=$MARK"
+
+      - name: "Board: security review"
+        if: steps.route.outputs.run_security == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PROJECT_TOKEN }}
+          FACTORY_PROJECT_OWNER: ${{ vars.FACTORY_PROJECT_OWNER }}
+          FACTORY_PROJECT_NUMBER: ${{ vars.FACTORY_PROJECT_NUMBER }}
+          ISSUE: ${{ steps.meta.outputs.issue }}
+        run: bash "$RUNNER_TEMP/board.sh" "$ISSUE" --status "Security review" --mark "Security=⏳"
+
       - name: Reviewer - security
         id: rsec
         if: steps.route.outputs.run_security == 'true'
@@ -284,6 +372,33 @@ jobs:
             jq -r '[.[] | select(.type == "result")] | last | .result // "No report."' "$EXEC" > .factory/findings-security.md
           fi
           if [ -n "$EXEC" ]; then rm -f "$EXEC"; fi
+
+      - name: "Board: security result"
+        if: steps.route.outputs.run_security == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PROJECT_TOKEN }}
+          FACTORY_PROJECT_OWNER: ${{ vars.FACTORY_PROJECT_OWNER }}
+          FACTORY_PROJECT_NUMBER: ${{ vars.FACTORY_PROJECT_NUMBER }}
+          ISSUE: ${{ steps.meta.outputs.issue }}
+        run: |
+          # "SECURITY: escalate" counts as a fail.
+          VERDICT=$( { grep -oE 'SECURITY: (clean|issues|escalate)' .factory/findings-security.md || true; } | tail -1)
+          case "$VERDICT" in
+            "SECURITY: clean" | "SECURITY: issues") MARK=✅ ;;
+            *) MARK=❌ ;;
+          esac
+          bash "$RUNNER_TEMP/board.sh" "$ISSUE" --mark "Security=$MARK"
+
+      - name: "Board: tests review"
+        if: steps.route.outputs.run_tests == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PROJECT_TOKEN }}
+          FACTORY_PROJECT_OWNER: ${{ vars.FACTORY_PROJECT_OWNER }}
+          FACTORY_PROJECT_NUMBER: ${{ vars.FACTORY_PROJECT_NUMBER }}
+          ISSUE: ${{ steps.meta.outputs.issue }}
+        run: bash "$RUNNER_TEMP/board.sh" "$ISSUE" --status "Tests review" --mark "Tests=⏳"
 
       - name: Reviewer - tests
         id: rtests
@@ -316,6 +431,28 @@ jobs:
             jq -r '[.[] | select(.type == "result")] | last | .result // "No report."' "$EXEC" > .factory/findings-tests.md
           fi
           if [ -n "$EXEC" ]; then rm -f "$EXEC"; fi
+
+      - name: "Board: tests result"
+        if: steps.route.outputs.run_tests == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PROJECT_TOKEN }}
+          FACTORY_PROJECT_OWNER: ${{ vars.FACTORY_PROJECT_OWNER }}
+          FACTORY_PROJECT_NUMBER: ${{ vars.FACTORY_PROJECT_NUMBER }}
+          ISSUE: ${{ steps.meta.outputs.issue }}
+        run: |
+          VERDICT=$( { grep -oE 'TESTS: (pass|fail)' .factory/findings-tests.md || true; } | tail -1)
+          if [ "$VERDICT" = "TESTS: pass" ]; then MARK=✅; else MARK=❌; fi
+          bash "$RUNNER_TEMP/board.sh" "$ISSUE" --mark "Tests=$MARK"
+
+      - name: "Board: approver"
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PROJECT_TOKEN }}
+          FACTORY_PROJECT_OWNER: ${{ vars.FACTORY_PROJECT_OWNER }}
+          FACTORY_PROJECT_NUMBER: ${{ vars.FACTORY_PROJECT_NUMBER }}
+          ISSUE: ${{ steps.meta.outputs.issue }}
+        run: bash "$RUNNER_TEMP/board.sh" "$ISSUE" --status Approver --mark "Approver=⏳"
 
       - name: Approver
         id: agent
@@ -398,6 +535,37 @@ jobs:
               gh pr edit "$PR" --add-label "factory:needs-human"
               if [ -n "${HUMANS:-}" ]; then gh pr edit "$PR" --add-reviewer "$HUMANS" || true; fi ;;
           esac
+
+      - name: "Board: gate result"
+        if: always() && steps.gate.outputs.action != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PROJECT_TOKEN }}
+          FACTORY_PROJECT_OWNER: ${{ vars.FACTORY_PROJECT_OWNER }}
+          FACTORY_PROJECT_NUMBER: ${{ vars.FACTORY_PROJECT_NUMBER }}
+          ISSUE: ${{ steps.meta.outputs.issue }}
+          ACTION: ${{ steps.gate.outputs.action }}
+          OUT: ${{ steps.agent.outputs.structured_output }}
+        run: |
+          DECISION=$(jq -r '.decision // ""' <<<"$OUT")
+          RISK=$(jq -r '.risk // ""' <<<"$OUT")
+          if [ "$ACTION" = fix ]; then
+            # Failed at: the first reviewer marked ❌, or the Approver if none was.
+            FAILED=$(awk '($1 == "Code" || $1 == "Security" || $1 == "Tests") && $2 == "❌" { print $1; exit }' \
+              "$RUNNER_TEMP/board-marks" 2>/dev/null || true)
+            FIRST=$(jq -r '.blocking_findings[0] // "Changes requested"' <<<"$OUT")
+            bash "$RUNNER_TEMP/board.sh" "$ISSUE" --status Builder --mark "Approver=❌" \
+              --failed "${FAILED:-Approver}" --last "$FIRST"
+          else
+            # merge or human: a person reviews the PR next.
+            case "$DECISION" in
+              approve)  MARK=✅ LAST="Approved, risk $RISK" ;;
+              escalate) MARK=❌ LAST="Escalated to a human, risk $RISK" ;;
+              *)        MARK=❌ LAST="Changes requested, round limit reached" ;;
+            esac
+            bash "$RUNNER_TEMP/board.sh" "$ISSUE" --status Approver --mark "Approver=$MARK" \
+              --waiting "👀 Review PR" --clear-failed --last "$LAST"
+          fi
 
       - name: Record review
         if: always()
@@ -501,6 +669,28 @@ jobs:
           else
             gh pr edit "$PR" --add-label "factory:needs-human" || true
           fi
+
+      - name: Get board helper from the base branch
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/contents/.github/factory/board.sh?ref=$BASE" \
+            -H "Accept: application/vnd.github.raw+json" > "$RUNNER_TEMP/board.sh"
+
+      - name: "Board: checks failed"
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PROJECT_TOKEN }}
+          FACTORY_PROJECT_OWNER: ${{ vars.FACTORY_PROJECT_OWNER }}
+          FACTORY_PROJECT_NUMBER: ${{ vars.FACTORY_PROJECT_NUMBER }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          ISSUE=$( { grep -oE 'Closes #[0-9]+' <<<"$PR_BODY" || true; } | head -1 | tr -dc '0-9')
+          LINE=$( { grep -m1 -iE 'error|fail|✗|×' checks-results.txt || true; } | sed 's/^[[:space:]]*//')
+          bash "$RUNNER_TEMP/board.sh" "$ISSUE" --status Builder --failed Checks --mark "Checks=❌" \
+            --last "${LINE:-Checks failed}"
 
       - name: Record gate
         if: always()

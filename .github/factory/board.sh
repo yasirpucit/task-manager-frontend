@@ -1,0 +1,152 @@
+#!/usr/bin/env bash
+# Mirrors a factory ticket's station to the "Software Factory" project board.
+#   board.sh <issue-number> [--status S] [--round N] [--risk R]
+#            [--waiting W | --clear-waiting] [--failed F | --clear-failed]
+#            [--results TEXT] [--mark STATION=SYMBOL]... [--last TEXT] [--reopened]
+# Adds the issue to the project if it isn't there, then sets only the fields given.
+# --mark keeps the Results marks for this job in $BOARD_MARKS (default
+#   $RUNNER_TEMP/board-marks) and sets Results from them, for example
+#   --mark Code=⏳ gives "Checks – · Code ⏳ · Security – · Tests – · Approver –".
+#   Symbols: ✅ pass, ❌ fail, ⏳ running, – not run.
+# A card in Done or Rejected is never changed, unless --reopened is given
+# (the issue was reopened).
+# Needs GH_TOKEN (the project token), FACTORY_PROJECT_OWNER,
+# FACTORY_PROJECT_NUMBER and GITHUB_REPOSITORY.
+# It never fails the caller: problems are printed as warnings, and it always exits 0.
+
+export LC_ALL=C.UTF-8
+
+warn() { echo "::warning::board.sh: $*"; }
+
+STATIONS=(Checks Code Security Tests Approver)
+
+# Applies the --mark values to the marks file and prints the Results text.
+results_from_marks() {
+  local file=${BOARD_MARKS:-${RUNNER_TEMP:-/tmp}/board-marks} station mark line
+  declare -A marks=()
+  for station in "${STATIONS[@]}"; do marks[$station]="–"; done
+  if [ -f "$file" ]; then
+    while read -r station mark; do
+      [ -n "$station" ] && [ -n "${marks[$station]+set}" ] && [ -n "$mark" ] && marks[$station]=$mark
+    done < "$file"
+  fi
+  for line in "$@"; do
+    station=${line%%=*}
+    mark=${line#*=}
+    if [ -z "$station" ] || [ "$station" = "$line" ] || [ -z "${marks[$station]+set}" ]; then
+      warn "unknown mark '$line', ignored"
+      continue
+    fi
+    marks[$station]=$mark
+  done
+  : > "$file"
+  local text=""
+  for station in "${STATIONS[@]}"; do
+    echo "$station ${marks[$station]}" >> "$file"
+    text+="${text:+ · }$station ${marks[$station]}"
+  done
+  echo "$text"
+}
+
+main() {
+  local issue=${1:-}
+  shift || true
+  [[ "$issue" =~ ^[0-9]+$ ]] || { warn "no issue number, board not updated"; return; }
+  local owner=${FACTORY_PROJECT_OWNER:-} number=${FACTORY_PROJECT_NUMBER:-}
+  if [ -z "$owner" ] || ! [[ "$number" =~ ^[0-9]+$ ]] || [ -z "${GH_TOKEN:-}" ]; then
+    warn "project owner, number or token not set, board not updated"
+    return
+  fi
+
+  # The edits, in order: field name, kind (select, number, text, clear) and value.
+  local -a names=() kinds=() values=() marks=()
+  local reopened=false value
+  add() { names+=("$1"); kinds+=("$2"); values+=("$3"); }
+  while [ $# -gt 0 ]; do
+    value=${2:-}
+    case "$1" in
+      --status)        add "Status" select "$value"; shift ;;
+      --round)         add "Round" number "$value"; shift ;;
+      --risk)          add "Risk" select "$value"; shift ;;
+      --waiting)       add "Waiting on you" select "$value"; shift ;;
+      --clear-waiting) add "Waiting on you" clear "" ;;
+      --failed)        add "Failed at" select "$value"; shift ;;
+      --clear-failed)  add "Failed at" clear "" ;;
+      --results)       add "Results" text "$value"; shift ;;
+      --mark)          marks+=("$value"); shift ;;
+      --last)          value=${value//[$'\n\r\t']/ }; add "Last" text "${value:0:100}"; shift ;;
+      --reopened)      reopened=true ;;
+      *)               warn "unknown option '$1', ignored" ;;
+    esac
+    shift
+  done
+  [ ${#marks[@]} -gt 0 ] && add "Results" text "$(results_from_marks "${marks[@]}")"
+  [ ${#names[@]} -gt 0 ] || { warn "nothing to set for #$issue"; return; }
+
+  local project_id item_id current fields out
+  if ! project_id=$(gh project view "$number" --owner "$owner" --format json --jq .id 2>&1); then
+    warn "could not read project $owner/$number: $project_id"
+    return
+  fi
+  if ! item_id=$(gh project item-add "$number" --owner "$owner" \
+      --url "https://github.com/$GITHUB_REPOSITORY/issues/$issue" --format json --jq .id 2>&1); then
+    warn "could not add #$issue to the project: $item_id"
+    return
+  fi
+
+  # Done and Rejected are final, unless the issue was reopened.
+  current=$(gh api graphql -f id="$item_id" -f query='
+    query($id: ID!) { node(id: $id) { ... on ProjectV2Item {
+      fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { name } } } } }' \
+    --jq '.data.node.fieldValueByName.name // ""' 2>/dev/null) || current=""
+  if [[ "$current" == "Done" || "$current" == "Rejected" ]] && [ "$reopened" != true ]; then
+    echo "board: #$issue is $current, left as it is"
+    return
+  fi
+
+  if ! fields=$(gh project field-list "$number" --owner "$owner" --format json --limit 100 2>&1); then
+    warn "could not read the project's fields: $fields"
+    return
+  fi
+
+  local i name kind field_id option_id
+  local -a args
+  for i in "${!names[@]}"; do
+    name=${names[$i]} kind=${kinds[$i]} value=${values[$i]}
+    field_id=$(jq -r --arg n "$name" 'first(.fields[] | select(.name == $n) | .id) // ""' <<<"$fields")
+    if [ -z "$field_id" ]; then
+      warn "the project has no field '$name', skipped"
+      continue
+    fi
+    case "$kind" in
+      select)
+        # Exact name, or a name that ends with it ("Review PR" finds "👀 Review PR").
+        option_id=$(jq -r --arg n "$name" --arg v "$value" '
+          first(.fields[] | select(.name == $n) | (.options // [])[]
+            | select($v != "" and (.name == $v or (.name | endswith(" " + $v)))) | .id) // ""' <<<"$fields")
+        if [ -z "$option_id" ]; then
+          warn "'$name' has no option '$value', skipped"
+          continue
+        fi
+        args=(--single-select-option-id "$option_id") ;;
+      number)
+        if ! [[ "$value" =~ ^[0-9]+$ ]]; then
+          warn "'$name' needs a number, got '$value', skipped"
+          continue
+        fi
+        args=(--number "$value") ;;
+      text)
+        if [ -n "$value" ]; then args=(--text "$value"); else args=(--clear); fi ;;
+      clear)
+        args=(--clear) ;;
+    esac
+    if ! out=$(gh project item-edit --id "$item_id" --project-id "$project_id" \
+        --field-id "$field_id" "${args[@]}" 2>&1); then
+      warn "could not set '$name' on #$issue: $out"
+    fi
+  done
+  echo "board: #$issue updated (${names[*]})"
+}
+
+main "$@"
+exit 0
