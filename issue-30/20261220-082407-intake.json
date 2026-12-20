@@ -1,0 +1,22 @@
+{
+  "issue": 30,
+  "stage": "intake",
+  "round": null,
+  "timestamp": "2026-12-20T08:24:07Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/50601452600",
+  "decision": "ready",
+  "risk": "high",
+  "surfaces": [
+    "ui"
+  ],
+  "rescoped": false,
+  "follow_ups": [],
+  "reason": "The human committed the image at `public/login_page.jpg`. It shows a person using a login form on a laptop, so it fits the project. The change is presentational and confined to the left panel of `Login.tsx`. Risk is `high` only because `Login.tsx` is on the high-risk list. No auth logic is touched. The image looks low-resolution (about 612x408), which may look soft on large screens. I chose defaults for the open questions the human didn't answer: decorative alt text and keeping the bottom dark gradient.",
+  "spec": "## Goal\nShow the real photo `public/login_page.jpg` as the full-bleed background of the left brand panel on the login page, instead of the flat gradient.\n\n## Acceptance criteria\n1. On viewports >= lg (1024px), the left panel of `/login` renders an `<img>` with `src=\"/login_page.jpg\"`.\n2. The image fills the same area the coloured panel used (the whole left grid column, full height), using `absolute inset-0 h-full w-full object-cover`, so it is not stretched or distorted.\n3. The image is decorative, so it has `alt=\"\"` and `aria-hidden=\"true\"`.\n4. The bottom dark gradient overlay (`from-black/70 to-transparent`) stays on top of the image. The \"TaskManager\" logo and the tagline stay visible and readable on top of it.\n5. The full-panel primary-colour gradient is removed, so the photo shows in its natural colours.\n6. The panel stays hidden below lg, and the form column and login behaviour are unchanged.\n\n## Plan\n- `src/pages/Login.tsx` (lines ~53-60): replace the comment and the `bg-gradient-to-br from-primary to-primary/60` div with `<img src=\"/login_page.jpg\" alt=\"\" aria-hidden=\"true\" className=\"absolute inset-0 h-full w-full object-cover\" />`. Keep the bottom overlay div and the brand text block as they are. The overlay must come after the img in the DOM, and the text must stay `relative`, so both render above the image.\n- Do not touch the image file, auth logic, or any other file.\n\n## Tests to add or update\n- Add or update `src/pages/__tests__/Login.test.tsx`, following the pattern in `Tasks.test.tsx`. Render Login inside a router with the auth context mocked. Assert that an `img` element with `src` ending `/login_page.jpg` exists (query with `container.querySelector('img[src=\"/login_page.jpg\"]')`, because decorative images have no role). Also assert that the \"TaskManager\" text and the tagline are still rendered.\n- Check that existing login tests still pass.\n- E2E smoke: no new page or route, so no change.\n\n## Out of scope\n- Replacing or optimising the image, or generating higher-resolution or responsive variants (`srcset`). The current file looks about 612x408 and may appear soft on large screens. The human can swap in a bigger file at the same path.\n- Showing the image below lg.\n- Changes to Signup, auth logic, or routing.\n- Any changes to `public/`.",
+  "agent": {
+    "model": "claude-sonnet-5-5",
+    "num_turns": 7,
+    "duration_ms": 13718,
+    "total_cost_usd": 0.0330712
+  }
+}
