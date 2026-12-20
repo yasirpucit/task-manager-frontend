@@ -93,7 +93,7 @@ export function DataTable<T>({
 
       {/* Pagination Section */}
       {pagination && data.length > 0 && !loading && (
-        <div className="flex justify-center items-center gap-2 p-4 border-t">
+        <div className="flex justify-end items-center gap-2 p-4 border-t">
           {/* Previous */}
           <Button
             variant="outline"
