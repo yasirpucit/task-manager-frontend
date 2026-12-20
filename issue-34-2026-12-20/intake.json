@@ -1,0 +1,22 @@
+{
+  "issue": 34,
+  "stage": "intake",
+  "round": null,
+  "timestamp": "2026-12-20T21:27:30Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/50682129798",
+  "decision": "ready",
+  "risk": "medium",
+  "spec": "## Goal\nPagination controls (`<`, page numbers, `>`) in the shared DataTable are right-aligned instead of centered.\n\n## Acceptance criteria\n1. When pagination is shown (not loading, data non-empty), the controls container is aligned to the right edge of the table (`justify-end`).\n2. The controls stay right-aligned on every page (first, middle, last) and on both Tasks and Users tables.\n3. Pagination behavior is unchanged: prev/next disabled at the ends, page buttons set skip, ellipses unchanged.\n4. Pagination is still hidden while loading or when there is no data.\n\n## Plan\n- `src/components/common/dataTable.tsx`, pagination section (line ~96): change `justify-center` to `justify-end` on the wrapper div. No other changes.\n\n## Tests to add or update\n- Add `src/components/common/__tests__/DataTable.test.tsx`: render DataTable with pagination props and assert the prev button's parent container has class `justify-end` and not `justify-center`. Also assert that the pagination controls are absent when loading or when data is empty. Assert that clicking next calls setPagination.\n- Check that the existing Tasks tests still pass.\n\n## Out of scope\n- Redesigning pagination, using icon components, page size changes, or changing the page-number logic.",
+  "reason": "This is a small, clear change to one className in the shared DataTable. The shared component makes it medium risk.",
+  "surfaces": [
+    "ui"
+  ],
+  "rescoped": false,
+  "follow_ups": [],
+  "agent": {
+    "model": "claude-sonnet-5-5",
+    "num_turns": 6,
+    "duration_ms": 8074,
+    "total_cost_usd": 0.054767899999999994
+  }
+}
