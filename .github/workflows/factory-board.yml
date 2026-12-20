@@ -1,0 +1,198 @@
+# Mirrors label-driven moves of factory tickets to the "Software Factory"
+# project. One card per ticket: the issue. The station is worked out from the
+# issue's and PR's current labels and comments, not from the event, so a late
+# or skipped run never leaves the card wrong.
+# The Checks, reviewer and Approver columns are set by factory-3-review.yml.
+# No PR code is checked out: only .github/factory/board.sh from the default branch.
+name: "Factory - Board"
+
+on:
+  issues:
+    types: [labeled, unlabeled, closed, reopened]
+  pull_request:
+    types: [labeled, unlabeled, closed]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    if: >
+      (github.event_name == 'issues' &&
+       (contains(github.event.issue.labels.*.name, 'factory') ||
+        contains(github.event.issue.labels.*.name, 'factory:rejected') ||
+        (github.event.action == 'unlabeled' && github.event.label.name == 'factory'))) ||
+      (github.event_name == 'pull_request' &&
+       startsWith(github.event.pull_request.head.ref, 'factory/')) ||
+      (github.event_name == 'issue_comment' &&
+       contains(github.event.issue.labels.*.name, 'factory') &&
+       (github.event.comment.user.login == vars.FACTORY_BOT_NAME ||
+        github.event.comment.user.login == format('{0}[bot]', vars.FACTORY_BOT_NAME) ||
+        format('{0}[bot]', github.event.comment.user.login) == vars.FACTORY_BOT_NAME))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      issue: ${{ steps.find.outputs.issue }}
+    steps:
+      - name: Find the ticket's issue
+        id: find
+        env:
+          EVENT: ${{ github.event_name }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          IS_PR_COMMENT: ${{ github.event.issue.pull_request && 'true' || 'false' }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          closes() { { grep -oE 'Closes #[0-9]+' <<<"$1" || true; } | head -1 | tr -dc '0-9'; }
+          case "$EVENT" in
+            pull_request) N=$(closes "$PR_BODY") ;;
+            issue_comment) if [ "$IS_PR_COMMENT" = true ]; then N=$(closes "$ISSUE_BODY"); else N=$ISSUE_NUMBER; fi ;;
+            *) N=$ISSUE_NUMBER ;;
+          esac
+          echo "issue=$N" >> "$GITHUB_OUTPUT"
+
+  board:
+    needs: resolve
+    if: needs.resolve.outputs.issue != ''
+    concurrency:
+      group: factory-board-${{ needs.resolve.outputs.issue }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: .github/factory
+          persist-credentials: false
+
+      - name: Work out the station
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE: ${{ needs.resolve.outputs.issue }}
+          BOT: ${{ vars.FACTORY_BOT_NAME }}
+          EVENT: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
+        run: |
+          set -euo pipefail
+          OUT="$RUNNER_TEMP/board-args"
+          : > "$OUT"
+          arg() { printf '%s\0' "$@" >> "$OUT"; }
+          has() { grep -qxF "$2" <<<"$1"; }
+
+          ISSUE_JSON=$(gh issue view "$ISSUE" --json state,stateReason,labels,comments)
+          ISSUE_LABELS=$(jq -r '.labels[].name' <<<"$ISSUE_JSON")
+          STATE=$(jq -r '.state' <<<"$ISSUE_JSON")
+          REASON=$(jq -r '.stateReason // ""' <<<"$ISSUE_JSON")
+
+          # The ticket's PR: the newest one from its factory branch.
+          PRS=$(gh pr list --head "factory/issue-$ISSUE" --state all --json number,state,labels,createdAt)
+          MERGED=$(jq -r 'any(.[]; .state == "MERGED")' <<<"$PRS")
+          PR_NUMBER=$(jq -r 'max_by(.number) | .number // empty' <<<"$PRS")
+          PR_STATE="" PR_LABELS="" PR_CREATED="" PR_COMMENTS='[]'
+          if [ -n "$PR_NUMBER" ]; then
+            PR_JSON=$(jq -c --argjson n "$PR_NUMBER" '.[] | select(.number == $n)' <<<"$PRS")
+            PR_STATE=$(jq -r '.state' <<<"$PR_JSON")
+            PR_LABELS=$(jq -r '.labels[].name' <<<"$PR_JSON")
+            PR_CREATED=$(jq -r '.createdAt' <<<"$PR_JSON")
+            PR_COMMENTS=$(gh pr view "$PR_NUMBER" --json comments --jq '.comments')
+          fi
+          OPEN_PR=false
+          if [ "$PR_STATE" = OPEN ]; then OPEN_PR=true; fi
+
+          # The factory bot's comments on the issue and the PR, plus the PR's opening, oldest first,
+          # each with its heading and a short summary for "Last".
+          EVENTS=$(jq -n --arg bot "$BOT" --arg pr_number "$PR_NUMBER" --arg pr_created "$PR_CREATED" \
+            --argjson issue "$(jq '.comments' <<<"$ISSUE_JSON")" --argjson pr "$PR_COMMENTS" '
+            def norm: sub("\\[bot\\]$"; "");
+            def by_bot: (.author.login // "") as $l | $l != "" and ($l | norm) == ($bot | norm);
+            def heading: [.body | split("\n")[] | select(test("^#{1,4} "))] | (first // "") | sub("^#+ +"; "");
+            def questions:
+              (.body | split("#### Questions for a human") | .[1] // "" | split("\n") | .[1:]) as $l
+              | ($l | map(startswith("- ")) | index(false)) as $i
+              | $l[:($i // ($l | length))] | length;
+            def summary($reviews):
+              .heading as $h
+              | if .on == "pr-opened" then "Build round 1: PR #\($pr_number) opened"
+                elif ($h | startswith("Factory intake: `")) then
+                  ($h | capture("`(?<d>[a-z_]+)` \\(risk: `(?<r>[a-z]+)`\\)") // {d: "", r: ""}) as $c
+                  | if $c.d == "ready" then
+                      "Intake: ready" + (if (.body | contains("#### Rescoped")) then ", rescoped" else "" end) + " (risk \($c.r))"
+                    elif $c.d == "needs_human" then
+                      questions as $q | "Intake: \($q) question" + (if $q == 1 then "" else "s" end)
+                    else "Intake: rejected" end
+                elif ($h | startswith("Factory builder is blocked")) then "Build: blocked, waiting for an answer"
+                elif ($h | startswith("Factory builder produced no changes")) then "Build: no changes"
+                elif ($h | startswith("Factory builder pushed fixes")) then "Build round \($reviews + 1): fixes pushed"
+                elif ($h | test("^Factory .* failed$")) then $h
+                elif ($h | test("^Factory (review|check gate)")) then null
+                elif ($h | startswith("Follow-up issues created")) then "Follow-up issues created"
+                elif (.body | startswith("factory:ready was added")) then "Build refused: no approved intake spec"
+                else ([.body | split("\n")[] | select(test("^\\s*$|^<!--") | not)] | (first // "") | sub("^#+ +"; ""))
+                end;
+            ( [$issue[] | select(by_bot) | {at: .createdAt, body, on: "issue"}]
+            + [$pr[] | select(by_bot) | {at: .createdAt, body, on: "pr"}]
+            + (if $pr_created != "" then [{at: $pr_created, body: "", on: "pr-opened"}] else [] end) )
+            | map(. + {heading: heading})
+            | sort_by(.at)
+            | . as $all
+            | [range(0; length) as $i | $all[$i]
+                | . + {summary: summary([$all[:$i][] | select(.on == "pr" and (.body | contains("<!-- factory-review -->")))] | length)}]')
+
+          # The review workflow writes "Last" for its own comments (summary null): leave it then.
+          LAST=$(jq -r 'last | .summary // ""' <<<"$EVENTS")
+          ISSUE_HEADING=$(jq -r '[.[] | select(.on == "issue")] | last | .heading // ""' <<<"$EVENTS")
+          FAILED=$(jq -r '[.[] | select(.heading | test("^Factory .* failed$"))] | last | .heading // ""' <<<"$EVENTS")
+
+          if [ "$STATE" = CLOSED ]; then
+            if [ "$MERGED" = true ] || [ "$REASON" = COMPLETED ]; then
+              arg --status Done --clear-waiting
+            else
+              arg --status Rejected --clear-waiting
+            fi
+          elif has "$ISSUE_LABELS" factory:rejected; then
+            arg --status Rejected --clear-waiting
+          elif has "$ISSUE_LABELS" factory:error || { [ "$OPEN_PR" = true ] && has "$PR_LABELS" factory:error; }; then
+            arg --status Error
+            LAST=${FAILED:-$LAST}
+          elif has "$ISSUE_LABELS" factory:needs-human &&
+               [[ "$ISSUE_HEADING" == "Factory builder is blocked"* || "$ISSUE_HEADING" == "Factory builder produced no changes"* ]]; then
+            arg --status Builder --waiting "🚧 Builder blocked"
+          elif [ "$OPEN_PR" = true ] && has "$PR_LABELS" factory:needs-human; then
+            arg --status Approver --waiting "👀 Review PR"
+          elif has "$ISSUE_LABELS" factory:needs-human && [ "$OPEN_PR" != true ]; then
+            arg --status Intake --waiting "❓ Answer question"
+          elif has "$ISSUE_LABELS" factory:ready || has "$ISSUE_LABELS" factory:building ||
+               { [ "$OPEN_PR" = true ] && { has "$PR_LABELS" factory:changes-requested || has "$PR_LABELS" factory:building; }; }; then
+            arg --status Builder --clear-waiting
+          elif [ -z "$PR_NUMBER" ] && has "$ISSUE_LABELS" factory; then
+            arg --status Intake --clear-waiting
+          fi
+          # factory:in-review and factory:approved: the review workflow sets the station.
+
+          for LEVEL in high medium low; do
+            if has "$ISSUE_LABELS" "risk:$LEVEL"; then arg --risk "$LEVEL"; break; fi
+          done
+          if [ -n "$LAST" ]; then arg --last "$LAST"; fi
+          if [ "$EVENT" = issues ] && [ "$ACTION" = reopened ]; then arg --reopened; fi
+          tr '\0' ' ' < "$OUT"; echo
+
+      - name: Update the board
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PROJECT_TOKEN }}
+          FACTORY_PROJECT_OWNER: ${{ vars.FACTORY_PROJECT_OWNER }}
+          FACTORY_PROJECT_NUMBER: ${{ vars.FACTORY_PROJECT_NUMBER }}
+          ISSUE: ${{ needs.resolve.outputs.issue }}
+        run: |
+          mapfile -d '' ARGS < "$RUNNER_TEMP/board-args"
+          bash .github/factory/board.sh "$ISSUE" "${ARGS[@]}"
