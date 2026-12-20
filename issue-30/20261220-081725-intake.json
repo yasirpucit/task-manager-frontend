@@ -1,0 +1,28 @@
+{
+  "issue": 30,
+  "stage": "intake",
+  "round": null,
+  "timestamp": "2026-12-20T08:17:25Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/50600862938",
+  "decision": "needs_human",
+  "risk": "high",
+  "spec": "Not ready. Goal: replace the gradient brand panel in src/pages/Login.tsx (lines ~52-65) with a real image at `/images/login-side.jpg` (object-cover, filling the left grid column), keeping the dark overlay and brand text. The image asset itself is unresolved.",
+  "reason": "The code location is clear: the left panel in `Login.tsx`, which already has a commented-out `<img>` swap-in. The image is the open question. No image exists in `public/`, and `public/images/` doesn't exist. The builder can't download files or add binaries. Picking an image and its licence is a product decision. `Login.tsx` is also on the high-risk list. The change is presentational only, but it needs human review.",
+  "questions": [
+    "Can you commit the image file yourself (for example `public/images/login-side.jpg`, at least 1600px tall, from a licence-free source such as Unsplash)? Or should the builder use a different approach, such as an inline SVG illustration?",
+    "Should the gradient and dark overlay stay on top of the image so the white text stays readable? Options: (a) keep only the bottom dark gradient, (b) keep the full primary-colour tint, (c) no overlay.",
+    "What alt text do you want for the image? Or should it be decorative (`alt=\"\"`)?",
+    "What should the image show? For example: a team planning on a board, a checklist on a desk, or an abstract workspace."
+  ],
+  "surfaces": [
+    "ui"
+  ],
+  "rescoped": false,
+  "follow_ups": [],
+  "agent": {
+    "model": "claude-sonnet-5-5",
+    "num_turns": 6,
+    "duration_ms": 9470,
+    "total_cost_usd": 0.0508259
+  }
+}
