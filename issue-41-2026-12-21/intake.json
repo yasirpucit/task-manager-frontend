@@ -1,0 +1,28 @@
+{
+  "issue": 41,
+  "stage": "intake",
+  "round": null,
+  "timestamp": "2026-12-21T13:38:14Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/50812883177",
+  "decision": "needs_human",
+  "risk": "medium",
+  "spec": "Not ready. The ticket's premises don't match the code, so the spec can't be written yet. Once the questions are answered, the work will probably touch src/components/common/dataTable.tsx, src/pages/Tasks.tsx, src/pages/Users.tsx and the DataTable tests. That is a shared component used on several screens, so risk is medium.",
+  "reason": "The ticket conflicts with how the code works today:\n- It says the default of 10 is \"same as today\". Tasks.tsx and Users.tsx both use a page size of 5.\n- It says to \"page the data that is already loaded\". Pagination is server-side. The pages call `tasksApi.getTasks(skip, limit)` and `userApi.getAllPaginated(skip, limit)`, and the DataTable only receives the current page plus `{skip, limit, totalPages}`.\n- A real page-size change therefore means changing `limit` and re-fetching. That conflicts with \"no API calls added or changed\".\n- The alternative is client-side slicing. That needs all rows loaded, and the API doesn't offer that.\n- The ticket doesn't say what the selector should do on pages that use the API.",
+  "questions": [
+    "Pagination is server-side today (limit 5 sent to the API as skip/limit), so there is no loaded data to page client-side. Should the selector change `limit` and re-fetch with the existing skip/limit params (no new endpoints)? Or do you want something else?",
+    "The current page size is 5, not 10. Should the options be 10/20/50 with the default changing from 5 to 10 on Tasks and Users, or should 5 stay as the default and an option?",
+    "Should the selector appear on every DataTable (Tasks and Users), or be opt-in per page?",
+    "Is it fine to add a `Rows per page` select inside the DataTable that calls the existing `setPagination` with `{skip: 0, limit: n}` (this resets to page 1)?"
+  ],
+  "surfaces": [
+    "ui"
+  ],
+  "rescoped": false,
+  "follow_ups": [],
+  "agent": {
+    "model": "claude-sonnet-5-5",
+    "num_turns": 5,
+    "duration_ms": 9640,
+    "total_cost_usd": 0.0287358
+  }
+}
