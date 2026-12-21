@@ -21,7 +21,8 @@ const sampleUser: User = {
   email: "alice@example.com",
   role: UserRole.ADMIN,
   status: UserStatus.ACTIVE,
-  createdAt: "2026-01-01T00:00:00.000Z",
+  // Midday UTC so the formatted date is the same in every test timezone.
+  createdAt: "2026-01-15T12:00:00.000Z",
   updatedAt: "2026-01-01T00:00:00.000Z",
 };
 
@@ -62,6 +63,91 @@ describe("Settings page", () => {
     expect(screen.getByText("Name")).toBeInTheDocument();
     expect(screen.getByText("Email")).toBeInTheDocument();
     expect(screen.getByText("Role")).toBeInTheDocument();
+  });
+
+  it("renders all five account detail cards", () => {
+    renderSettings();
+
+    for (const label of ["Name", "Email", "Role", "Status", "Member since"]) {
+      const term = screen.getByText(label);
+      expect(term.tagName).toBe("DT");
+      expect(term.nextElementSibling?.tagName).toBe("DD");
+    }
+  });
+
+  it("shows an Active status badge for an active user", () => {
+    renderSettings();
+
+    const active = screen.getAllByText("Active");
+    expect(active.length).toBe(2);
+    expect(active.some((el) => el.className.includes("bg-success"))).toBe(true);
+    expect(screen.queryByText("Inactive")).not.toBeInTheDocument();
+  });
+
+  it("shows an Inactive status badge for an inactive user", () => {
+    mockAuth({ user: { ...sampleUser, status: UserStatus.INACTIVE } });
+    renderSettings();
+
+    const inactive = screen.getAllByText("Inactive");
+    expect(inactive.length).toBe(2);
+    expect(inactive.some((el) => el.className.includes("bg-success"))).toBe(
+      false
+    );
+    expect(screen.queryByText("Active")).not.toBeInTheDocument();
+  });
+
+  it("shows the formatted member-since date", () => {
+    renderSettings();
+
+    const term = screen.getByText("Member since");
+    expect(term.nextElementSibling).toHaveTextContent("January 15, 2026");
+  });
+
+  it("shows a dash for an invalid createdAt", () => {
+    mockAuth({ user: { ...sampleUser, createdAt: "not-a-date" } });
+    renderSettings();
+
+    const term = screen.getByText("Member since");
+    expect(term.nextElementSibling).toHaveTextContent("—");
+    expect(screen.queryByText(/invalid date/i)).not.toBeInTheDocument();
+  });
+
+  it("shows a dash for a missing createdAt", () => {
+    mockAuth({ user: { ...sampleUser, createdAt: undefined } });
+    renderSettings();
+
+    const term = screen.getByText("Member since");
+    expect(term.nextElementSibling).toHaveTextContent("—");
+  });
+
+  it("shows dashes and hides the copy button when values are missing", () => {
+    mockAuth({
+      user: { ...sampleUser, name: "", email: "", status: undefined },
+    });
+    renderSettings();
+
+    expect(screen.getByText("Name").nextElementSibling).toHaveTextContent("—");
+    expect(screen.getByText("Email").nextElementSibling).toHaveTextContent(
+      "—"
+    );
+    expect(screen.getByText("Status").nextElementSibling).toHaveTextContent(
+      "—"
+    );
+    expect(
+      screen.queryByRole("button", { name: "Copy email" })
+    ).not.toBeInTheDocument();
+  });
+
+  it("never renders a password", () => {
+    const userWithPassword = {
+      ...sampleUser,
+      password: "super-secret",
+    } as User;
+    mockAuth({ user: userWithPassword });
+    renderSettings();
+
+    expect(screen.queryByText(/password/i)).not.toBeInTheDocument();
+    expect(screen.queryByText("super-secret")).not.toBeInTheDocument();
   });
 
   it("has exactly one h1", () => {
