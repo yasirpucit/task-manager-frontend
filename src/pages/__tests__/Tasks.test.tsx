@@ -149,6 +149,55 @@ describe("Tasks page", () => {
     expect(mockedTasksApi.getTasks).toHaveBeenCalledWith(0, 5);
   });
 
+  describe("total task count in the heading", () => {
+    it("shows the overall total, not the rows on the current page", async () => {
+      mockedTasksApi.getTasks.mockImplementation(() =>
+        resolved({
+          data: {
+            tasks: sampleTasks,
+            pagination: {
+              skip: 0,
+              limit: 5,
+              total: 12,
+              totalPages: 3,
+              page: 1,
+            },
+          },
+        })
+      );
+      renderTasks();
+
+      expect(
+        await screen.findByRole("heading", { level: 1, name: "Tasks (12)" })
+      ).toBeInTheDocument();
+      expect(mockedTasksApi.getTasks).toHaveBeenCalledTimes(1);
+    });
+
+    it("shows (0) when there are no tasks", async () => {
+      mockedTasksApi.getTasks.mockImplementation(() =>
+        resolved(tasksResponse([]))
+      );
+      renderTasks();
+
+      await screen.findByText("No tasks available");
+      expect(
+        screen.getByRole("heading", { level: 1, name: "Tasks (0)" })
+      ).toBeInTheDocument();
+    });
+
+    it("renders the count in a lighter, normal-weight style", async () => {
+      renderTasks();
+
+      const heading = await screen.findByRole("heading", {
+        level: 1,
+        name: "Tasks (2)",
+      });
+      expect(heading).toHaveClass("text-3xl", "font-bold", "text-foreground");
+      const count = within(heading).getByText("(2)");
+      expect(count).toHaveClass("text-muted-foreground", "font-normal");
+    });
+  });
+
   it("shows the empty state when there are no tasks", async () => {
     mockedTasksApi.getTasks.mockImplementation(() =>
       resolved(tasksResponse([]))
