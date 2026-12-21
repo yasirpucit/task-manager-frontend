@@ -1,0 +1,53 @@
+{
+  "issue": 36,
+  "stage": "review",
+  "round": 1,
+  "timestamp": "2026-12-21T07:33:41Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/50751880794",
+  "routing": "code (sonnet); skipped: tests, security (risk low)",
+  "reviewers": {
+    "code": {
+      "ran": true,
+      "outcome": "success",
+      "model": "sonnet",
+      "agent": {
+        "model": "claude-sonnet-5-5",
+        "num_turns": 5,
+        "duration_ms": 8631,
+        "total_cost_usd": 0.06858039999999999
+      },
+      "findings": "I found no problems in the diff, and it meets every acceptance criterion in the spec.\n\n- **Header card (AC1):** The role badge and the new status badge sit in a flex container. The Active badge uses `bg-success text-success-foreground`, and both tokens exist in `tailwind.config.ts` and `src/index.css`. Status shows as \"Active\" or \"Inactive\" through `formatStatus`, using the `UserStatus` enum.\n- **Detail cards (AC2):** There are five `DetailCard`s in a `grid-cols-1 md:grid-cols-2` grid. Each has an `aria-hidden` icon, a `dt` label and a `dd` value, so the structure stays accessible (AC8).\n- **Dates and missing values (AC3, AC4):** `formatDate` returns \"—\" for a missing or invalid `createdAt`, so \"Invalid Date\" can't appear. The other fields fall back to \"—\".\n- **Copy button (AC5):** It is unchanged and still hidden when there is no email.\n- **Scope (AC6, AC7):** There are no new API calls, no password and no edit controls. The Appearance and Session cards are untouched. The skeleton now has two header badges and five card placeholders, so the layout shouldn't jump.\n- **Tests:** The new tests cover each case the spec lists. The spec also asked that the existing copy-email, loading-skeleton and logout tests still pass. I couldn't run the suite (this role is read-only), so I didn't confirm that. The sample `createdAt` moved to midday UTC to avoid timezone flakiness, which is reasonable.\n\nVERDICT: pass\n"
+    },
+    "security": {
+      "ran": false,
+      "outcome": "skipped",
+      "model": null,
+      "agent": null,
+      "findings": "SKIPPED: not routed for this risk level\n"
+    },
+    "tests": {
+      "ran": false,
+      "outcome": "skipped",
+      "model": null,
+      "agent": null,
+      "findings": "SKIPPED: not routed for this risk level\n"
+    }
+  },
+  "approver": {
+    "model": "sonnet",
+    "output": {
+      "decision": "approve",
+      "risk": "medium",
+      "summary": "The Settings page now shows a profile header with role and status badges, plus five detail cards. The code reviewer passed it and found no blockers. The security and tests reviewers were skipped for this risk level. The change is confined to Settings.tsx and its test, and it uses no new APIs or packages. The diff is 226 changed lines, which is in the medium band (200-400) even though the spec scored it low. The reviewer couldn't run the suite, so the existing tests are unconfirmed, and CI should check them.",
+      "blocking_findings": []
+    },
+    "agent": {
+      "model": "claude-sonnet-5-5",
+      "num_turns": 7,
+      "duration_ms": 5171,
+      "total_cost_usd": 0.04618119999999999
+    }
+  },
+  "action": "human",
+  "sensitive_paths": false
+}
