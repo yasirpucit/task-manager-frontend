@@ -1,0 +1,22 @@
+{
+  "issue": 38,
+  "stage": "intake",
+  "round": null,
+  "timestamp": "2026-12-21T10:32:46Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/50781112601",
+  "decision": "ready",
+  "risk": "low",
+  "spec": "## Goal\nShow the total task count next to the Tasks page heading, e.g. \"Tasks (12)\".\n\n## Acceptance criteria\n1. After tasks load, the heading area shows \"Tasks\" followed by the total in parentheses, using `pagination.total` from the existing list response (e.g. \"Tasks (12)\").\n2. The count is the overall total, not the number of rows on the current page (e.g. a response with 5 rows and total 12 shows \"(12)\").\n3. When the API returns no tasks (total 0), it shows \"Tasks (0)\".\n4. The heading keeps its current style (`text-3xl font-bold text-foreground`). The count is a lighter colour (`text-muted-foreground`, normal weight).\n5. No new API calls are made.\n\n## Plan\n- `src/pages/Tasks.tsx` (~line 241): change `<h1 ...>Tasks</h1>` to `<h1 ...>Tasks <span className=\"text-muted-foreground font-normal\">({pagination.total})</span></h1>`. `pagination` state already holds `total`, initially 0. Keep the h1 text accessible as \"Tasks (N)\".\n\n## Tests to add or update\n- `src/pages/__tests__/Tasks.test.tsx` (follow the existing mocks): \n  - Mock the tasks API with 2 tasks and `pagination.total = 12`, and assert `Tasks (12)` appears.\n  - Mock an empty list with total 0, and assert `Tasks (0)` appears.\n- Check existing tests that query the heading by exact name \"Tasks\". Adjust them if they break.\n\n## Out of scope\n- Counts per status or filter.\n- Any API or backend changes.\n- Changes to the pagination UI.",
+  "reason": "The ticket is clear and small. It is a single-page change that uses the existing `pagination.total` value.",
+  "surfaces": [
+    "ui"
+  ],
+  "rescoped": false,
+  "follow_ups": [],
+  "agent": {
+    "model": "claude-sonnet-5-5",
+    "num_turns": 5,
+    "duration_ms": 8952,
+    "total_cost_usd": 0.0491279
+  }
+}
