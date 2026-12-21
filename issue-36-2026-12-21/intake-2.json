@@ -1,0 +1,22 @@
+{
+  "issue": 36,
+  "stage": "intake",
+  "round": null,
+  "timestamp": "2026-12-21T07:27:27Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/50751236565",
+  "decision": "ready",
+  "risk": "low",
+  "surfaces": [
+    "ui"
+  ],
+  "rescoped": false,
+  "follow_ups": [],
+  "reason": "The human answered all questions. The fields are name, email, status and createdAt, with no password. The layout is option (a), the page stays read-only, and the loading and error states stay as they are. The change is confined to `src/pages/Settings.tsx` and its test. All fields already exist on the `User` type.",
+  "spec": "## Goal\nRestyle the user-information area of the Settings page as a profile header card plus a grid of detail cards that show name, email, role, status and member-since date. It stays read-only.\n\n## Acceptance criteria\n1. The profile header card shows the avatar with initials, the name, the email, and badges for role and status. Role and status use `UserRole` and `UserStatus` from `@/constants/enum`. Status is displayed capitalised (\"Active\" or \"Inactive\"), and the Active badge uses the `success` token.\n2. Below the header, \"Account details\" is a responsive grid of separate detail cards (1 column on mobile, 2 columns from `md`). Each card has a small lucide icon marked `aria-hidden`, a label, and a value. The cards are Name, Email, Role, Status and Member since.\n3. \"Member since\" shows `createdAt` formatted as a readable date, for example \"January 1, 2026\". If `createdAt` is missing or invalid, it shows \"—\" and never \"Invalid Date\".\n4. Any missing value shows \"—\".\n5. The Email card keeps the \"Copy email\" icon button and its copy and toast behaviour. The button is hidden when there is no email.\n6. The password is never shown. No edit controls are added. The Appearance and Session cards and the logout flow are unchanged.\n7. The loading skeleton (`role=status`, \"Loading account details\") stays. Update its placeholders only if needed so the layout does not jump. No new API calls are made.\n8. The labels \"Name\", \"Email\" and \"Role\" stay as accessible text, so the existing tests keep passing. Labels remain in a `dl`/`dt`/`dd` structure or something equally accessible.\n\n## Plan\n- `src/pages/Settings.tsx`:\n  - Add `formatStatus` and `getStatusBadgeClass` helpers, plus a `formatDate` helper that is null-safe and guards against an invalid date.\n  - Add a small local `DetailCard` component with props `icon`, `label` and `children`. Build it with `cn()` and Tailwind (a bordered, rounded, muted-background box).\n  - Add the status badge to the header card.\n  - Replace the plain `dl` grid with `DetailCard`s for Name, Email (with the copy button), Role, Status and Member since.\n  - Use existing lucide icons such as `User`, `Mail`, `Shield`, `CircleCheck` and `CalendarDays`.\n  - Do not edit `src/components/ui/`.\n- Do not change `src/api/` or `src/types/`.\n\n## Tests to add or update\nUpdate `src/pages/__tests__/Settings.test.tsx`:\n- The status badge and the \"Status\" label render for an active user and an inactive user.\n- \"Member since\" shows the formatted date for a valid `createdAt`. It shows \"—\" for an invalid or missing `createdAt`.\n- All five detail labels are present.\n- The password is not rendered.\n- The copy-email, loading-skeleton and logout tests still pass.\n\n## Out of scope\n- Editing the profile or password.\n- Showing `updatedAt` or `_id`.\n- Any API or type changes.\n- Changes to the Appearance or Session cards.\n- Changes to other pages.",
+  "agent": {
+    "model": "claude-sonnet-5-5",
+    "num_turns": 8,
+    "duration_ms": 15110,
+    "total_cost_usd": 0.050842
+  }
+}
