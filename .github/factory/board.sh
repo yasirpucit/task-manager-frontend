@@ -3,7 +3,10 @@
 #   board.sh <issue-number> [--status S] [--round N] [--risk R]
 #            [--waiting W | --clear-waiting] [--failed F | --clear-failed]
 #            [--results TEXT] [--mark STATION=SYMBOL]... [--last TEXT] [--reopened]
+#            [--only-from "A,B,C"]
 # Adds the issue to the project if it isn't there, then sets only the fields given.
+# --only-from applies the update only if the card's Status is one of those names
+#   or empty, so a late step can't move a card backwards.
 # --mark keeps the Results marks for this job in $BOARD_MARKS (default
 #   $RUNNER_TEMP/board-marks) and sets Results from them, for example
 #   --mark Code=⏳ gives "Checks – · Code ⏳ · Security – · Tests – · Approver –".
@@ -12,11 +15,17 @@
 # (the issue was reopened).
 # Needs GH_TOKEN (the project token), FACTORY_PROJECT_OWNER,
 # FACTORY_PROJECT_NUMBER and GITHUB_REPOSITORY.
-# It never fails the caller: problems are printed as warnings, and it always exits 0.
+# It never fails the caller: problems are printed as warnings, also added to the
+# job's step summary, and it always exits 0.
 
 export LC_ALL=C.UTF-8
 
-warn() { echo "::warning::board.sh: $*"; }
+warn() {
+  echo "::warning::board.sh: $*"
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+    echo "- ⚠️ board.sh: $*" >> "$GITHUB_STEP_SUMMARY" || true
+  fi
+}
 
 STATIONS=(Checks Code Security Tests Approver)
 
@@ -60,7 +69,7 @@ main() {
 
   # The edits, in order: field name, kind (select, number, text, clear) and value.
   local -a names=() kinds=() values=() marks=()
-  local reopened=false value
+  local reopened=false only_from="" value
   add() { names+=("$1"); kinds+=("$2"); values+=("$3"); }
   while [ $# -gt 0 ]; do
     value=${2:-}
@@ -76,6 +85,7 @@ main() {
       --mark)          marks+=("$value"); shift ;;
       --last)          value=${value//[$'\n\r\t']/ }; add "Last" text "${value:0:100}"; shift ;;
       --reopened)      reopened=true ;;
+      --only-from)     only_from=$value; shift ;;
       *)               warn "unknown option '$1', ignored" ;;
     esac
     shift
@@ -102,6 +112,20 @@ main() {
   if [[ "$current" == "Done" || "$current" == "Rejected" ]] && [ "$reopened" != true ]; then
     echo "board: #$issue is $current, left as it is"
     return
+  fi
+
+  # --only-from: leave a card that has already moved past this step alone.
+  if [ -n "$only_from" ] && [ -n "$current" ]; then
+    local allowed found=false
+    IFS=',' read -ra allowed <<<"$only_from"
+    for value in "${allowed[@]}"; do
+      value=$(echo "$value" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
+      if [ "$value" = "$current" ]; then found=true; break; fi
+    done
+    if [ "$found" != true ]; then
+      echo "board: #$issue is in $current, not changed by this step"
+      return
+    fi
   fi
 
   if ! fields=$(gh project field-list "$number" --owner "$owner" --format json --limit 100 2>&1); then

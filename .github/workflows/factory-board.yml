@@ -3,6 +3,8 @@
 # issue's and PR's current labels and comments, not from the event, so a late
 # or skipped run never leaves the card wrong.
 # The Checks, reviewer and Approver columns are set by factory-3-review.yml.
+# Human review (a person must look at the PR) is set by the review workflow
+# after its gate, and here when the open PR has factory:needs-human.
 # No PR code is checked out: only .github/factory/board.sh from the default branch.
 name: "Factory - Board"
 
@@ -168,7 +170,7 @@ jobs:
                [[ "$ISSUE_HEADING" == "Factory builder is blocked"* || "$ISSUE_HEADING" == "Factory builder produced no changes"* ]]; then
             arg --status Builder --waiting "🚧 Builder blocked"
           elif [ "$OPEN_PR" = true ] && has "$PR_LABELS" factory:needs-human; then
-            arg --status Approver --waiting "👀 Review PR"
+            arg --status "Human review" --waiting "👀 Review PR"
           elif has "$ISSUE_LABELS" factory:needs-human && [ "$OPEN_PR" != true ]; then
             arg --status Intake --waiting "❓ Answer question"
           elif has "$ISSUE_LABELS" factory:ready || has "$ISSUE_LABELS" factory:building ||

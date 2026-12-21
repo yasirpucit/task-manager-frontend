@@ -120,7 +120,9 @@ jobs:
               [.comments[] | select((.author.login // "") != "" and (.author.login | norm) == ($bot | norm)) | select(.body | contains("<!-- factory-review -->"))] | length'); then
             ROUND=(--round "$((REVIEWS + 1))")
           fi
-          bash "$RUNNER_TEMP/board.sh" "$ISSUE" --status Checks "${ROUND[@]}" --clear-failed --mark "Checks=⏳"
+          # Only from these columns: a late run must not pull a card back from a reviewer column.
+          bash "$RUNNER_TEMP/board.sh" "$ISSUE" --status Checks "${ROUND[@]}" --clear-failed --mark "Checks=⏳" \
+            --only-from "Intake,Builder,Checks,Human review,Error"
 
   review:
     needs: tests
@@ -545,6 +547,7 @@ jobs:
           FACTORY_PROJECT_NUMBER: ${{ vars.FACTORY_PROJECT_NUMBER }}
           ISSUE: ${{ steps.meta.outputs.issue }}
           ACTION: ${{ steps.gate.outputs.action }}
+          SENSITIVE: ${{ steps.meta.outputs.sensitive }}
           OUT: ${{ steps.agent.outputs.structured_output }}
         run: |
           DECISION=$(jq -r '.decision // ""' <<<"$OUT")
@@ -557,13 +560,20 @@ jobs:
             bash "$RUNNER_TEMP/board.sh" "$ISSUE" --status Builder --mark "Approver=❌" \
               --failed "${FAILED:-Approver}" --last "$FIRST"
           else
-            # merge or human: a person reviews the PR next.
+            # merge or human: a person reviews the PR next, in Human review.
+            # Last says why when it was escalated.
             case "$DECISION" in
-              approve)  MARK=✅ LAST="Approved, risk $RISK" ;;
-              escalate) MARK=❌ LAST="Escalated to a human, risk $RISK" ;;
+              approve)
+                MARK=✅
+                if [ "$SENSITIVE" = true ]; then
+                  LAST="Approved, risk $RISK; sensitive paths need a human"
+                else
+                  LAST="Approved, risk $RISK"
+                fi ;;
+              escalate) MARK=❌ LAST="Escalated by the approver, risk $RISK" ;;
               *)        MARK=❌ LAST="Changes requested, round limit reached" ;;
             esac
-            bash "$RUNNER_TEMP/board.sh" "$ISSUE" --status Approver --mark "Approver=$MARK" \
+            bash "$RUNNER_TEMP/board.sh" "$ISSUE" --status "Human review" --mark "Approver=$MARK" \
               --waiting "👀 Review PR" --clear-failed --last "$LAST"
           fi
 
