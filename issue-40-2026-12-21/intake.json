@@ -1,0 +1,27 @@
+{
+  "issue": 40,
+  "stage": "intake",
+  "round": null,
+  "timestamp": "2026-12-21T12:44:42Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/50803367872",
+  "decision": "needs_human",
+  "risk": "medium",
+  "spec": "Blocked: the Task type has no due date field, so the Overdue badge cannot be built from existing data.",
+  "reason": "The ticket says to use the due date the task data already has. The `Task` type in `src/types/task.ts` has only _id, title, description, status, priority, assignedTo and updatedAt. A search of `src/` finds no dueDate or similar field in the API layer, forms or pages. CLAUDE.md forbids inventing fields or endpoints, and this repo can't change the API. The acceptance criteria section is also vague (\"Showing the overdue badge properly\").",
+  "questions": [
+    "Does the backend API return a due date on tasks? If so, what is the exact field name and date format (e.g. `dueDate`, ISO string)?",
+    "If the API has no due date yet, should this ticket wait for a backend change, or should it be closed?",
+    "Should the task create/edit form also get a due date input, or is that a separate ticket?"
+  ],
+  "surfaces": [
+    "ui"
+  ],
+  "rescoped": false,
+  "follow_ups": [],
+  "agent": {
+    "model": "claude-sonnet-5-5",
+    "num_turns": 7,
+    "duration_ms": 7966,
+    "total_cost_usd": 0.04843329999999999
+  }
+}
