@@ -238,7 +238,12 @@ export default function Tasks() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-foreground">Tasks</h1>
+          <h1 className="text-3xl font-bold text-foreground">
+            Tasks{" "}
+            <span className="text-muted-foreground font-normal">
+              ({pagination?.total ?? 0})
+            </span>
+          </h1>
           <p className="text-muted-foreground mt-1">
             Manage and track all your tasks
           </p>
