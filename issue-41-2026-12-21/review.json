@@ -1,0 +1,58 @@
+{
+  "issue": 41,
+  "stage": "review",
+  "round": 1,
+  "timestamp": "2026-12-21T14:04:36Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/50817126489",
+  "routing": "code (sonnet), tests (sonnet); skipped: security (risk medium)",
+  "reviewers": {
+    "code": {
+      "ran": true,
+      "outcome": "success",
+      "model": "sonnet",
+      "agent": {
+        "model": "claude-sonnet-5-5",
+        "num_turns": 6,
+        "duration_ms": 12937,
+        "total_cost_usd": 0.09642189999999999
+      },
+      "findings": "The change meets every acceptance criterion. I read the code and the tests but did not run `scripts/checks.sh`, the tests or the build.\n\nWhat I checked:\n- **Layout and options:** `dataTable.tsx` puts a labelled \"Rows per page\" Select on the left, with options 10, 20 and 50. The label is tied to the trigger through `htmlFor` and `useId`. The page controls are wrapped in a right-aligned `div` and their logic is unchanged.\n- **Page size change:** choosing a value calls `setPagination` with `skip: 0` and the new limit. The effects in both pages already depend on `pagination.skip` and `pagination.limit`, so they re-fetch.\n- **Defaults:** `Tasks.tsx` and `Users.tsx` now start at 10, and the `fetchUsers` default is also 10.\n- **Bar condition:** it is unchanged, so the selector hides while loading or when there is no data, as the spec says.\n- **Other `limit: 5` uses:** a search of `src` and `e2e` found no remaining ones, and the only 5-row slice is unrelated mock dashboard data in `e2e/mock-api.ts`.\n- **API:** no calls or endpoints were added.\n- **Tests:** they cover the default, 20 and 50, reset to page 1, keyboard use, page count and disabled previous/next.\n\nFindings:\n[nit] src/pages/Tasks.tsx:90 and src/pages/Users.tsx:63 - `setPagination({ ...pagination, limit: pagination?.limit ?? limit })` is not safe when `pagination` is missing. The spread would leave `skip`, `totalPages` and the other fields undefined, and `skip` is read by the fetch effect. The old code would also have broken in that case, so this is no worse. If you want a guard, merge onto the previous state, for example `setPagination(prev => ({ ...prev, ...pagination, limit: pagination?.limit ?? limit }))`.\n[nit] src/pages/__tests__/Tasks.test.tsx (heading test) - `totalPages` changed from 3 to 2 alongside the limit change. This is correct for 12 rows at 10 per page, but it is a small unrelated edit.\n[nit] No Users page test was added. The spec only says to update one if it exists, and none does.\n\nVERDICT: pass\n"
+    },
+    "security": {
+      "ran": false,
+      "outcome": "skipped",
+      "model": null,
+      "agent": null,
+      "findings": "SKIPPED: not routed for this risk level\n"
+    },
+    "tests": {
+      "ran": true,
+      "outcome": "success",
+      "model": "sonnet",
+      "agent": {
+        "model": "claude-sonnet-5-5",
+        "num_turns": 6,
+        "duration_ms": 12332,
+        "total_cost_usd": 0.0947089
+      },
+      "findings": "Checks exit code 0: lint, tests (111 passed in 10 files) and build all passed.\n\n| Criterion | Test | Covered |\n|---|---|---|\n| 1. Labelled \"Rows per page\" Select on the left; page controls right-aligned | DataTable: \"shows a labelled selector on the left…\" (checks the `justify-between` class and that the first child holds the trigger) | yes |\n| 2. Options exactly 10/20/50; value reflects `pagination.limit` | DataTable: \"offers exactly 10, 20 and 50\", \"reflects the current limit\" | yes |\n| 3. Tasks starts at `getTasks(0, 10)` | Tasks: \"renders the task list\" and \"starts with 10 rows per page\" | yes |\n| 3. Users starts at `getAllPaginated(0, 10)` | none (no Users test file exists) | **no** |\n| 4. Choosing a value calls `setPagination` with `{skip: 0, limit: n}` and re-fetches | DataTable: `it.each([20, 50])`, keyboard test; Tasks: \"re-fetches from page 1 with the new limit…\" | yes |\n| 5. Page count follows `totalPages` (45 rows at 20 per page = 3 pages) | DataTable: \"renders one page button per page\"; Tasks: 45 rows at 20 shows button 3 and no button 4 | yes |\n| 6. `totalPages` 1 disables previous and next | DataTable: \"disables previous and next…\"; Tasks: 50 per page | yes |\n| 7. Keyboard-accessible with a visible label | DataTable: \"can be operated with the keyboard\"; `getByRole(\"combobox\", {name})` proves the label is tied to the trigger | yes |\n| 8. No new endpoints or fields | no new API calls in the diff | yes |\n| 9. Bar keeps its condition | DataTable: \"hides the selector while loading\" (the existing \"hides the controls while loading\" test is also kept) | yes |\n| 10. Existing page controls unchanged | existing prev, next and page-number tests, updated to limit 10 | yes |\n\nTest quality is good. The tests use roles and `userEvent`, and the API is mocked. Nothing is skipped or weakened, and no snapshots are used. The Tasks tests mock the server paging, so they would fail if the limit wiring broke.\n\nFindings:\n- [minor] src/pages/Users.tsx:49-63 - The Users change (limit 5 to 10, the `fetchUsers` default, and the `pagination?.limit ?? limit` fallback) has no test, so criterion 3 is unproven for Users. The spec only asks for Users tests \"if a Users test exists\", and none does, so this isn't a blocker. Suggested fix: add a small `Users.test.tsx` that mocks `userApi` and asserts `getAllPaginated(0, 10)`.\n- [minor] src/pages/__tests__/Tasks.test.tsx - The `pagination?.limit ?? limit` fallback, which the spec says to check, has no test where the API response omits `limit`. Suggested fix: add one test with a response that has no `limit`.\n- [nit] DataTable.test.tsx:55 - The layout test finds the bar through `parentElement.parentElement` and asserts the `justify-between` class. That ties it to the DOM structure and CSS, which is brittle. It's acceptable here because there is no semantic way to check alignment.\n- [nit] e2e/mock-api.ts:15 - The mock API defaults to a limit of 5 when none is sent. The app now always sends a limit, so this is harmless. It needs no change.\n\nTESTS: pass\n"
+    }
+  },
+  "approver": {
+    "model": "sonnet",
+    "output": {
+      "decision": "approve",
+      "risk": "high",
+      "summary": "The change adds a labelled \"Rows per page\" Select (10, 20, 50) to the shared DataTable, and Tasks and Users now default to a limit of 10. Both reviews pass and every acceptance criterion is covered. No API or type changes, and no sensitive paths touched. The security review was skipped for this risk level. The remaining findings are nits or minor test gaps: there is no Users test, and nothing tests a response without `limit`. Risk is high only because the diff is 405 changed lines, which is over the 400-line threshold.",
+      "blocking_findings": []
+    },
+    "agent": {
+      "model": "claude-sonnet-5-5",
+      "num_turns": 7,
+      "duration_ms": 4889,
+      "total_cost_usd": 0.0572542
+    }
+  },
+  "action": "human",
+  "sensitive_paths": false
+}
