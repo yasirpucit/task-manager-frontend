@@ -8,6 +8,15 @@ import {
   TableCell,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+const PAGE_SIZE_OPTIONS = [10, 20, 50];
 
 interface DataTableProps<T> {
   columns: {
@@ -41,6 +50,8 @@ export function DataTable<T>({
   emptyDescription = "There are no records to display.",
   pagination,
 }: DataTableProps<T>) {
+  const pageSizeId = React.useId();
+
   return (
     <div className="rounded-lg border bg-card">
       <Table>
@@ -93,81 +104,114 @@ export function DataTable<T>({
 
       {/* Pagination Section */}
       {pagination && data.length > 0 && !loading && (
-        <div className="flex justify-end items-center gap-2 p-4 border-t">
-          {/* Previous */}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() =>
-              pagination.setPagination((prev) => ({
-                ...prev,
-                skip: Math.max(0, prev.skip - prev.limit),
-              }))
-            }
-            disabled={pagination.currentPage === 1}
-          >
-            &lt;
-          </Button>
+        <div className="flex items-center justify-between gap-4 p-4 border-t">
+          {/* Rows per page */}
+          <div className="flex items-center gap-2">
+            <label
+              htmlFor={pageSizeId}
+              className="text-sm text-muted-foreground whitespace-nowrap"
+            >
+              Rows per page
+            </label>
+            <Select
+              value={String(pagination.limit)}
+              onValueChange={(value) =>
+                pagination.setPagination((prev) => ({
+                  ...prev,
+                  skip: 0,
+                  limit: Number(value),
+                }))
+              }
+            >
+              <SelectTrigger id={pageSizeId} className="h-9 w-[80px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {PAGE_SIZE_OPTIONS.map((size) => (
+                  <SelectItem key={size} value={String(size)}>
+                    {size}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
-          {/* Left Ellipsis */}
-          {pagination.currentPage > 3 && (
-            <span className="px-2 text-muted-foreground">...</span>
-          )}
+          <div className="flex justify-end items-center gap-2">
+            {/* Previous */}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                pagination.setPagination((prev) => ({
+                  ...prev,
+                  skip: Math.max(0, prev.skip - prev.limit),
+                }))
+              }
+              disabled={pagination.currentPage === 1}
+            >
+              &lt;
+            </Button>
 
-          {/* Dynamic Page List */}
-          {Array.from({ length: 3 }, (_, i) => {
-            let startPage = pagination.currentPage;
+            {/* Left Ellipsis */}
+            {pagination.currentPage > 3 && (
+              <span className="px-2 text-muted-foreground">...</span>
+            )}
 
-            if (pagination.currentPage <= 2) startPage = 1;
-            else if (pagination.currentPage >= pagination.totalPages - 1)
-              startPage = pagination.totalPages - 2;
-            else startPage = pagination.currentPage - 1;
+            {/* Dynamic Page List */}
+            {Array.from({ length: 3 }, (_, i) => {
+              let startPage = pagination.currentPage;
 
-            const pageNum = startPage + i;
+              if (pagination.currentPage <= 2) startPage = 1;
+              else if (pagination.currentPage >= pagination.totalPages - 1)
+                startPage = pagination.totalPages - 2;
+              else startPage = pagination.currentPage - 1;
 
-            if (pageNum < 1 || pageNum > pagination.totalPages) return null;
+              const pageNum = startPage + i;
 
-            return (
-              <Button
-                key={pageNum}
-                variant={
-                  pageNum === pagination.currentPage ? "default" : "outline"
-                }
-                size="sm"
-                onClick={() =>
-                  pagination.setPagination((prev) => ({
-                    ...prev,
-                    skip: (pageNum - 1) * prev.limit,
-                  }))
-                }
-              >
-                {pageNum}
-              </Button>
-            );
-          })}
+              if (pageNum < 1 || pageNum > pagination.totalPages) return null;
 
-          {/* Right Ellipsis */}
-          {pagination.currentPage < pagination.totalPages - 2 && (
-            <span className="px-2 text-muted-foreground">...</span>
-          )}
+              return (
+                <Button
+                  key={pageNum}
+                  variant={
+                    pageNum === pagination.currentPage ? "default" : "outline"
+                  }
+                  size="sm"
+                  onClick={() =>
+                    pagination.setPagination((prev) => ({
+                      ...prev,
+                      skip: (pageNum - 1) * prev.limit,
+                    }))
+                  }
+                >
+                  {pageNum}
+                </Button>
+              );
+            })}
 
-          {/* Next */}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() =>
-              pagination.setPagination((prev) => ({
-                ...prev,
-                skip: Math.min(
-                  (pagination.totalPages - 1) * prev.limit,
-                  prev.skip + prev.limit
-                ),
-              }))
-            }
-            disabled={pagination.currentPage === pagination.totalPages}
-          >
-            &gt;
-          </Button>
+            {/* Right Ellipsis */}
+            {pagination.currentPage < pagination.totalPages - 2 && (
+              <span className="px-2 text-muted-foreground">...</span>
+            )}
+
+            {/* Next */}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                pagination.setPagination((prev) => ({
+                  ...prev,
+                  skip: Math.min(
+                    (pagination.totalPages - 1) * prev.limit,
+                    prev.skip + prev.limit
+                  ),
+                }))
+              }
+              disabled={pagination.currentPage === pagination.totalPages}
+            >
+              &gt;
+            </Button>
+          </div>
         </div>
       )}
     </div>

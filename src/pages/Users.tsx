@@ -49,17 +49,18 @@ export default function Users() {
     total: 0,
     totalPages: 0,
     page: 1,
-    limit: 5,
+    limit: 10,
   });
 
   // --- Fetch all users ---
   const fetchUsers = useCallback(
-    async (skip: number = 0, limit: number = 5) => {
+    async (skip: number = 0, limit: number = 10) => {
       setUsersLoading(true);
       try {
         const res = await userApi.getAllPaginated(skip, limit);
         const { users = [], pagination } = res.data;
-        setPagination(pagination);
+        // Keep the requested page size if the API omits it.
+        setPagination({ ...pagination, limit: pagination?.limit ?? limit });
         setUsers(users);
       } catch (err) {
         console.error(err);
