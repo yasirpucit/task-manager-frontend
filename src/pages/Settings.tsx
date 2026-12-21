@@ -1,5 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Copy, LogOut } from "lucide-react";
+import {
+  CalendarDays,
+  Check,
+  CircleCheck,
+  Copy,
+  LogOut,
+  Mail,
+  Shield,
+  User as UserIcon,
+  type LucideIcon,
+} from "lucide-react";
 import { useTheme } from "next-themes";
 
 import { useAuth } from "@/hooks/useAuth";
@@ -19,7 +29,8 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { ConfirmDialog } from "@/components/common/confirmationDialog";
 import { THEME_OPTIONS } from "@/constants/theme";
-import { UserRole } from "@/constants/enum";
+import { UserRole, UserStatus } from "@/constants/enum";
+import { cn } from "@/lib/utils";
 
 const COPIED_RESET_MS = 2000;
 
@@ -37,10 +48,55 @@ const formatRole = (role?: string | null): string =>
 const getRoleVariant = (role?: UserRole | null) =>
   role === UserRole.ADMIN ? "default" : "secondary";
 
-const FieldLabel = ({ children }: { children: React.ReactNode }) => (
-  <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-    {children}
-  </p>
+const formatStatus = (status?: UserStatus | null): string => {
+  if (status === UserStatus.ACTIVE) return "Active";
+  if (status === UserStatus.INACTIVE) return "Inactive";
+  return "—";
+};
+
+const getStatusBadgeClass = (status?: UserStatus | null): string =>
+  status === UserStatus.ACTIVE
+    ? "border-transparent bg-success text-success-foreground hover:bg-success/90"
+    : "border-transparent bg-muted text-muted-foreground hover:bg-muted";
+
+const formatDate = (value?: string | null): string => {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+};
+
+interface DetailCardProps {
+  icon: LucideIcon;
+  label: string;
+  children: React.ReactNode;
+  className?: string;
+}
+
+const DetailCard = ({
+  icon: Icon,
+  label,
+  children,
+  className,
+}: DetailCardProps) => (
+  <div
+    className={cn(
+      "min-w-0 space-y-2 rounded-lg border bg-muted/40 p-4",
+      className
+    )}
+  >
+    <dt className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+        <Icon className="h-4 w-4" aria-hidden="true" />
+      </span>
+      {label}
+    </dt>
+    <dd className="min-w-0 text-sm font-medium text-foreground">{children}</dd>
+  </div>
 );
 
 const SettingsSkeleton = () => (
@@ -56,7 +112,10 @@ const SettingsSkeleton = () => (
         <div className="space-y-2">
           <Skeleton data-testid="skeleton" className="h-6 w-40" />
           <Skeleton data-testid="skeleton" className="h-4 w-56" />
-          <Skeleton data-testid="skeleton" className="h-5 w-16 rounded-full" />
+          <div className="flex gap-2">
+            <Skeleton data-testid="skeleton" className="h-5 w-16 rounded-full" />
+            <Skeleton data-testid="skeleton" className="h-5 w-16 rounded-full" />
+          </div>
         </div>
       </CardContent>
     </Card>
@@ -64,10 +123,13 @@ const SettingsSkeleton = () => (
       <CardHeader>
         <Skeleton data-testid="skeleton" className="h-6 w-40" />
       </CardHeader>
-      <CardContent className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        {Array.from({ length: 3 }).map((_, index) => (
-          <div key={index} className="space-y-2">
-            <Skeleton data-testid="skeleton" className="h-3 w-16" />
+      <CardContent className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {Array.from({ length: 5 }).map((_, index) => (
+          <div key={index} className="space-y-2 rounded-lg border p-4">
+            <div className="flex items-center gap-2">
+              <Skeleton data-testid="skeleton" className="h-7 w-7 rounded-md" />
+              <Skeleton data-testid="skeleton" className="h-3 w-16" />
+            </div>
             <Skeleton data-testid="skeleton" className="h-5 w-40" />
           </div>
         ))}
@@ -142,10 +204,19 @@ export default function Settings() {
                   <p className="truncate text-sm text-muted-foreground">
                     {email || "—"}
                   </p>
-                  {user?.role && (
-                    <Badge variant={getRoleVariant(user.role)}>
-                      {formatRole(user.role)}
-                    </Badge>
+                  {(user?.role || user?.status) && (
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {user?.role && (
+                        <Badge variant={getRoleVariant(user.role)}>
+                          {formatRole(user.role)}
+                        </Badge>
+                      )}
+                      {user?.status && (
+                        <Badge className={getStatusBadgeClass(user.status)}>
+                          {formatStatus(user.status)}
+                        </Badge>
+                      )}
+                    </div>
                   )}
                 </div>
               </CardContent>
@@ -157,18 +228,12 @@ export default function Settings() {
                 <CardDescription>Your current account information</CardDescription>
               </CardHeader>
               <CardContent>
-                <dl className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                  <div className="space-y-1">
-                    <dt>
-                      <FieldLabel>Name</FieldLabel>
-                    </dt>
-                    <dd className="text-foreground">{user?.name || "—"}</dd>
-                  </div>
-                  <div className="space-y-1">
-                    <dt>
-                      <FieldLabel>Email</FieldLabel>
-                    </dt>
-                    <dd className="flex min-w-0 items-center gap-2 text-foreground">
+                <dl className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <DetailCard icon={UserIcon} label="Name">
+                    <span className="block truncate">{user?.name || "—"}</span>
+                  </DetailCard>
+                  <DetailCard icon={Mail} label="Email">
+                    <div className="flex min-w-0 items-center gap-2">
                       <span className="truncate">{email || "—"}</span>
                       {email && (
                         <Button
@@ -186,14 +251,17 @@ export default function Settings() {
                           )}
                         </Button>
                       )}
-                    </dd>
-                  </div>
-                  <div className="space-y-1">
-                    <dt>
-                      <FieldLabel>Role</FieldLabel>
-                    </dt>
-                    <dd className="text-foreground">{formatRole(user?.role)}</dd>
-                  </div>
+                    </div>
+                  </DetailCard>
+                  <DetailCard icon={Shield} label="Role">
+                    {formatRole(user?.role)}
+                  </DetailCard>
+                  <DetailCard icon={CircleCheck} label="Status">
+                    {formatStatus(user?.status)}
+                  </DetailCard>
+                  <DetailCard icon={CalendarDays} label="Member since">
+                    {formatDate(user?.createdAt)}
+                  </DetailCard>
                 </dl>
               </CardContent>
             </Card>
