@@ -1,0 +1,53 @@
+{
+  "issue": 48,
+  "stage": "review",
+  "round": 2,
+  "timestamp": "2026-12-22T20:46:31Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/51165132158",
+  "routing": "code (sonnet); skipped: tests, security (risk low)",
+  "reviewers": {
+    "code": {
+      "ran": true,
+      "outcome": "success",
+      "model": "sonnet",
+      "agent": {
+        "model": "claude-sonnet-5-5",
+        "num_turns": 4,
+        "duration_ms": 6119,
+        "total_cost_usd": 0.05589090000000001
+      },
+      "findings": "I found no problems in the diff.\n\nAll five acceptance criteria are met:\n1. Each row shows the email followed by an icon-only ghost `Button` with the `Copy` icon and `aria-label` \"Copy email for <email>\".\n2. Clicking calls `navigator.clipboard.writeText(u.email)` with that row's email.\n3. A successful copy shows the \"Email copied\" toast.\n4. A missing clipboard API or a rejected write shows a destructive \"Could not copy email\" toast. The catch block doesn't surface the raw error.\n5. `e.stopPropagation()` keeps the click from reaching any other row action.\n\nThe diff stays inside `Users.tsx` plus the new test file. It adds no packages and makes no API changes. The button has `type=\"button\"` and an `aria-label`. The `Check`-icon swap is optional in the spec and was left out.\n\nThe tests follow `Tasks.test.tsx`. They mock `@/api/userApi` and render `<Toaster />`. They cover the per-row button, a successful copy with the right email, a rejected write, and an unavailable clipboard API. The success test also checks that no dialog opens. I only read the diff and the spec and didn't run the tests.\n\nVERDICT: pass\n"
+    },
+    "security": {
+      "ran": false,
+      "outcome": "skipped",
+      "model": null,
+      "agent": null,
+      "findings": "SKIPPED: not routed for this risk level\n"
+    },
+    "tests": {
+      "ran": false,
+      "outcome": "skipped",
+      "model": null,
+      "agent": null,
+      "findings": "SKIPPED: not routed for this risk level\n"
+    }
+  },
+  "approver": {
+    "model": "sonnet",
+    "output": {
+      "decision": "approve",
+      "risk": "medium",
+      "summary": "The change adds a copy-email icon button to each row of the Users table, with success and error toasts. It touches only Users.tsx and a new Users.test.tsx. The code reviewer found no problems and passed it against all five acceptance criteria. The security and tests reviewers were skipped for risk level. There are no new packages, API changes or sensitive paths. The risk is medium instead of low because the diff is 209 changed lines, just over the 200-line threshold.",
+      "blocking_findings": []
+    },
+    "agent": {
+      "model": "claude-sonnet-5-5",
+      "num_turns": 7,
+      "duration_ms": 5236,
+      "total_cost_usd": 0.0445875
+    }
+  },
+  "action": "human",
+  "sensitive_paths": false
+}
