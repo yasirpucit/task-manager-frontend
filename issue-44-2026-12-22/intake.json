@@ -1,0 +1,22 @@
+{
+  "issue": 44,
+  "stage": "intake",
+  "round": null,
+  "timestamp": "2026-12-22T09:00:17Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/51016698167",
+  "decision": "ready",
+  "risk": "low",
+  "spec": "## Goal\nIn the Tasks table, show a long task description truncated with an ellipsis, and show the full text in a scrollable tooltip on hover or focus.\n\n## Acceptance criteria\n1. In the Title column, the description is clamped to a short preview (a single line with a max width, or `line-clamp-2`). Long text ends in \"…\" via CSS and never grows the row height.\n2. Hovering or keyboard-focusing the description opens a tooltip with the complete description.\n3. The tooltip content has a max height (e.g. `max-h-60 overflow-y-auto`) and a max width, and wraps long text (`break-words whitespace-pre-wrap`), so very long descriptions scroll.\n4. Empty or missing descriptions render nothing and have no tooltip.\n5. Short descriptions still display in full, and the tooltip may still show.\n\n## Plan\n- `src/pages/Tasks.tsx` (~line 292): replace the plain description div with `Tooltip`, `TooltipTrigger asChild` and `TooltipContent`, imported from `@/components/ui/tooltip`.\n  - The trigger is the description element. Give it `truncate`/`line-clamp-2`, `max-w-xs`, and `tabIndex={0}` so keyboard users can reach it.\n  - Render it only when `task.description` is non-empty.\n  - `TooltipProvider` is already mounted in `App.tsx`. In tests, wrap the page in a `TooltipProvider`.\n  - Radix tooltip content isn't hoverable by default. To let users scroll it with the mouse, keep the tooltip open while the pointer is over it. If that isn't practical, use a Radix Popover/HoverCard only if it already exists in `src/components/ui/`. Otherwise keep the tooltip and rely on the scrollable content.\n- Don't change the `ui/` primitives unless needed.\n\n## Tests to add or update\n- Add to `src/pages/__tests__/Tasks.test.tsx`, following its existing pattern and wrapping in `TooltipProvider`.\n  - A long description renders with the truncation class.\n  - Hovering or focusing it shows the full text in a tooltip (`findByRole(\"tooltip\")`).\n  - A task with no description renders no trigger.\n- Keep the existing tests passing.\n\n## Out of scope\n- Changes to other tables, such as Users.\n- Description editing.\n- API changes.\n- New packages.",
+  "reason": "The ticket is clear and fits in one small PR. The change goes in the Tasks table description cell. The tooltip primitive and provider already exist. No product decisions are open: the ticket allows \"...\" or a similar truncation.",
+  "surfaces": [
+    "ui"
+  ],
+  "rescoped": false,
+  "follow_ups": [],
+  "agent": {
+    "model": "claude-sonnet-5-5",
+    "num_turns": 7,
+    "duration_ms": 11596,
+    "total_cost_usd": 0.0266436
+  }
+}
