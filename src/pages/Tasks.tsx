@@ -53,7 +53,7 @@ export default function Tasks() {
     total: 0,
     totalPages: 0,
     page: 1,
-    limit: 5,
+    limit: 10,
   });
 
   useEffect(() => {
@@ -86,7 +86,8 @@ export default function Tasks() {
         const response = await tasksApi.getTasks(skip, limit);
         const { tasks = [], pagination } = response.data;
         setTasks(tasks);
-        setPagination(pagination);
+        // Keep the requested page size if the API omits it.
+        setPagination({ ...pagination, limit: pagination?.limit ?? limit });
       } catch (err) {
         console.error("Failed to load tasks:", err);
         toast({

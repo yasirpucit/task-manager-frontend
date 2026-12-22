@@ -21,12 +21,14 @@ function renderTable({
   loading = false,
   currentPage = 1,
   totalPages = 3,
+  limit = 10,
   setPagination = vi.fn(),
 }: {
   data?: Row[];
   loading?: boolean;
   currentPage?: number;
   totalPages?: number;
+  limit?: number;
   setPagination?: ReturnType<typeof vi.fn>;
 } = {}) {
   render(
@@ -37,8 +39,8 @@ function renderTable({
       pagination={{
         currentPage,
         totalPages,
-        skip: (currentPage - 1) * 5,
-        limit: 5,
+        skip: (currentPage - 1) * limit,
+        limit,
         setPagination,
       }}
     />
@@ -46,8 +48,106 @@ function renderTable({
   return { setPagination };
 }
 
+type Updater = (prev: { skip: number; limit: number }) => {
+  skip: number;
+  limit: number;
+};
+
 const prevButton = () => screen.queryByRole("button", { name: "<" });
 const nextButton = () => screen.queryByRole("button", { name: ">" });
+const pageSizeSelect = () =>
+  screen.queryByRole("combobox", { name: "Rows per page" });
+
+describe("DataTable rows per page", () => {
+  it("shows a labelled selector on the left with 10 selected by default", () => {
+    renderTable();
+
+    const trigger = pageSizeSelect();
+    expect(trigger).toBeInTheDocument();
+    expect(screen.getByText("Rows per page")).toBeVisible();
+    expect(trigger).toHaveTextContent("10");
+
+    // Selector group is the first child of the bar; page controls come after.
+    const bar = prevButton()?.parentElement?.parentElement;
+    expect(bar).toHaveClass("justify-between");
+    expect(bar?.firstElementChild).toContainElement(trigger);
+  });
+
+  it("offers exactly 10, 20 and 50", async () => {
+    const user = userEvent.setup();
+    renderTable();
+
+    await user.click(pageSizeSelect() as HTMLElement);
+
+    const options = await screen.findAllByRole("option");
+    expect(options.map((o) => o.textContent)).toEqual(["10", "20", "50"]);
+  });
+
+  it("reflects the current limit", () => {
+    renderTable({ limit: 20 });
+
+    expect(pageSizeSelect()).toHaveTextContent("20");
+  });
+
+  it.each([20, 50])(
+    "selecting %i sets the limit and returns to page 1",
+    async (size) => {
+      const user = userEvent.setup();
+      const { setPagination } = renderTable({ currentPage: 3 });
+
+      await user.click(pageSizeSelect() as HTMLElement);
+      await user.click(
+        await screen.findByRole("option", { name: String(size) })
+      );
+
+      expect(setPagination).toHaveBeenCalledTimes(1);
+      const updater = setPagination.mock.calls[0][0] as Updater;
+      expect(updater({ skip: 20, limit: 10 })).toEqual({
+        skip: 0,
+        limit: size,
+      });
+    }
+  );
+
+  it("can be operated with the keyboard", async () => {
+    const user = userEvent.setup();
+    const { setPagination } = renderTable({ currentPage: 2 });
+
+    (pageSizeSelect() as HTMLElement).focus();
+    await user.keyboard("{Enter}");
+    await screen.findAllByRole("option");
+    await user.keyboard("{ArrowDown}{Enter}");
+
+    expect(setPagination).toHaveBeenCalledTimes(1);
+    const updater = setPagination.mock.calls[0][0] as Updater;
+    expect(updater({ skip: 10, limit: 10 })).toEqual({ skip: 0, limit: 20 });
+  });
+
+  it("renders one page button per page from totalPages", () => {
+    renderTable({ totalPages: 3 });
+
+    expect(screen.getByRole("button", { name: "1" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "2" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "3" })).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "4" })
+    ).not.toBeInTheDocument();
+  });
+
+  it("disables previous and next when everything fits on one page", () => {
+    renderTable({ totalPages: 1, limit: 50 });
+
+    expect(screen.getByRole("button", { name: "1" })).toBeInTheDocument();
+    expect(prevButton()).toBeDisabled();
+    expect(nextButton()).toBeDisabled();
+  });
+
+  it("hides the selector while loading", () => {
+    renderTable({ loading: true });
+
+    expect(pageSizeSelect()).not.toBeInTheDocument();
+  });
+});
 
 describe("DataTable pagination", () => {
   it.each([
@@ -81,7 +181,7 @@ describe("DataTable pagination", () => {
       skip: number;
       limit: number;
     }) => { skip: number; limit: number };
-    expect(updater({ skip: 0, limit: 5 })).toEqual({ skip: 5, limit: 5 });
+    expect(updater({ skip: 0, limit: 10 })).toEqual({ skip: 10, limit: 10 });
   });
 
   it("sets skip for the clicked page number", async () => {
@@ -94,7 +194,7 @@ describe("DataTable pagination", () => {
       skip: number;
       limit: number;
     }) => { skip: number; limit: number };
-    expect(updater({ skip: 0, limit: 5 })).toEqual({ skip: 10, limit: 5 });
+    expect(updater({ skip: 0, limit: 10 })).toEqual({ skip: 20, limit: 10 });
   });
 
   it("hides the controls while loading", () => {

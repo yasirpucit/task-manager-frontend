@@ -63,7 +63,7 @@ const tasksResponse = (tasks: Task[]) => ({
     tasks,
     pagination: {
       skip: 0,
-      limit: 5,
+      limit: 10,
       total: tasks.length,
       totalPages: 1,
       page: 1,
@@ -146,7 +146,94 @@ describe("Tasks page", () => {
     const secondRow = await rowFor("Fix bug");
     expect(within(secondRow).getByText("--")).toBeInTheDocument();
 
-    expect(mockedTasksApi.getTasks).toHaveBeenCalledWith(0, 5);
+    expect(mockedTasksApi.getTasks).toHaveBeenCalledWith(0, 10);
+  });
+
+  describe("rows per page", () => {
+    // Mirrors the server: pages a fixed set of 45 tasks by skip/limit.
+    const TOTAL = 45;
+    const pagedResponse = (skip: number, limit: number) => {
+      const count = Math.max(0, Math.min(limit, TOTAL - skip));
+      const tasks: Task[] = Array.from({ length: count }, (_, i) => ({
+        _id: `t${skip + i + 1}`,
+        title: `Task ${skip + i + 1}`,
+        description: "",
+        status: TaskStatus.PENDING,
+        priority: TaskPriority.MEDIUM,
+        updatedAt: "2026-01-01T00:00:00.000Z",
+      }));
+      return {
+        data: {
+          tasks,
+          pagination: {
+            skip,
+            limit,
+            total: TOTAL,
+            totalPages: Math.ceil(TOTAL / limit),
+            page: Math.floor(skip / limit) + 1,
+          },
+        },
+      };
+    };
+
+    beforeEach(() => {
+      mockedTasksApi.getTasks.mockImplementation((skip, limit) =>
+        resolved(pagedResponse(skip, limit))
+      );
+    });
+
+    it("starts with 10 rows per page", async () => {
+      renderTasks();
+
+      await rowFor("Task 10");
+      expect(screen.queryByText("Task 11")).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("combobox", { name: "Rows per page" })
+      ).toHaveTextContent("10");
+      expect(mockedTasksApi.getTasks).toHaveBeenCalledWith(0, 10);
+    });
+
+    it("re-fetches from page 1 with the new limit and updates the page count", async () => {
+      const user = userEvent.setup();
+      renderTasks();
+      await rowFor("Task 1");
+
+      // Move to page 2 first so we can check the reset to page 1.
+      await user.click(screen.getByRole("button", { name: "2" }));
+      await rowFor("Task 11");
+      expect(mockedTasksApi.getTasks).toHaveBeenLastCalledWith(10, 10);
+
+      await user.click(screen.getByRole("combobox", { name: "Rows per page" }));
+      await user.click(await screen.findByRole("option", { name: "20" }));
+
+      await rowFor("Task 20");
+      expect(mockedTasksApi.getTasks).toHaveBeenLastCalledWith(0, 20);
+      expect(screen.getByText("Task 1")).toBeInTheDocument();
+      expect(screen.queryByText("Task 21")).not.toBeInTheDocument();
+
+      // 45 tasks at 20 per page = 3 pages.
+      expect(screen.getByRole("button", { name: "3" })).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "4" })
+      ).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "1" })).toHaveClass(
+        "bg-primary"
+      );
+    });
+
+    it("shows everything on one page with 50 rows per page", async () => {
+      const user = userEvent.setup();
+      renderTasks();
+      await rowFor("Task 1");
+
+      await user.click(screen.getByRole("combobox", { name: "Rows per page" }));
+      await user.click(await screen.findByRole("option", { name: "50" }));
+
+      await rowFor("Task 45");
+      expect(mockedTasksApi.getTasks).toHaveBeenLastCalledWith(0, 50);
+      expect(screen.getByRole("button", { name: "<" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: ">" })).toBeDisabled();
+    });
   });
 
   describe("total task count in the heading", () => {
@@ -157,9 +244,9 @@ describe("Tasks page", () => {
             tasks: sampleTasks,
             pagination: {
               skip: 0,
-              limit: 5,
+              limit: 10,
               total: 12,
-              totalPages: 3,
+              totalPages: 2,
               page: 1,
             },
           },
