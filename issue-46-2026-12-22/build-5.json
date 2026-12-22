@@ -1,0 +1,22 @@
+{
+  "issue": 46,
+  "stage": "build",
+  "round": null,
+  "timestamp": "2026-12-22T10:30:12Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/51033914945",
+  "mode": "new",
+  "pr": 47,
+  "files_changed": 8,
+  "lines_added": 576,
+  "lines_removed": 3,
+  "status": "done",
+  "pr_title": "Log users out automatically after 30 minutes of inactivity",
+  "checks_passed": true,
+  "summary": "Users are now logged out automatically after 30 minutes with no activity. At 28 minutes a warning dialog appears with a \"Stay logged in\" button. `scripts/checks.sh` passes: lint, typecheck, all 132 tests and the build.\n\nOne thing to check: the spec asked me to delete `src/api/__tests__/authApi.test.ts`, but that file isn't on this branch, so there was nothing to remove. Nothing in `src/api/` was changed and no API calls were added.\n\n**What changed**\n- **Timeout values (`src/constants/inactivity.ts`):** the 30-minute and 28-minute values, the list of activity events (mouse movement and clicks, key presses, touch, scroll) and the `\"inactivity\"` reason all live in this one file.\n- **Timer logic (`src/hooks/useInactivityLogout.ts`):**\n  - Runs only while a user is logged in, so nothing runs on the login page or when logged out.\n  - Any activity event restarts the timer. While the warning is open, activity does not close it or restart the timer; only the button does.\n  - At 30 minutes it calls the existing `logout()` (the same one the Logout button uses) and sends the user to `/login` with the inactivity reason.\n  - Timers and listeners are removed on logout and unmount. Re-renders and logging in again don't create extra timers.\n- **Warning dialog (`src/components/InactivityGuard.tsx`):** reuses the existing `AlertDialog` with the agreed text. Pressing Escape doesn't close it, so the button is the only way to stay logged in. It's mounted once inside `<AuthProvider>` in `App.tsx`; no routes were added.\n- **Login page (`src/pages/Login.tsx`):**\n  - After an automatic logout it shows \"You were logged out due to inactivity.\" in a `role=\"status\"` element.\n  - It then clears that reason from the browser history, so the message doesn't come back after a refresh or back/forward navigation.\n  - A manual logout doesn't show it. The login logic itself is unchanged.\n\n**Tests added**\n- **`InactivityGuard.test.tsx`** (fake timers):\n  - no warning at 27:59; warning at 28 minutes; logout and redirect to `/login` at 30 minutes\n  - a key press or mouse move at 20 minutes restarts the timer\n  - activity doesn't close an open warning\n  - \"Stay logged in\" closes the dialog and restarts the full timer\n  - when logged out, no listeners or timers are set up\n  - listeners and timers are removed on unmount and on logout, with no duplicates after logging in again\n  - nothing is written to the console, and no token or user data appears in any console output\n- **`ProtectedRoute.test.tsx`:** with no user, a protected page redirects to `/login`.\n- **`Login.test.tsx`:** the message shows only when arriving after an automatic logout, and the reason is cleared from history afterwards.\n\nNo new pages, so the e2e smoke list didn't need updating.",
+  "agent": {
+    "model": "claude-opus-5-5",
+    "num_turns": 28,
+    "duration_ms": 142287,
+    "total_cost_usd": 0.694
+  }
+}
