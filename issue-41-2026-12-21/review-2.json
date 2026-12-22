@@ -1,0 +1,58 @@
+{
+  "issue": 41,
+  "stage": "review",
+  "round": 2,
+  "timestamp": "2026-12-22T06:10:20Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/50987251832",
+  "routing": "code (sonnet), tests (sonnet); skipped: security (risk medium)",
+  "reviewers": {
+    "code": {
+      "ran": true,
+      "outcome": "success",
+      "model": "sonnet",
+      "agent": {
+        "model": "claude-sonnet-5-5",
+        "num_turns": 5,
+        "duration_ms": 10597,
+        "total_cost_usd": 0.09339969999999999
+      },
+      "findings": "I found no blockers or majors, only one minor and one nit.\n\nEvery acceptance criterion in the spec is covered.\n\n- **Selector:** it sits on the left, labelled \"Rows per page\" through `htmlFor` and the trigger `id`. It offers 10, 20 and 50, and takes its value from `pagination.limit`.\n- **Reset to page 1:** a change calls `setPagination` with `skip: 0, limit: n`. The existing effects then re-fetch.\n- **Defaults and paging:** Tasks and Users now start at limit 10, and `fetchUsers` defaults to 10. The page controls are wrapped in a right-aligned `div`. The bar's show condition is unchanged, and the page logic is only re-indented.\n- **API:** no endpoints or fields were added.\n- **Tests:** the new tests cover the spec's cases, including keyboard use and the 45-rows-at-20-per-page case.\n\nI did not run `scripts/checks.sh` or the tests; this is from reading the diff and code.\n\n- `[minor]` src/pages/Tasks.tsx:90 and src/pages/Users.tsx:63 - `setPagination({ ...pagination, limit: pagination?.limit ?? limit })` guards against a missing `limit`, but a missing `pagination` would give an object without `totalPages`. Before the change, `setPagination(undefined)` would have broken in the same way, so nothing regresses. Use `pagination?.limit ?? limit` only if you want the fallback to cover that case too, or drop the optional chaining so the intent is clear.\n- `[nit]` e2e/mock-api.ts:15 - the mock API still defaults `limit` to 5. The pages now always send an explicit limit, so this has no effect. It is worth aligning for consistency, and the spec asked only that e2e not assert on 5 rows. I found no such assertion in the grep.\n\nVERDICT: pass\n"
+    },
+    "security": {
+      "ran": false,
+      "outcome": "skipped",
+      "model": null,
+      "agent": null,
+      "findings": "SKIPPED: not routed for this risk level\n"
+    },
+    "tests": {
+      "ran": true,
+      "outcome": "success",
+      "model": "sonnet",
+      "agent": {
+        "model": "claude-sonnet-5-5",
+        "num_turns": 4,
+        "duration_ms": 14066,
+        "total_cost_usd": 0.0940746
+      },
+      "findings": "## Criteria to tests\n\n| # | Criterion | Test(s) | Covered |\n|---|---|---|---|\n| 1 | Labelled \"Rows per page\" Select on the left; page controls right-aligned | DataTable: \"shows a labelled selector on the left…\". It checks the combobox name, `justify-between` and that the first child holds the trigger. | Yes. The right alignment of the controls is only implied by `justify-between`, not asserted. |\n| 2 | Options are exactly 10, 20, 50, and the value reflects `pagination.limit` | \"offers exactly 10, 20 and 50\"; \"reflects the current limit\" | Yes |\n| 3 | Tasks and Users start at limit 10 | Tasks: \"starts with 10 rows per page\" and `getTasks(0, 10)`. Users: none. | Tasks yes, Users **no** |\n| 4 | Choosing a value calls `setPagination` with `{skip: 0, limit: n}` and re-fetches | DataTable: `it.each([20, 50])` \"selecting %i sets the limit and returns to page 1\". Tasks: \"re-fetches from page 1 with the new limit…\". That test moves to page 2 first, then asserts `getTasks(0, 20)`. | Yes |\n| 5 | Page count follows `totalPages` (45 rows at 20 per page = 3 pages) | Tasks: the same re-fetch test asserts buttons 1–3 and no 4. DataTable: \"renders one page button per page from totalPages\". | Yes |\n| 6 | With `totalPages` 1, prev and next are disabled | DataTable: \"disables previous and next when everything fits on one page\". Tasks: \"shows everything on one page with 50 rows per page\". | Yes |\n| 7 | Keyboard-accessible, with a visible label tied to the trigger | \"can be operated with the keyboard\". The combobox is found by the accessible name \"Rows per page\", and `toBeVisible` is checked on the label text. | Yes |\n| 8 | No new endpoints or fields | The diff touches no `src/api/` files. The mocked `getTasks` is only called with `(skip, limit)`. | Yes |\n| 9 | The bar keeps its condition (`pagination && data.length > 0 && !loading`) | \"hides the selector while loading\". The existing \"hides the controls while loading\" test also still passes. | Yes. The empty-data case is not asserted for the selector. |\n| 10 | Existing page-control behaviour unchanged | The existing prev, next and number-click tests in \"DataTable pagination\" are kept and updated to limit 10. | Yes |\n| – | Unit tests for default 10, switching to 20 and 50, reset to page 1, and page count | All of the above | Yes |\n| – | `scripts/checks.sh` passes | `checks-results.txt`: lint is clean, 10 files and 111 tests passed, the build succeeded, and the exit code is 0. | Yes |\n\n## Test quality\n- The tests use RTL the way a user would: `getByRole(\"combobox\", { name })`, `userEvent` clicks and keyboard input, and option roles.\n- The tests use no internal state, and none are skipped or removed. The assertion changes are limit 5→10 and skip 5→10 or 10→20, which match the new default.\n- The Tasks tests mock `tasksApi` with a paging mock that mirrors the server. They would fail if the limit or reset-to-page-1 behaviour broke.\n- The `toHaveClass(\"bg-primary\")` check on the current-page button in the Tasks test (`Tasks.test.tsx:510`) and the `justify-between` class check in DataTable both assert CSS classes. They are weak but acceptable.\n\n## Findings\n- [minor] `src/pages/Users.tsx:52,56` - The Users change has no test: the default limit 10, the `fetchUsers` default parameter, and the `limit` fallback `pagination?.limit ?? limit`. The spec only requires updating a Users test if one exists, and none does, so this is not a blocker. Fix: add a small `Users.test.tsx` asserting `userApi.getAllPaginated` is called with `(0, 10)` and with `(0, 20)` after choosing 20.\n- [minor] `src/pages/Tasks.tsx:90` - The new fallback that keeps the requested limit when the API omits it has no test. Fix: add a Tasks test where the mocked response has no `pagination.limit`, and assert the selector still shows the requested value.\n- [nit] `src/components/common/__tests__/DataTable.test.tsx:55-57` - The alignment check uses `parentElement.parentElement`, which is brittle. It also doesn't assert that the controls sit in the right-hand group. Fix: assert that the last child of the bar contains the prev and next buttons.\n\nTESTS: pass\n"
+    }
+  },
+  "approver": {
+    "model": "sonnet",
+    "output": {
+      "decision": "approve",
+      "risk": "high",
+      "summary": "The change adds a \"Rows per page\" selector (10/20/50) to the shared DataTable. Tasks and Users now default to a limit of 10. Changing the value resets to page 1 and re-fetches through the existing skip/limit params. No API or type changes were made. The code review passed with one minor finding and one nit. The test review passed, and checks.sh is green (111 tests, lint, build). The remaining findings are minor: Users has no test, and the missing-limit fallback has no test. The security review was skipped for the medium risk level. Risk is high because the diff changes 405 lines, which is over the 400-line threshold. The change also touches a shared component and page defaults, which would be medium on their own.",
+      "blocking_findings": []
+    },
+    "agent": {
+      "model": "claude-sonnet-5-5",
+      "num_turns": 7,
+      "duration_ms": 4853,
+      "total_cost_usd": 0.0583882
+    }
+  },
+  "action": "human",
+  "sensitive_paths": false
+}
