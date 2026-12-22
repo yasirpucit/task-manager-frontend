@@ -1,0 +1,22 @@
+{
+  "issue": 46,
+  "stage": "build",
+  "round": null,
+  "timestamp": "2026-12-22T10:56:47Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/51039114699",
+  "mode": "new",
+  "pr": null,
+  "files_changed": 8,
+  "lines_added": 553,
+  "lines_removed": 3,
+  "status": "done",
+  "pr_title": "Log users out after 30 minutes of inactivity",
+  "summary": "Signed-in users are now logged out automatically after 30 minutes with no activity. A warning dialog appears at 28 minutes, and the login page explains why the user was logged out. `scripts/checks.sh` passes: lint, typecheck, 135 tests and the build.\n\n**What changed**\n- **New `src/constants/inactivity.ts`:** the 30- and 28-minute values, the list of events that count as activity (mouse move, mouse down, key press, touch, scroll), and the `\"inactivity\"` reason value. Change the timeouts here only.\n- **New `src/hooks/useInactivityLogout.ts`:**\n  - Only runs while a user is signed in. Logged out, including on the login page, it starts no timers and adds no listeners.\n  - Activity restarts both timers. Once the warning is showing, ordinary activity is ignored and only \"Stay logged in\" restarts them.\n  - At 30 minutes it calls the existing `logout()` from `useAuth`, then sends the user to `/login` with `state: { reason: \"inactivity\" }`. How the token is cleared is unchanged.\n  - Timers and listeners are removed on logout and unmount, so re-renders and re-logins never leave duplicates.\n- **New `src/components/InactivityGuard.tsx`:** the warning dialog, built on the existing shadcn `AlertDialog`. It reads \"You will be logged out in 2 minutes due to inactivity\" (worked out from the constants) and has a \"Stay logged in\" button. Escape does not close it.\n- **`src/App.tsx`:** mounts `<InactivityGuard />` inside `AuthProvider`. No routes were added.\n- **`src/pages/Login.tsx`:** when the router state carries the inactivity reason, shows \"You were logged out due to inactivity.\" in a `role=\"status\"` element. It then clears that state from history so a refresh doesn't show the message again. A manual logout doesn't show it. The login logic itself is unchanged.\n- **Untouched:** `src/api/`, `AuthContext`, `axiosClient`. Nothing is written to the console or to storage.\n\n**Tests**\n- **New `InactivityGuard.test.tsx` (fake timers):**\n  - The warning shows at 28 minutes and not one second before.\n  - Logout happens at 30 minutes and lands on `/login` with the reason.\n  - Each activity event resets the timers.\n  - Activity does not dismiss the open warning.\n  - \"Stay logged in\" closes the dialog and restarts the full timer.\n  - With no user there are no timers, listeners, warning or logout.\n  - Listeners and timers are removed on unmount.\n  - Logging out stops the timers, and logging back in creates only one set.\n  - Nothing about the user or token is written to the console.\n- **New `ProtectedRoute.test.tsx`:** with no user, a protected route redirects to `/login`.\n- **`Login.test.tsx`:** the message shows with the inactivity reason, is absent without it, and the reason is cleared from history.\n\n**Decisions for you**\n- **Two navigations on auto-logout:** `logout()` already navigates to `/login`, and the guard then replaces that entry with one carrying the reason. I left it this way to avoid changing the existing logout logic, as the spec required. It means a \"back\" press does not return to the old `/login` entry.\n- **Possible gap, not covered by a test:** a manual logout clears the timers when `user` becomes null. But if a page were to call `logout()` itself while the warning was open, the dialog would also close the same way.\n\n**Other notes**\n- The spec asked me to delete `src/api/__tests__/authApi.test.ts`, but that file isn't on this branch, so nothing was removed.\n- No e2e change was needed because no page or route was added.",
+  "checks_passed": true,
+  "agent": {
+    "model": "claude-opus-5-5",
+    "num_turns": 32,
+    "duration_ms": 149459,
+    "total_cost_usd": 0.7373479000000001
+  }
+}
