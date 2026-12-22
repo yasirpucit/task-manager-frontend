@@ -1,0 +1,63 @@
+{
+  "issue": 46,
+  "stage": "review",
+  "round": 4,
+  "timestamp": "2026-12-22T10:33:35Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/51034536254",
+  "routing": "code (sonnet), tests (sonnet), security (sonnet); skipped: none (risk high)",
+  "reviewers": {
+    "code": {
+      "ran": true,
+      "outcome": "success",
+      "model": "sonnet",
+      "agent": {
+        "model": "claude-sonnet-5-5",
+        "num_turns": 5,
+        "duration_ms": 12708,
+        "total_cost_usd": 0.0802164
+      },
+      "findings": "No blockers. The change meets the acceptance criteria I could check by reading the diff. I did not run the tests or `scripts/checks.sh`.\n\n- **Timers and listeners:** they exist only while a user is set, and the effect cleanup clears them.\n- **Warning dialog:** ordinary activity doesn't dismiss it. Only \"Stay logged in\" resets the timers.\n- **Logout:** it uses the existing `logout()`, then `navigate(\"/login\", { replace: true, state })`. `AuthContext.logout` also navigates to `/login` without state. The hook's `replace` navigation runs after it in the same tick, so the final location carries the reason.\n- **Login message:** it is held in `useState` and the router state is cleared on mount. It disappears on refresh or back/forward, and the page still shows it on first render.\n- **Out-of-scope changes:** `src/api/` is untouched and there are no new routes.\n- **Stray test file:** `src/api/__tests__/authApi.test.ts` is already absent, so the removal the spec asked for holds.\n\nFindings:\n\n[minor] src/hooks/useInactivityLogout.ts:513 - Every `mousemove` event clears and re-creates both timers and calls `setShowWarning(false)`. This isn't a correctness bug, but `mousemove` fires very often. - Optionally throttle it, for example by recording a last-activity timestamp and rescheduling at most once a second.\n\n[nit] src/pages/Login.tsx:576-582 - The mount-only effect needs an `eslint-disable` for `react-hooks/exhaustive-deps`. - Optionally list the real dependencies (`loggedOutForInactivity`, `location.pathname`, `navigate`). The effect is idempotent, so that is safe.\n\n[nit] src/components/__tests__/InactivityGuard.test.tsx - The mocked `logout` never navigates, so the test doesn't cover the real `AuthContext.logout` navigating to `/login` and then the guard's `replace` navigation overriding it. - Optionally add an integration test with the real `AuthProvider`.\n\nVERDICT: pass\n"
+    },
+    "security": {
+      "ran": true,
+      "outcome": "success",
+      "model": "sonnet",
+      "agent": {
+        "model": "claude-sonnet-5-5",
+        "num_turns": 3,
+        "duration_ms": 9583,
+        "total_cost_usd": 0.069833
+      },
+      "findings": "No critical or high findings. The diff changes the session, logout and login flow, so the rules require escalation.\n\n- [low] src/hooks/useInactivityLogout.ts:491-505 - The auto-logout depends on `setTimeout`. Browsers throttle timers in background tabs and don't run them while the machine sleeps, so on a shared computer the logout can fire late. The `logout()` call also only clears `localStorage.accessToken` and never invalidates the token on the server. This is existing behaviour and the spec leaves it out of scope. Suggested fix: the backend must enforce token expiry and idle timeout. Optionally, store a last-activity timestamp and check it on `visibilitychange`.\n- [low] .factory/task.md (plan item) - The spec says to remove `src/api/__tests__/authApi.test.ts`. The diff doesn't show that deletion. This is not a security risk, but the builder should confirm whether it was blocked, as the spec says to report.\n\nWhat I checked and found clean:\n- **Redirect:** the redirect target is the hardcoded string `/login`. The `reason` value from router state is only compared to a constant and never rendered or used as a URL, so there is no open redirect or XSS.\n- **Console and storage:** the new code does no console logging and no storage writes. The test only reads and cleans up `accessToken`.\n- **Listeners:** all listeners are passive and attached to `window` on the same `window` object, with matching cleanup.\n- **Dependencies and config:** no new dependencies, no API calls, and no changes to `vite.config.ts`, `index.html`, `.env*`, CI or workflows.\n- **Route guard:** `ProtectedRoute` is only covered by a new test, not changed.\n- **Login:** `Login.tsx` gets only a display-only message and a state-clearing `navigate`. The login logic is unchanged.\n\nSECURITY: escalate\n"
+    },
+    "tests": {
+      "ran": true,
+      "outcome": "success",
+      "model": "sonnet",
+      "agent": {
+        "model": "claude-sonnet-5-5",
+        "num_turns": 5,
+        "duration_ms": 13388,
+        "total_cost_usd": 0.09638769999999999
+      },
+      "findings": "## Criterion coverage\n\nSpec criteria are numbered 1–13 as in the intake spec.\n\n| # | Criterion | Test | Covered |\n|---|---|---|---|\n| 1 | mousemove, mousedown, keydown, touchstart or scroll resets the timer | `InactivityGuard` › \"%s activity resets the timer\" (keydown and mousemove only) | Partly |\n| 2 | Warning at 28:00 and not at 27:59, with \"Stay logged in\" | \"shows the warning at 28 minutes but not at 27:59\" | Yes |\n| 3 | \"Stay logged in\" closes the dialog and restarts the full timer | \"'Stay logged in' closes the dialog and resets the timer\" | Yes |\n| 3a | Activity doesn't dismiss the open warning | \"activity does not dismiss the open warning\" | Yes |\n| 4 | At 30 minutes `logout()` runs and the user goes to `/login` | \"logs out at 30 minutes and goes to /login with the inactivity reason\" | Yes |\n| 5 | `/login` shows the message after an automatic logout and not otherwise | `Login.test` › \"shows the inactivity message…\" and \"does not show…on a normal visit\" | Yes |\n| 5 | Message doesn't reappear after a refresh or navigating back | `Login.test` › \"clears the inactivity reason from history…\" | Yes |\n| 6 | Protected routes redirect to login when there is no user | `ProtectedRoute.test` › \"redirects to /login when there is no user\" | Yes |\n| 7 | No timers or listeners when `user` is null | \"does nothing and registers no listeners when logged out\" | Yes |\n| 8 | Cleanup on unmount and logout, with no duplicate timers | \"removes listeners and timers on unmount\" and \"clears timers on logout and does not duplicate them on re-login\" | Yes |\n| 9 | Nothing is written to the console | \"writes no logs, tokens or user data to the console\" | Yes |\n| 10 | Timeouts live in one constants file | \"uses 28 and 30 minutes from the constants file\", plus `src/constants/inactivity.ts` | Yes |\n| 11 | No API changes | The diff doesn't touch `src/api/`. | Yes |\n| 12 | Fake-timer unit tests cover the listed scenarios | All of the above | Yes |\n| 13 | `scripts/checks.sh` passes | Lint, 132 tests and the build all ran, with exit code 0. | Yes |\n\n## Test quality\n- The tests check what the user sees: `getByRole`, `getByText` and fake timers. They don't read internal state.\n- They would fail if the feature broke. The 27:59 and 28:00 boundaries, the no-logout-at-30 check after \"Stay logged in\", and the timer counts all guard against regressions.\n- No tests are skipped or weakened, and none use snapshots.\n- No API module is called. `useAuth` is mocked, and the diff adds no API calls.\n- `src/api/__tests__/authApi.test.ts` is no longer on disk, which matches the spec's removal step.\n\n## Findings\n- [minor] `src/components/__tests__/InactivityGuard.test.tsx:181` - Only keydown and mousemove are tested as resetting the timer. The spec lists five events, and mousedown, touchstart and scroll (captured) are untested. Add them to the `it.each`, and use `fireEvent.scroll` for the captured case.\n- [minor] `src/components/__tests__/InactivityGuard.test.tsx:168` - The test asserts the mocked `logout` is called. It doesn't check that `accessToken` is cleared, which is the spec's \"exactly as the Logout button does\". That is acceptable, because the real `logout()` is untouched. An `AuthProvider`-level test would make it stronger.\n- [nit] `src/components/__tests__/InactivityGuard.test.tsx:228` - The final timing arithmetic is hard to read. Name the intermediate values.\n- [nit] The Login test checks that the router state is cleared. It doesn't render a second visit, so \"navigating away and back\" is only inferred from the cleared state.\n\nThere are no blockers.\n\nTESTS: pass\n"
+    }
+  },
+  "approver": {
+    "model": "opus",
+    "output": {
+      "decision": "escalate",
+      "risk": "high",
+      "summary": "Escalating because the security reviewer returned `SECURITY: escalate` (rule 1). It reported no critical or high findings; the escalation is policy, because the change touches the session, logout and login flow. Risk is high: it changes Login.tsx, has 579 changed lines (over 400) and mounts an app-wide guard in App.tsx. The code review (VERDICT: pass) and tests review (TESTS: pass) found no blockers and all 13 acceptance criteria are met. src/api/ is untouched and no packages were added. Before merging, a human should check that the inactivity message actually appears. The real AuthContext.logout() already redirects to /login with no reason, and the message only shows if the guard's second redirect, which carries the reason, wins. The tests use a fake logout that never redirects, so this is unproven; try it in the browser with the real auth setup. Also note the review round is 4 of 3, past the limit. Minor, non-blocking: every mouse movement restarts the timers (could be throttled); mousedown, touchstart and scroll aren't tested; timers can fire late in background tabs or during sleep; the server never invalidates the token (out of scope).",
+      "blocking_findings": []
+    },
+    "agent": {
+      "model": "claude-opus-5-5",
+      "num_turns": 8,
+      "duration_ms": 16518,
+      "total_cost_usd": 0.1870385
+    }
+  },
+  "action": "human",
+  "sensitive_paths": false
+}
