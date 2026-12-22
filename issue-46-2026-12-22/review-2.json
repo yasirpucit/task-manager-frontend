@@ -1,0 +1,67 @@
+{
+  "issue": 46,
+  "stage": "review",
+  "round": 2,
+  "timestamp": "2026-12-22T09:48:59Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/51025790364",
+  "routing": "code (sonnet), tests (sonnet), security (sonnet); skipped: none (risk high)",
+  "reviewers": {
+    "code": {
+      "ran": true,
+      "outcome": "success",
+      "model": "sonnet",
+      "agent": {
+        "model": "claude-sonnet-5-5",
+        "num_turns": 3,
+        "duration_ms": 10857,
+        "total_cost_usd": 0.08102999999999999
+      },
+      "findings": "- [blocker] src/api/authApi.ts:13 - The spec says \"Do not touch `authApi` or `axiosClient`\" and \"No API calls are added or changed\" (criterion 11). The diff changes the `authApi.logout` signature to `(token: string)`, replaces its body with a mock, and adds `src/api/__tests__/authApi.test.ts`. Revert the `authApi.ts` change and delete that test.\n- [blocker] src/contexts/AuthContext.tsx:64 - The spec says \"Do not change how the token is cleared\", and the automatic logout must run the existing `logout()` exactly as the Logout button does. The diff adds a token read and an `authApi.logout(token).catch(...)` call to `logout()`. This changes the manual logout path too, which is out of scope and adds an API call. Revert it. The guard should call the unchanged `logout()` and then navigate.\n- [minor] src/api/authApi.ts:75 - The `token` parameter is unused, which can trip the lint rule for unused variables and so fail `scripts/checks.sh`. Reverting the `authApi.ts` change fixes this.\n- [major] src/components/__tests__/InactivityLogout.integration.test.tsx:501 - The integration tests assert `authApi.logout` calls (lines 510–511, 540–541, 557) and a mocked logout failure. They depend on the out-of-scope API change. Rewrite them to assert only that `accessToken` is cleared, that the login page appears, and that the protected route redirects.\n- [nit] src/components/InactivityGuard.tsx:112 - The title \"Are you still there?\" is not in the spec. It is harmless, but the dialog text is otherwise as specified.\n- [nit] src/pages/Login.tsx:743 - Storing the flag in `useState` and then clearing the router state in an effect is more elaborate than the spec's \"minimal\" Login change. It works, and it meets the \"not shown after refresh\" requirement. Keep it.\n\nThe inactivity hook, constants, dialog, Login message and the unit tests for the guard meet the other criteria. The two blockers come from the unrequested `authApi` and `AuthContext` changes.\n\nVERDICT: fail\n"
+    },
+    "security": {
+      "ran": true,
+      "outcome": "success",
+      "model": "sonnet",
+      "agent": {
+        "model": "claude-sonnet-5-5",
+        "num_turns": 3,
+        "duration_ms": 9827,
+        "total_cost_usd": 0.078258
+      },
+      "findings": "Findings:\n\n[medium] src/contexts/AuthContext.tsx:63-69 and src/api/authApi.ts:13-23 - The diff changes the shared `logout()` path, which the spec said not to do (\"Do not change how the token is cleared\", \"Do not touch `authApi`\"). `logout()` now reads the token from localStorage and passes it to `authApi.logout(token)`. That function was rewritten as a no-network mock with a new required `token` parameter. Today it makes no request, so no token leaks. The code comment, though, sets up a future change that sends the bearer token explicitly in a header after it has been cleared. That would be a real API call and a change to how tokens are handled, and the task says no API changes. The best-effort `.catch(() => undefined)` also silently swallows failures. Fix: revert both files so the inactivity feature only calls the existing `logout()`. Handle server-side invalidation in a separate, reviewed ticket.\n\n[low] src/pages/Login.tsx:742-753 - The inactivity message is driven by router state that is checked against a fixed constant. It is rendered as static text, so there is no XSS or open-redirect risk. `navigate(location.pathname, ...)` only uses the current path. No fix needed.\n\nChecked and found no problems:\n- No console logging, no new storage writes, no new dependencies, no changes to `vite.config.ts`, `index.html`, `.env*` or CI.\n- The activity listeners are passive and are removed on cleanup.\n- Protected-route behaviour is unchanged.\n- Hiding the warning dialog or the timer is not a security control. The backend must still enforce token expiry, because this client-side timeout can be bypassed.\n\nThe diff touches logout and token handling (`AuthContext`, `authApi`), so it escalates.\n\nSECURITY: escalate\n"
+    },
+    "tests": {
+      "ran": true,
+      "outcome": "success",
+      "model": "sonnet",
+      "agent": {
+        "model": "claude-sonnet-5-5",
+        "num_turns": 4,
+        "duration_ms": 16627,
+        "total_cost_usd": 0.1048727
+      },
+      "findings": "## Criterion to test mapping\n\n| Criterion | Test | Covered |\n|---|---|---|\n| 1. mousemove, mousedown, keydown, touchstart and scroll reset the timer | `InactivityGuard > resets the timer on %s activity` (`it.each`, all 5 events) | yes |\n| 2. Warning at 28 min, not at 27:59, with \"Stay logged in\" | `shows the warning at 28 minutes, not before` | yes |\n| 3. \"Stay logged in\" closes the dialog and restarts the full timer | `'Stay logged in' closes the dialog and restarts the full timer` | yes |\n| 3a. Activity doesn't dismiss the open warning | `does not reset the timer on activity while the warning is open` | yes |\n| 4. `logout()` runs at 30 min and the user lands on `/login` | `logs out at 30 minutes and goes to /login with the inactivity reason`. The integration test also checks that the token is cleared. | yes |\n| 5. Login shows the message after inactivity and not after a manual logout; it doesn't persist | `Login.test` (3 cases), integration `clears the session, shows the message…` (message gone after navigating away and back), and `does not show the inactivity message after a manual logout` | yes. A real refresh isn't simulated. Clearing the router state is the mechanism, and the integration test exercises it. |\n| 6. Protected routes redirect to login afterwards | integration test: Go to dashboard, then the Dashboard heading is absent and the login heading is shown | yes |\n| 7. No timers or listeners when the user is null | `does nothing when logged out` (no `addEventListener` calls, `getTimerCount() === 0`) | yes |\n| 8. Cleanup on unmount, logout and re-login, with no duplicate timers | `removes listeners and timers on unmount` and `stops when the user logs out and does not duplicate timers…` | yes |\n| 9. Nothing written to the console | `does not write to the console` | yes. The test doesn't check storage. |\n| 10. Timeout values in one constants file | `uses 30 and 28 minute timeouts` and `src/constants/inactivity.ts` | yes |\n| 11. No API calls added or changed | none | no. The diff changes the API layer (see the first finding), and no test guards against that. |\n| 12. Fake-timer unit tests | `InactivityGuard.test.tsx` uses `vi.useFakeTimers` | yes |\n| 13. `scripts/checks.sh` passes | `checks-results.txt`: lint and build ran, 13 files and 137 tests passed, exit code 0 | yes |\n\n## Test quality\n- The tests assert what the user sees (`getByRole`, `getByText`, `fireEvent`) and use fake timers. They would fail if the feature broke.\n- There are no `.skip` or `xit` markers, no removed assertions and no snapshot tests.\n- `@/api/authApi` is mocked in the integration test. The new `authApi.test.ts` spies on `axiosClient` and makes no real calls.\n\n## Findings\n- [major] `src/api/authApi.ts`, `src/contexts/AuthContext.tsx`, `src/api/__tests__/authApi.test.ts` - The spec says \"No API calls are added or changed\" and \"Do not touch `authApi`\", but the diff changes `authApi.logout`. It used to call `POST /auth/logout`. It is now a no-network mock that takes a `token` argument. `AuthContext.logout` now reads the token and calls `authApi.logout(token)`. This changes the manual Logout button's behaviour and goes beyond the spec. The new tests (`authApi.test.ts`, and the `toHaveBeenCalledWith(\"test-token\")` assertions in the integration test) lock that change in. Suggested fix: revert the `authApi` and `AuthContext` changes and their tests. Keep `logout()` as it was (remove the token, clear the user, navigate). If the change is wanted, get it approved as a separate spec.\n- [minor] `src/components/__tests__/InactivityLogout.integration.test.tsx` - The integration test asserts that no inactivity message appears after a manual logout, but nothing proves that `AuthContext.logout` behaves as before. Once the finding above is reverted, assert only on the token being removed and the redirect.\n- [minor] `src/components/__tests__/InactivityGuard.test.tsx` - Criterion 9 says no tokens or user data go to storage, but the test only spies on the console. Add an assertion that `localStorage` is unchanged by the guard.\n- [nit] `src/components/InactivityGuard.tsx:110` - Escape is blocked on the dialog, but no test covers it.\n\nThe criteria are covered and the suite passes. The one real problem is the out-of-scope API change, which goes against criterion 11.\n\nTESTS: pass\n"
+    }
+  },
+  "approver": {
+    "model": "opus",
+    "output": {
+      "decision": "escalate",
+      "risk": "high",
+      "summary": "Escalating to a human (rule 1). The security reviewer returned \"SECURITY: escalate\" because the diff changes logout and token handling in AuthContext.tsx and authApi.ts, which the spec ruled out.\n\nThe inactivity feature itself looks good and has solid tests:\n- the hook and InactivityGuard dialog\n- the timeout values in one constants file\n- the message on the Login page\n\nThe problem is a change nobody asked for. The builder replaced the real `authApi.logout` request (`POST /auth/logout`) with a mock that makes no network call. It also made `AuthContext.logout()` read the token and call the mock. So the manual Logout button no longer tells the server to log out, and server-side logout is silently lost. That breaks criterion 11 (\"No API calls are added or changed\") and the plan's instructions not to touch authApi or change how the token is cleared. The code reviewer marked this as a blocker (VERDICT: fail). The tests reviewer passed the suite but flagged the same issue as a major finding. Before this goes back to the builder, a human should check whether `/auth/logout` exists on the backend.\n\nRisk is high: the diff touches Login.tsx, AuthContext.tsx and authApi.ts and changes 692 lines. meta.md reports no sensitive paths, but those are auth files, so I'd still treat this as high risk.",
+      "blocking_findings": [
+        "src/api/authApi.ts: revert the change. Restore `logout: () => axiosClient.post(\"/auth/logout\")`, drop the mock body, the unused `token` parameter and the `ApiResponse` import, and delete `src/api/__tests__/authApi.test.ts`. This breaks criterion 11 and the instruction not to touch authApi.",
+        "src/contexts/AuthContext.tsx: revert the change to `logout()` (the token read and the `authApi.logout(token).catch(...)` call). The inactivity guard must call the unchanged `logout()` and then navigate. The spec says not to change how the token is cleared.",
+        "src/components/__tests__/InactivityLogout.integration.test.tsx: remove the `authApi.logout` call and argument assertions and the 'logout call fails' test. Assert only that `accessToken` is cleared, that the user is redirected to login and that protected routes redirect."
+      ]
+    },
+    "agent": {
+      "model": "claude-opus-5-5",
+      "num_turns": 8,
+      "duration_ms": 13492,
+      "total_cost_usd": 0.1950235
+    }
+  },
+  "action": "human",
+  "sensitive_paths": false
+}
