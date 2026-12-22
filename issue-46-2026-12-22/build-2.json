@@ -1,0 +1,22 @@
+{
+  "issue": 46,
+  "stage": "build",
+  "round": 1,
+  "timestamp": "2026-12-22T09:45:51Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/51025434019",
+  "mode": "fix",
+  "pr": 47,
+  "files_changed": 11,
+  "lines_added": 687,
+  "lines_removed": 5,
+  "status": "done",
+  "pr_title": "Log users out automatically after 30 minutes of inactivity",
+  "summary": "Fix round: added the mock logout API call that was asked for. The checks were NOT run: the sandbox blocked lint, typecheck, tests and scripts/checks.sh, so a CI run is needed to confirm.\n\n- src/api/authApi.ts: the existing but unused `authApi.logout` (a POST to /auth/logout, which the backend doesn't have yet) is now a mock. `logout(token)` makes no network call and returns `{ success: true, message: \"Logged out\", data: null }`. A comment holds the real request to swap in once the backend is ready. It sends the token itself, because the token is already gone from localStorage when the request is actually sent.\n- src/contexts/AuthContext.tsx: the shared `logout()` reads the token, calls `authApi.logout(token)` without waiting and ignores failures, then clears the token and user exactly as before. Manual logout (Navbar, Settings) and the inactivity logout both call it. It doesn't wait for the server so the inactivity redirect and its \"logged out due to inactivity\" message aren't overwritten, and a server failure can't stop the logout.\n- Tests: new src/api/__tests__/authApi.test.ts (the mock returns success and makes no HTTP call). The inactivity integration test now checks that `authApi.logout` is called once with the token for both automatic and manual logout. A new test checks the session is still cleared and the user lands on login when the call fails.\n\nThe original spec said \"No API calls are added or changed\". This human-requested change overrides that, and the mock still sends nothing to the server.",
+  "checks_passed": false,
+  "agent": {
+    "model": "claude-opus-5-5",
+    "num_turns": 21,
+    "duration_ms": 61806,
+    "total_cost_usd": 0.4209719
+  }
+}
