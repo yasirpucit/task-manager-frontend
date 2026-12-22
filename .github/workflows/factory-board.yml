@@ -172,6 +172,9 @@ jobs:
             if [ -n "$MERGED_PR" ]; then
               arg --status Closed --outcome "✅ Merged" --clear-waiting
               LAST="Merged in PR #$MERGED_PR"
+            elif has "$ISSUE_LABELS" factory:rejected; then
+              arg --status Closed --outcome "🚫 Rejected" --clear-waiting
+              LAST="Rejected by intake"
             else
               arg --status Closed --outcome "🗑️ Not planned" --clear-waiting
               LAST="Closed without a merged PR"
