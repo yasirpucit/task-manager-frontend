@@ -133,6 +133,8 @@ jobs:
                   def norm: sub("\\[bot\\]$"; "");
                   [.comments[] | select((.author.login // "") != "" and (.author.login | norm) == ($bot | norm)) | select(.body | contains("<!-- factory-review -->"))] | last | .body // ""' > .factory/review.md
             fi
+            gh pr edit "$PR" --remove-label "factory:needs-human" || true
+            gh issue edit "$ISSUE" --remove-label "factory:needs-human" || true
             gh pr edit "$PR" --remove-label "factory:changes-requested" --add-label "factory:building" || true
           else
             gh issue edit "$ISSUE" --remove-label "factory:ready" --add-label "factory:building" || true
