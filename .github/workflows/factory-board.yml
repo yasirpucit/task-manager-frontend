@@ -166,6 +166,10 @@ jobs:
           elif has "$ISSUE_LABELS" factory:error || { [ "$OPEN_PR" = true ] && has "$PR_LABELS" factory:error; }; then
             arg --status Error
             LAST=${FAILED:-$LAST}
+          elif [ "$OPEN_PR" != true ] && [ -n "$PR_NUMBER" ] && [ "$PR_STATE" = CLOSED ]; then
+            # The issue is open, but its latest factory PR was closed without merging.
+            arg --status "Human review" --waiting "🚫 PR closed"
+            LAST="PR #$PR_NUMBER closed without merging: reopen it, or close the issue"
           elif has "$ISSUE_LABELS" factory:needs-human &&
                [[ "$ISSUE_HEADING" == "Factory builder is blocked"* || "$ISSUE_HEADING" == "Factory builder produced no changes"* ]]; then
             arg --status Builder --waiting "🚧 Builder blocked"
@@ -178,6 +182,9 @@ jobs:
             arg --status Builder --clear-waiting
           elif [ -z "$PR_NUMBER" ] && has "$ISSUE_LABELS" factory; then
             arg --status Intake --clear-waiting
+          else
+            # No rule matched: Status stays as it is, only Risk and Last are updated.
+            echo "No station rule matched for #$ISSUE (issue $STATE, PR #${PR_NUMBER:-none} ${PR_STATE:-}, issue labels: ${ISSUE_LABELS//$'\n'/, }; PR labels: ${PR_LABELS//$'\n'/, }): Status not changed."
           fi
           # factory:in-review and factory:approved: the review workflow sets the station.
 
