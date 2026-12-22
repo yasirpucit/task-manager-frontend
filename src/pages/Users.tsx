@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Pencil, Trash2 } from "lucide-react";
+import { Copy, Pencil, Trash2 } from "lucide-react";
 import { getErrorMessage } from "@/utils/errorUtils";
 
 import { Button } from "@/components/ui/button";
@@ -193,6 +193,19 @@ export default function Users() {
     }
   };
 
+  // --- Copy email ---
+  const handleCopyEmail = async (email: string) => {
+    try {
+      if (!navigator.clipboard?.writeText) {
+        throw new Error("Clipboard API unavailable");
+      }
+      await navigator.clipboard.writeText(email);
+      toast({ title: "Email copied" });
+    } catch {
+      toast({ title: "Could not copy email", variant: "destructive" });
+    }
+  };
+
   const currentPage = Math.floor(pagination.skip / pagination.limit) + 1;
   const totalPages = pagination.totalPages;
 
@@ -238,7 +251,27 @@ export default function Users() {
           }}
           columns={[
             { label: "Name", render: (u) => u.name },
-            { label: "Email", render: (u) => u.email },
+            {
+              label: "Email",
+              render: (u) => (
+                <div className="flex items-center gap-1">
+                  <span>{u.email}</span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-7 w-7"
+                    aria-label={`Copy email for ${u.email}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void handleCopyEmail(u.email);
+                    }}
+                  >
+                    <Copy className="h-4 w-4" />
+                  </Button>
+                </div>
+              ),
+            },
             {
               label: "Role",
               render: (u) => (
