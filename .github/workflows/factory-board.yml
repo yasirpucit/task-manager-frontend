@@ -2,9 +2,11 @@
 # project. One card per ticket: the issue. The station is worked out from the
 # issue's and PR's current labels and comments, not from the event, so a late
 # or skipped run never leaves the card wrong.
-# The Checks, reviewer and Approver columns are set by factory-3-review.yml.
-# Human review (a person must look at the PR) is set by the review workflow
-# after its gate, and here when the open PR has factory:needs-human.
+# Columns: Intake, Building, Checking, Reviewing, Ready to merge, Closed.
+# Checking and Reviewing are set by factory-3-review.yml, which also sets
+# Ready to merge or an escalation after its gate; this workflow sets the same
+# from the PR's gate labels and the newest review comment.
+# "Waiting on you" is set only when a human must act; "Outcome" only in Closed.
 # No PR code is checked out: only .github/factory/board.sh from the default branch.
 name: "Factory - Board"
 
@@ -154,45 +156,62 @@ jobs:
           LAST=$(jq -r 'last | .summary // ""' <<<"$EVENTS")
           ISSUE_HEADING=$(jq -r '[.[] | select(.on == "issue")] | last | .heading // ""' <<<"$EVENTS")
           FAILED=$(jq -r '[.[] | select(.heading | test("^Factory .* failed$"))] | last | .heading // ""' <<<"$EVENTS")
+          # The newest review or check gate comment on the PR. Its heading is written by the
+          # workflow, e.g. "Factory review, round 2: `approve` (risk: `low`) -> `human`".
+          REVIEW_HEADING=$(jq -r '[.[] | select(.on == "pr" and (.body | contains("<!-- factory-review -->")))] | last | .heading // ""' <<<"$EVENTS")
+          REOPENED=false
+          if [ "$EVENT" = issues ] && [ "$ACTION" = reopened ]; then REOPENED=true; fi
 
-          if [ "$STATE" = CLOSED ]; then
+          if [ "$STATE" = CLOSED ] || { [ "$EVENT" = pull_request ] && [ "$ACTION" = closed ] && [ "$PR_STATE" = MERGED ]; }; then
             if [ "$MERGED" = true ] || [ "$REASON" = COMPLETED ]; then
-              arg --status Done --clear-waiting
+              arg --status Closed --outcome "✅ Merged" --clear-waiting
             else
-              arg --status Rejected --clear-waiting
+              arg --status Closed --outcome "🗑️ Not planned" --clear-waiting
             fi
+          elif [ "$REOPENED" = true ]; then
+            arg --status Intake --clear-waiting --clear-outcome
           elif has "$ISSUE_LABELS" factory:rejected; then
-            arg --status Rejected --clear-waiting
+            arg --status Closed --outcome "🚫 Rejected" --clear-waiting
           elif has "$ISSUE_LABELS" factory:error || { [ "$OPEN_PR" = true ] && has "$PR_LABELS" factory:error; }; then
-            arg --status Error
+            # The run failed: Status stays where it was.
+            arg --waiting "⚠️ Run failed"
             LAST=${FAILED:-$LAST}
           elif [ "$OPEN_PR" != true ] && [ -n "$PR_NUMBER" ] && [ "$PR_STATE" = CLOSED ]; then
-            # The issue is open, but its latest factory PR was closed without merging.
-            arg --status "Human review" --waiting "🚫 PR closed"
+            # The issue is open, but its latest factory PR was closed without merging: Status stays.
+            arg --waiting "🚫 PR closed"
             LAST="PR #$PR_NUMBER closed without merging: reopen it, or close the issue"
           elif has "$ISSUE_LABELS" factory:needs-human &&
                [[ "$ISSUE_HEADING" == "Factory builder is blocked"* || "$ISSUE_HEADING" == "Factory builder produced no changes"* ]]; then
-            arg --status Builder --waiting "🚧 Builder blocked"
+            arg --status Building --waiting "🚧 Builder blocked"
+          elif [ "$OPEN_PR" = true ] && has "$PR_LABELS" factory:approved; then
+            # The gate's "merge" action: approved, auto-merge is on.
+            arg --status "Ready to merge" --clear-waiting
           elif [ "$OPEN_PR" = true ] && has "$PR_LABELS" factory:needs-human; then
-            arg --status "Human review" --waiting "👀 Review PR"
+            # The gate's "human" action, or the check gate's round limit. The label is the same,
+            # so the newest review comment says which: approved, or escalated.
+            if [[ "$REVIEW_HEADING" =~ ^Factory\ review,\ round\ [0-9]+:\ \`approve\` ]]; then
+              arg --status "Ready to merge" --clear-waiting
+            else
+              arg --status Reviewing --waiting "🛡️ Escalated"
+            fi
           elif has "$ISSUE_LABELS" factory:needs-human && [ "$OPEN_PR" != true ]; then
             arg --status Intake --waiting "❓ Answer question"
           elif has "$ISSUE_LABELS" factory:ready || has "$ISSUE_LABELS" factory:building ||
                { [ "$OPEN_PR" = true ] && { has "$PR_LABELS" factory:changes-requested || has "$PR_LABELS" factory:building; }; }; then
-            arg --status Builder --clear-waiting
+            arg --status Building --clear-waiting
           elif [ -z "$PR_NUMBER" ] && has "$ISSUE_LABELS" factory; then
             arg --status Intake --clear-waiting
           else
             # No rule matched: Status stays as it is, only Risk and Last are updated.
             echo "No station rule matched for #$ISSUE (issue $STATE, PR #${PR_NUMBER:-none} ${PR_STATE:-}, issue labels: ${ISSUE_LABELS//$'\n'/, }; PR labels: ${PR_LABELS//$'\n'/, }): Status not changed."
           fi
-          # factory:in-review and factory:approved: the review workflow sets the station.
+          # factory:in-review: the review workflow sets Checking and Reviewing.
 
           for LEVEL in high medium low; do
             if has "$ISSUE_LABELS" "risk:$LEVEL"; then arg --risk "$LEVEL"; break; fi
           done
           if [ -n "$LAST" ]; then arg --last "$LAST"; fi
-          if [ "$EVENT" = issues ] && [ "$ACTION" = reopened ]; then arg --reopened; fi
+          if [ "$REOPENED" = true ]; then arg --reopened; fi
           tr '\0' ' ' < "$OUT"; echo
 
       - name: Update the board

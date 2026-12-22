@@ -77,7 +77,7 @@ jobs:
           name: checks-results
           path: checks-results.txt
 
-  # Moves the ticket's card to Checks while "tests" runs. No PR code runs here,
+  # Moves the ticket's card to Checking while "tests" runs. No PR code runs here,
   # and only this job's board step gets the project token, never "tests".
   board-checks:
     if: >
@@ -120,9 +120,9 @@ jobs:
               [.comments[] | select((.author.login // "") != "" and (.author.login | norm) == ($bot | norm)) | select(.body | contains("<!-- factory-review -->"))] | length'); then
             ROUND=(--round "$((REVIEWS + 1))")
           fi
-          # Only from these columns: a late run must not pull a card back from a reviewer column.
-          bash "$RUNNER_TEMP/board.sh" "$ISSUE" --status Checks "${ROUND[@]}" --clear-failed --mark "Checks=⏳" \
-            --only-from "Intake,Builder,Checks,Human review,Error"
+          # Only from these columns: a late run must not pull a card back from Reviewing or Closed.
+          bash "$RUNNER_TEMP/board.sh" "$ISSUE" --status Checking "${ROUND[@]}" --clear-waiting --mark "Checks=⏳" \
+            --only-from "Intake,Building,Checking,Ready to merge"
 
   review:
     needs: tests
@@ -288,7 +288,7 @@ jobs:
           FACTORY_PROJECT_OWNER: ${{ vars.FACTORY_PROJECT_OWNER }}
           FACTORY_PROJECT_NUMBER: ${{ vars.FACTORY_PROJECT_NUMBER }}
           ISSUE: ${{ steps.meta.outputs.issue }}
-        run: bash "$RUNNER_TEMP/board.sh" "$ISSUE" --status "Code review" --mark "Code=⏳"
+        run: bash "$RUNNER_TEMP/board.sh" "$ISSUE" --status Reviewing --mark "Code=⏳"
 
       - name: Reviewer - code
         id: rcode
@@ -342,7 +342,7 @@ jobs:
           FACTORY_PROJECT_OWNER: ${{ vars.FACTORY_PROJECT_OWNER }}
           FACTORY_PROJECT_NUMBER: ${{ vars.FACTORY_PROJECT_NUMBER }}
           ISSUE: ${{ steps.meta.outputs.issue }}
-        run: bash "$RUNNER_TEMP/board.sh" "$ISSUE" --status "Security review" --mark "Security=⏳"
+        run: bash "$RUNNER_TEMP/board.sh" "$ISSUE" --status Reviewing --mark "Security=⏳"
 
       - name: Reviewer - security
         id: rsec
@@ -400,7 +400,7 @@ jobs:
           FACTORY_PROJECT_OWNER: ${{ vars.FACTORY_PROJECT_OWNER }}
           FACTORY_PROJECT_NUMBER: ${{ vars.FACTORY_PROJECT_NUMBER }}
           ISSUE: ${{ steps.meta.outputs.issue }}
-        run: bash "$RUNNER_TEMP/board.sh" "$ISSUE" --status "Tests review" --mark "Tests=⏳"
+        run: bash "$RUNNER_TEMP/board.sh" "$ISSUE" --status Reviewing --mark "Tests=⏳"
 
       - name: Reviewer - tests
         id: rtests
@@ -454,7 +454,7 @@ jobs:
           FACTORY_PROJECT_OWNER: ${{ vars.FACTORY_PROJECT_OWNER }}
           FACTORY_PROJECT_NUMBER: ${{ vars.FACTORY_PROJECT_NUMBER }}
           ISSUE: ${{ steps.meta.outputs.issue }}
-        run: bash "$RUNNER_TEMP/board.sh" "$ISSUE" --status Approver --mark "Approver=⏳"
+        run: bash "$RUNNER_TEMP/board.sh" "$ISSUE" --status Reviewing --mark "Approver=⏳"
 
       - name: Approver
         id: agent
@@ -546,6 +546,7 @@ jobs:
           FACTORY_PROJECT_OWNER: ${{ vars.FACTORY_PROJECT_OWNER }}
           FACTORY_PROJECT_NUMBER: ${{ vars.FACTORY_PROJECT_NUMBER }}
           ISSUE: ${{ steps.meta.outputs.issue }}
+          ROUND: ${{ steps.meta.outputs.round }}
           ACTION: ${{ steps.gate.outputs.action }}
           SENSITIVE: ${{ steps.meta.outputs.sensitive }}
           OUT: ${{ steps.agent.outputs.structured_output }}
@@ -553,28 +554,27 @@ jobs:
           DECISION=$(jq -r '.decision // ""' <<<"$OUT")
           RISK=$(jq -r '.risk // ""' <<<"$OUT")
           if [ "$ACTION" = fix ]; then
-            # Failed at: the first reviewer marked ❌, or the Approver if none was.
-            FAILED=$(awk '($1 == "Code" || $1 == "Security" || $1 == "Tests") && $2 == "❌" { print $1; exit }' \
-              "$RUNNER_TEMP/board-marks" 2>/dev/null || true)
+            # Back to the builder: no Waiting tag, the factory fixes it itself.
             FIRST=$(jq -r '.blocking_findings[0] // "Changes requested"' <<<"$OUT")
-            bash "$RUNNER_TEMP/board.sh" "$ISSUE" --status Builder --mark "Approver=❌" \
-              --failed "${FAILED:-Approver}" --last "$FIRST"
+            bash "$RUNNER_TEMP/board.sh" "$ISSUE" --status Building --round "$ROUND" --mark "Approver=❌" \
+              --clear-waiting --last "$FIRST"
+          elif [ "$DECISION" = approve ]; then
+            # merge, or human because of the autonomy setting or sensitive paths.
+            if [ "$SENSITIVE" = true ]; then
+              LAST="Approved, risk $RISK; sensitive paths need a human"
+            else
+              LAST="Approved, risk $RISK"
+            fi
+            bash "$RUNNER_TEMP/board.sh" "$ISSUE" --status "Ready to merge" --mark "Approver=✅" \
+              --clear-waiting --last "$LAST"
           else
-            # merge or human: a person reviews the PR next, in Human review.
-            # Last says why when it was escalated.
+            # Escalated: the card stays in Reviewing and Last says why.
             case "$DECISION" in
-              approve)
-                MARK=✅
-                if [ "$SENSITIVE" = true ]; then
-                  LAST="Approved, risk $RISK; sensitive paths need a human"
-                else
-                  LAST="Approved, risk $RISK"
-                fi ;;
-              escalate) MARK=❌ LAST="Escalated by the approver, risk $RISK" ;;
-              *)        MARK=❌ LAST="Changes requested, round limit reached" ;;
+              escalate) LAST="Escalated by the approver, risk $RISK" ;;
+              *)        LAST="Changes requested, round limit reached" ;;
             esac
-            bash "$RUNNER_TEMP/board.sh" "$ISSUE" --status "Human review" --mark "Approver=$MARK" \
-              --waiting "👀 Review PR" --clear-failed --last "$LAST"
+            bash "$RUNNER_TEMP/board.sh" "$ISSUE" --status Reviewing --mark "Approver=❌" \
+              --waiting "🛡️ Escalated" --last "$LAST"
           fi
 
       - name: Record review
@@ -696,11 +696,20 @@ jobs:
           FACTORY_PROJECT_OWNER: ${{ vars.FACTORY_PROJECT_OWNER }}
           FACTORY_PROJECT_NUMBER: ${{ vars.FACTORY_PROJECT_NUMBER }}
           PR_BODY: ${{ github.event.pull_request.body }}
+          ROUND: ${{ steps.sendback.outputs.round }}
+          MAX_ROUNDS: ${{ vars.FACTORY_MAX_ROUNDS || '3' }}
         run: |
           ISSUE=$( { grep -oE 'Closes #[0-9]+' <<<"$PR_BODY" || true; } | head -1 | tr -dc '0-9')
           LINE=$( { grep -m1 -iE 'error|fail|✗|×' checks-results.txt || true; } | sed 's/^[[:space:]]*//')
-          bash "$RUNNER_TEMP/board.sh" "$ISSUE" --status Builder --failed Checks --mark "Checks=❌" \
-            --last "${LINE:-Checks failed}"
+          if [[ "$ROUND" =~ ^[0-9]+$ ]] && [ "$ROUND" -ge "$MAX_ROUNDS" ]; then
+            # Round limit reached: the gate asked for a human, as an escalation does.
+            bash "$RUNNER_TEMP/board.sh" "$ISSUE" --status Reviewing --mark "Checks=❌" \
+              --waiting "🛡️ Escalated" --last "Checks failed, round limit reached"
+          else
+            # Back to the builder: no Waiting tag, the factory fixes it itself.
+            bash "$RUNNER_TEMP/board.sh" "$ISSUE" --status Building --mark "Checks=❌" \
+              --clear-waiting --last "${LINE:-Checks failed}"
+          fi
 
       - name: Record gate
         if: always()

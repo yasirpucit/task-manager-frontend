@@ -1,18 +1,21 @@
 #!/usr/bin/env bash
 # Mirrors a factory ticket's station to the "Software Factory" project board.
 #   board.sh <issue-number> [--status S] [--round N] [--risk R]
-#            [--waiting W | --clear-waiting] [--failed F | --clear-failed]
+#            [--waiting W | --clear-waiting] [--outcome O | --clear-outcome]
 #            [--results TEXT] [--mark STATION=SYMBOL]... [--last TEXT] [--reopened]
 #            [--only-from "A,B,C"]
 # Adds the issue to the project if it isn't there, then sets only the fields given.
+# Status columns: Intake, Building, Checking, Reviewing, Ready to merge, Closed.
+# "Waiting on you" is set only when a human must act; "Outcome" only in Closed.
 # --only-from applies the update only if the card's Status is one of those names
 #   or empty, so a late step can't move a card backwards.
 # --mark keeps the Results marks for this job in $BOARD_MARKS (default
 #   $RUNNER_TEMP/board-marks) and sets Results from them, for example
 #   --mark Code=⏳ gives "Checks – · Code ⏳ · Security – · Tests – · Approver –".
 #   Symbols: ✅ pass, ❌ fail, ⏳ running, – not run.
-# A card in Done or Rejected is never changed, unless --reopened is given
-# (the issue was reopened).
+# A card in Closed is never changed, unless --reopened is given (the issue was
+# reopened).
+# Field and option names match ignoring case and surrounding spaces.
 # Needs GH_TOKEN (the project token), FACTORY_PROJECT_OWNER,
 # FACTORY_PROJECT_NUMBER and GITHUB_REPOSITORY.
 # It never fails the caller: problems are printed as warnings, also added to the
@@ -89,8 +92,8 @@ main() {
       --risk)          add "Risk" select "$value"; shift ;;
       --waiting)       add "Waiting on you" select "$value"; shift ;;
       --clear-waiting) add "Waiting on you" clear "" ;;
-      --failed)        add "Failed at" select "$value"; shift ;;
-      --clear-failed)  add "Failed at" clear "" ;;
+      --outcome)       add "Outcome" select "$value"; shift ;;
+      --clear-outcome) add "Outcome" clear "" ;;
       --results)       add "Results" text "$value"; shift ;;
       --mark)          marks+=("$value"); shift ;;
       --last)          value=${value//[$'\n\r\t']/ }; add "Last" text "${value:0:100}"; shift ;;
@@ -114,12 +117,12 @@ main() {
     return
   fi
 
-  # Done and Rejected are final, unless the issue was reopened.
+  # Closed is final, unless the issue was reopened.
   current=$(gh api graphql -f id="$item_id" -f query='
     query($id: ID!) { node(id: $id) { ... on ProjectV2Item {
       fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { name } } } } }' \
     --jq '.data.node.fieldValueByName.name // ""' 2>/dev/null) || current=""
-  if [[ "$(norm "$current")" == "done" || "$(norm "$current")" == "rejected" ]] && [ "$reopened" != true ]; then
+  if [ "$(norm "$current")" = "closed" ] && [ "$reopened" != true ]; then
     echo "board: #$issue is $current, left as it is"
     return
   fi
