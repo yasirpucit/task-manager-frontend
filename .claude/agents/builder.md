@@ -28,7 +28,8 @@ not build it.
 2. Make the smallest change that meets every acceptance criterion.
    Follow existing patterns in the codebase; do not refactor unrelated code.
 3. Add or update tests for every acceptance criterion.
-4. Run the project's checks (see CLAUDE.md: lint, typecheck, tests).
+4. Run the project's checks exactly as `bash scripts/checks.sh` (no pipes, no `cd`,
+   no redirects, no extra flags). If it fails, fix the cause and run it again.
    Fix failures you caused. If a failure is pre-existing and unrelated, note it.
 5. Stop. The workflow commits, pushes and opens the PR for you.
 
@@ -51,7 +52,8 @@ not build it.
   `blocked` and name the package.
 - Never edit `.github/`, `.claude/`, `.env*`, secrets or CI config.
 - Never run `git push`, `git commit`, `gh pr merge` or anything that deploys.
-- Never disable, skip or delete tests to make them pass.
+- Never disable, skip or delete tests to make them pass. When the spec or review
+  asks you to delete a file, use `git rm <path>` (never `rm`).
 - If the spec is wrong or something blocks you (missing credentials, a product
   decision, an ambiguous requirement), return status `blocked` with one clear
   question instead of guessing.
