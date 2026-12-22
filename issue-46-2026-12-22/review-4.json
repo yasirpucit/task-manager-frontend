@@ -1,0 +1,43 @@
+{
+  "issue": 46,
+  "stage": "review",
+  "round": 4,
+  "timestamp": "2026-12-22T10:30:14Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/51034167628",
+  "routing": "code (sonnet), tests (sonnet), security (sonnet); skipped: none (risk high)",
+  "reviewers": {
+    "code": {
+      "ran": true,
+      "outcome": "success",
+      "model": "sonnet",
+      "agent": {
+        "model": "claude-sonnet-5-5",
+        "num_turns": 4,
+        "duration_ms": 9833,
+        "total_cost_usd": 0.07940739999999999
+      },
+      "findings": "[blocker] src/api/__tests__/authApi.test.ts:1 - The diff adds this unrelated test file, and it is still on disk. The spec says to remove it, and criterion 11 says `src/api/` must stay untouched. The file isn't part of this feature. Delete it. If the builder can't delete files, report that as blocked.\n\n[minor] src/components/__tests__/InactivityGuard.test.tsx:278 - The expression `INACTIVITY_WARNING_MS - (INACTIVITY_TIMEOUT_MS - INACTIVITY_WARNING_MS) - 1` is hard to read. Use a named variable or a comment so the intent is clear.\n\n[nit] src/hooks/useInactivityLogout.ts:573 - The two refs are kept up to date in an effect. This works, but `logout` and `navigate` are only read inside timer callbacks. It is fine as is.\n\nThe rest of the change meets the spec:\n- **Activity and warning:** the five activity events reset the timer, and the warning appears at 28 minutes. While the warning is open, activity does not reset the timers.\n- **Logout:** the 30-minute logout calls the existing `logout()` and navigates to `/login` with the inactivity reason.\n- **Login message:** the message has `role=\"status\"`, and the router state is cleared so a refresh doesn't show it again.\n- **Lifecycle:** no timers or listeners exist when logged out, and they are cleaned up on unmount.\n- **Constants and API:** the timeout values are in one constants file, and no API files were changed.\n- **Tests:** they cover each scenario in the spec, plus the protected-route redirect in the integration test.\n\nI did not run `scripts/checks.sh`.\n\nVERDICT: fail\n"
+    },
+    "security": {
+      "ran": false,
+      "outcome": "cancelled",
+      "model": "sonnet",
+      "agent": null,
+      "findings": ""
+    },
+    "tests": {
+      "ran": false,
+      "outcome": "skipped",
+      "model": "sonnet",
+      "agent": null,
+      "findings": ""
+    }
+  },
+  "approver": {
+    "model": "opus",
+    "output": null,
+    "agent": null
+  },
+  "action": null,
+  "sensitive_paths": false
+}
