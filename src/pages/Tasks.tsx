@@ -6,6 +6,11 @@ import { getErrorMessage } from "@/utils/errorUtils";
 import { Button } from "@/components/ui/button";
 
 import { Badge } from "@/components/ui/badge";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { ConfirmDialog } from "@/components/common/confirmationDialog";
 import { DataTable } from "@/components/common/dataTable";
 
@@ -289,9 +294,27 @@ export default function Tasks() {
               render: (task) => (
                 <div>
                   <div className="font-medium">{task.title}</div>
-                  <div className="text-sm text-muted-foreground">
-                    {task.description}
-                  </div>
+                  {task.description?.trim() ? (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        {/* Clamped to one line so long text never grows the row;
+                            the full text is in the tooltip. */}
+                        <div
+                          tabIndex={0}
+                          className="max-w-xs truncate text-sm text-muted-foreground rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
+                          {task.description}
+                        </div>
+                      </TooltipTrigger>
+                      <TooltipContent
+                        side="bottom"
+                        align="start"
+                        className="max-h-60 max-w-sm overflow-y-auto whitespace-pre-wrap break-words"
+                      >
+                        {task.description}
+                      </TooltipContent>
+                    </Tooltip>
+                  ) : null}
                 </div>
               ),
             },
