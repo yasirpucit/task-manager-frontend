@@ -1,0 +1,22 @@
+{
+  "issue": 44,
+  "stage": "build",
+  "round": null,
+  "timestamp": "2026-12-22T09:02:25Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/51016841141",
+  "mode": "new",
+  "pr": 45,
+  "files_changed": 2,
+  "lines_added": 132,
+  "lines_removed": 18,
+  "status": "done",
+  "pr_title": "Truncate task descriptions and show full text in tooltip",
+  "summary": "Long task descriptions in the Tasks table now show as one line ending in \"…\", and the full text appears in a tooltip that scrolls when it's long. All checks in `scripts/checks.sh` pass: lint, typecheck, 116 tests and the build.\n\n**What changed in `src/pages/Tasks.tsx` (Title column)**\n- **Short preview:** the description is cut to a single line with a max width (Tailwind `truncate max-w-xs`), so a long description can no longer make the row taller. Short descriptions still show in full.\n- **Tooltip with the full text:** it opens on hover or when the description gets keyboard focus. Keyboard users can reach it because the description now has `tabIndex={0}` and a focus ring.\n- **Long text scrolls:** the tooltip has a max height and width (`max-h-60 max-w-sm`), scrolls vertically and wraps long text (`overflow-y-auto whitespace-pre-wrap break-words`). Radix tooltips stay open while the pointer is over them by default, so users can scroll with the mouse. I didn't change the shared `ui/` tooltip component; the page uses it as it is.\n- **No description:** an empty or missing description renders nothing and has no tooltip.\n\n**Tests (`src/pages/__tests__/Tasks.test.tsx`)**\n- The page is now wrapped in `TooltipProvider` in the tests. All existing tests still pass.\n- Five new tests cover the acceptance criteria:\n  - a long description gets the truncation classes and can be focused;\n  - hovering shows a tooltip with the full text and the scroll/wrap classes;\n  - focusing with the keyboard shows the tooltip;\n  - an empty or missing description renders no trigger and no tooltip;\n  - a short description is visible in full.\n\n**Not done:** the scrolling and the \"…\" truncation are only checked through CSS classes. The tests run in a simulated browser that does no real layout, so neither was checked by eye in a real browser.",
+  "checks_passed": true,
+  "agent": {
+    "model": "claude-opus-5-5",
+    "num_turns": 19,
+    "duration_ms": 77398,
+    "total_cost_usd": 0.48421260000000005
+  }
+}
