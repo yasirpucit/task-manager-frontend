@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AxiosError, AxiosHeaders } from "axios";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import Tasks from "@/pages/Tasks";
 import { Toaster } from "@/components/ui/toaster";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { tasksApi } from "@/api/taskApi";
 import { userApi } from "@/api/userApi";
 import { TaskPriority, TaskStatus } from "@/constants/enum";
@@ -94,20 +95,22 @@ const LocationDisplay = () => {
 
 const renderTasks = (initialPath = "/tasks") =>
   render(
-    <MemoryRouter initialEntries={[initialPath]}>
-      <Routes>
-        <Route
-          path="/tasks"
-          element={
-            <>
-              <Tasks />
-              <LocationDisplay />
-            </>
-          }
-        />
-      </Routes>
-      <Toaster />
-    </MemoryRouter>
+    <TooltipProvider>
+      <MemoryRouter initialEntries={[initialPath]}>
+        <Routes>
+          <Route
+            path="/tasks"
+            element={
+              <>
+                <Tasks />
+                <LocationDisplay />
+              </>
+            }
+          />
+        </Routes>
+        <Toaster />
+      </MemoryRouter>
+    </TooltipProvider>
   );
 
 const rowFor = async (title: string) => {
@@ -451,6 +454,94 @@ describe("Tasks page", () => {
       await rowFor("Write report");
 
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("description preview and tooltip", () => {
+    const longDescription =
+      "This is a very long description that keeps going. ".repeat(20).trim();
+
+    beforeEach(() => {
+      mockedTasksApi.getTasks.mockImplementation(() =>
+        resolved(
+          tasksResponse([
+            { ...sampleTasks[0], description: longDescription },
+            { ...sampleTasks[1], description: "" },
+            {
+              _id: "t3",
+              title: "No description",
+              status: TaskStatus.PENDING,
+              priority: TaskPriority.MEDIUM,
+              updatedAt: "2026-01-03T00:00:00.000Z",
+            },
+          ])
+        )
+      );
+    });
+
+    it("clamps a long description to a single truncated line", async () => {
+      renderTasks();
+      const row = await rowFor("Write report");
+
+      const preview = within(row).getByText(longDescription);
+      expect(preview).toHaveClass("truncate", "max-w-xs");
+      expect(preview).toHaveAttribute("tabindex", "0");
+    });
+
+    it("shows the full description in a scrollable tooltip on hover", async () => {
+      const user = userEvent.setup();
+      renderTasks();
+      const row = await rowFor("Write report");
+
+      await user.hover(within(row).getByText(longDescription));
+
+      const tooltip = await screen.findByRole("tooltip");
+      expect(tooltip).toHaveTextContent(longDescription);
+      // The visible tooltip content scrolls and wraps long text.
+      const content = screen
+        .getAllByText(longDescription)
+        .find((el) => el.classList.contains("max-h-60"));
+      expect(content).toBeDefined();
+      expect(content).toHaveClass(
+        "max-w-sm",
+        "overflow-y-auto",
+        "whitespace-pre-wrap",
+        "break-words"
+      );
+    });
+
+    it("shows the full description in a tooltip on keyboard focus", async () => {
+      renderTasks();
+      const row = await rowFor("Write report");
+      const preview = within(row).getByText(longDescription);
+
+      act(() => preview.focus());
+
+      expect(preview).toHaveFocus();
+      expect(await screen.findByRole("tooltip")).toHaveTextContent(
+        longDescription
+      );
+    });
+
+    it("renders no description trigger when the description is empty or missing", async () => {
+      renderTasks();
+      const emptyRow = await rowFor("Fix bug");
+      const missingRow = await rowFor("No description");
+
+      for (const row of [emptyRow, missingRow]) {
+        expect(row.querySelector("td [tabindex='0']")).toBeNull();
+      }
+      expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    });
+
+    it("still shows a short description in full", async () => {
+      mockedTasksApi.getTasks.mockImplementation(() =>
+        resolved(tasksResponse(sampleTasks))
+      );
+      renderTasks();
+      const row = await rowFor("Write report");
+
+      expect(within(row).getByText("Quarterly numbers")).toBeVisible();
     });
   });
 
