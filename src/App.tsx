@@ -10,6 +10,7 @@ import { PublicRoute } from "./components/PublicRoute";
 
 import { AuthProvider } from "@/contexts/AuthContext";
 import { Layout } from "@/components/Layout";
+import { InactivityGuard } from "@/components/InactivityGuard";
 import Landing from "./pages/Landing";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
@@ -29,6 +30,7 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <AuthProvider>
+            <InactivityGuard />
             <Routes>
               <Route element={<PublicRoute />}>
                 <Route path="/" element={<Landing />} />

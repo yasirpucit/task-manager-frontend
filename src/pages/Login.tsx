@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { CheckSquare, Eye, EyeOff } from "lucide-react";
 import { getErrorMessage } from "@/utils/errorUtils";
 
@@ -12,10 +12,27 @@ import { useToast } from "@/hooks/use-toast";
 import { ThemeToggle } from "@/components/common/ThemeToggle";
 
 import { isValidEmail, isValidPassword } from "@/utils/validation";
+import { INACTIVITY_LOGOUT_REASON } from "@/constants/inactivity";
 
 export default function Login() {
   const { toast } = useToast();
   const { login, isLoading } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  // Read the reason once, then drop it from history so a refresh or
+  // back/forward navigation does not show the message again.
+  const [loggedOutForInactivity] = useState<boolean>(
+    (location.state as { reason?: string } | null)?.reason ===
+      INACTIVITY_LOGOUT_REASON,
+  );
+  useEffect(() => {
+    if (loggedOutForInactivity) {
+      navigate(location.pathname, { replace: true, state: null });
+    }
+    // Run once on mount only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const [email, setEmail] = useState<string>("");
   const [password, setPassword] = useState<string>("");
@@ -82,6 +99,15 @@ export default function Login() {
               Sign in to your account to continue
             </p>
           </div>
+
+          {loggedOutForInactivity && (
+            <p
+              role="status"
+              className="mb-4 rounded-md border border-warning/50 bg-warning/10 px-4 py-3 text-sm text-foreground"
+            >
+              You were logged out due to inactivity.
+            </p>
+          )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">

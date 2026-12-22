@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ThemeProvider } from "next-themes";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import Login from "@/pages/Login";
@@ -169,6 +169,56 @@ describe("Login page", () => {
     expect(screen.getByRole("button", { name: "Sign In" })).toHaveFocus();
     await user.tab();
     expect(screen.getByRole("link", { name: "Sign up" })).toHaveFocus();
+  });
+
+  it("shows the inactivity message when redirected after an automatic logout", () => {
+    render(
+      <ThemeProvider attribute="class">
+        <MemoryRouter
+          initialEntries={[
+            { pathname: "/login", state: { reason: "inactivity" } },
+          ]}
+        >
+          <Login />
+        </MemoryRouter>
+      </ThemeProvider>,
+    );
+
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "You were logged out due to inactivity.",
+    );
+  });
+
+  it("does not show the inactivity message on a normal visit", () => {
+    renderLogin();
+    expect(
+      screen.queryByText("You were logged out due to inactivity."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("clears the inactivity reason from history so it does not show again", () => {
+    let currentState: unknown = "unset";
+    const StateProbe = () => {
+      currentState = useLocation().state;
+      return null;
+    };
+    render(
+      <ThemeProvider attribute="class">
+        <MemoryRouter
+          initialEntries={[
+            { pathname: "/login", state: { reason: "inactivity" } },
+          ]}
+        >
+          <Login />
+          <StateProbe />
+        </MemoryRouter>
+      </ThemeProvider>,
+    );
+
+    expect(
+      screen.getByText("You were logged out due to inactivity."),
+    ).toBeInTheDocument();
+    expect(currentState).toBeNull();
   });
 
   it("shows the decorative photo in the brand panel under the overlay and text", () => {
