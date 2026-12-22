@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Mirrors a factory ticket's station to the "Software Factory" project board.
-#   board.sh <issue-number> [--status S] [--round N] [--risk R]
+#   board.sh <issue-number> [--status S] [--round N | --clear-round] [--risk R]
 #            [--waiting W | --clear-waiting] [--outcome O | --clear-outcome]
 #            [--results TEXT] [--mark STATION=SYMBOL]... [--last TEXT] [--reopened]
 #            [--only-from "A,B,C"]
@@ -89,6 +89,7 @@ main() {
     case "$1" in
       --status)        add "Status" select "$value"; shift ;;
       --round)         add "Round" number "$value"; shift ;;
+      --clear-round)   add "Round" clear "" ;;
       --risk)          add "Risk" select "$value"; shift ;;
       --waiting)       add "Waiting on you" select "$value"; shift ;;
       --clear-waiting) add "Waiting on you" clear "" ;;

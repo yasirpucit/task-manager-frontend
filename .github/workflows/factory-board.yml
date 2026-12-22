@@ -100,7 +100,8 @@ jobs:
 
           # The ticket's PR: the newest one from its factory branch.
           PRS=$(gh pr list --head "factory/issue-$ISSUE" --state all --json number,state,labels,createdAt)
-          MERGED=$(jq -r 'any(.[]; .state == "MERGED")' <<<"$PRS")
+          # The ticket's merged factory PR, if any.
+          MERGED_PR=$(jq -r '[.[] | select(.state == "MERGED")] | max_by(.number) | .number // empty' <<<"$PRS")
           PR_NUMBER=$(jq -r 'max_by(.number) | .number // empty' <<<"$PRS")
           PR_STATE="" PR_LABELS="" PR_CREATED="" PR_COMMENTS='[]'
           if [ -n "$PR_NUMBER" ]; then
@@ -161,23 +162,33 @@ jobs:
           REVIEW_HEADING=$(jq -r '[.[] | select(.on == "pr" and (.body | contains("<!-- factory-review -->")))] | last | .heading // ""' <<<"$EVENTS")
           REOPENED=false
           if [ "$EVENT" = issues ] && [ "$ACTION" = reopened ]; then REOPENED=true; fi
+          # The factory is working on the ticket if the issue has one of these labels.
+          ACTIVE=false
+          for LABEL in factory:ready factory:building factory:in-review factory:needs-human factory:error; do
+            if has "$ISSUE_LABELS" "$LABEL"; then ACTIVE=true; break; fi
+          done
 
           if [ "$STATE" = CLOSED ] || { [ "$EVENT" = pull_request ] && [ "$ACTION" = closed ] && [ "$PR_STATE" = MERGED ]; }; then
-            if [ "$MERGED" = true ] || [ "$REASON" = COMPLETED ]; then
+            if [ -n "$MERGED_PR" ]; then
               arg --status Closed --outcome "✅ Merged" --clear-waiting
+              LAST="Merged in PR #$MERGED_PR"
             else
               arg --status Closed --outcome "🗑️ Not planned" --clear-waiting
+              LAST="Closed without a merged PR"
             fi
           elif [ "$REOPENED" = true ]; then
-            arg --status Intake --clear-waiting --clear-outcome
+            arg --status Intake --clear-waiting --clear-outcome --results "" --clear-round
+            LAST="Reopened: add the factory label to restart"
           elif has "$ISSUE_LABELS" factory:rejected; then
             arg --status Closed --outcome "🚫 Rejected" --clear-waiting
+            LAST="Rejected by intake"
           elif has "$ISSUE_LABELS" factory:error || { [ "$OPEN_PR" = true ] && has "$PR_LABELS" factory:error; }; then
             # The run failed: Status stays where it was.
             arg --waiting "⚠️ Run failed"
             LAST=${FAILED:-$LAST}
-          elif [ "$OPEN_PR" != true ] && [ -n "$PR_NUMBER" ] && [ "$PR_STATE" = CLOSED ]; then
-            # The issue is open, but its latest factory PR was closed without merging: Status stays.
+          elif [ "$ACTIVE" != true ] && [ "$OPEN_PR" != true ] && [ -n "$PR_NUMBER" ] && [ "$PR_STATE" = CLOSED ]; then
+            # The issue is open and idle, but its latest factory PR was closed without merging: Status stays.
+            # While the factory is working on it again, the old closed PR is ignored.
             arg --waiting "🚫 PR closed"
             LAST="PR #$PR_NUMBER closed without merging: reopen it, or close the issue"
           elif has "$ISSUE_LABELS" factory:needs-human &&
