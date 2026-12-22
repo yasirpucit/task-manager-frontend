@@ -27,6 +27,16 @@ warn() {
   fi
 }
 
+# Names are compared case-insensitively, ignoring leading and trailing spaces.
+# Only A-Z are lowercased (like jq's ascii_downcase), so emoji are left intact.
+norm() {
+  local s=$1
+  s=${s#"${s%%[![:space:]]*}"}
+  s=${s%"${s##*[![:space:]]}"}
+  printf '%s' "$s" | tr 'A-Z' 'a-z'
+}
+JQ_NORM='def norm: ascii_downcase | gsub("^\\s+|\\s+$"; "");'
+
 STATIONS=(Checks Code Security Tests Approver)
 
 # Applies the --mark values to the marks file and prints the Results text.
@@ -109,18 +119,17 @@ main() {
     query($id: ID!) { node(id: $id) { ... on ProjectV2Item {
       fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { name } } } } }' \
     --jq '.data.node.fieldValueByName.name // ""' 2>/dev/null) || current=""
-  if [[ "$current" == "Done" || "$current" == "Rejected" ]] && [ "$reopened" != true ]; then
+  if [[ "$(norm "$current")" == "done" || "$(norm "$current")" == "rejected" ]] && [ "$reopened" != true ]; then
     echo "board: #$issue is $current, left as it is"
     return
   fi
 
   # --only-from: leave a card that has already moved past this step alone.
-  if [ -n "$only_from" ] && [ -n "$current" ]; then
+  if [ -n "$only_from" ] && [ -n "$(norm "$current")" ]; then
     local allowed found=false
     IFS=',' read -ra allowed <<<"$only_from"
     for value in "${allowed[@]}"; do
-      value=$(echo "$value" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')
-      if [ "$value" = "$current" ]; then found=true; break; fi
+      if [ "$(norm "$value")" = "$(norm "$current")" ]; then found=true; break; fi
     done
     if [ "$found" != true ]; then
       echo "board: #$issue is in $current, not changed by this step"
@@ -137,17 +146,21 @@ main() {
   local -a args
   for i in "${!names[@]}"; do
     name=${names[$i]} kind=${kinds[$i]} value=${values[$i]}
-    field_id=$(jq -r --arg n "$name" 'first(.fields[] | select(.name == $n) | .id) // ""' <<<"$fields")
+    field_id=$(jq -r --arg n "$name" "$JQ_NORM"'
+      first(.fields[] | select((.name | norm) == ($n | norm)) | .id) // ""' <<<"$fields")
     if [ -z "$field_id" ]; then
       warn "the project has no field '$name', skipped"
       continue
     fi
     case "$kind" in
       select)
-        # Exact name, or a name that ends with it ("Review PR" finds "👀 Review PR").
-        option_id=$(jq -r --arg n "$name" --arg v "$value" '
-          first(.fields[] | select(.name == $n) | (.options // [])[]
-            | select($v != "" and (.name == $v or (.name | endswith(" " + $v)))) | .id) // ""' <<<"$fields")
+        # Same name, or a name that ends with it ("Review PR" finds "👀 Review PR"),
+        # ignoring case and surrounding spaces.
+        option_id=$(jq -r --arg n "$name" --arg v "$value" "$JQ_NORM"'
+          ($v | norm) as $want
+          | first(.fields[] | select((.name | norm) == ($n | norm)) | (.options // [])[]
+            | (.name | norm) as $have
+            | select($want != "" and ($have == $want or ($have | endswith(" " + $want)))) | .id) // ""' <<<"$fields")
         if [ -z "$option_id" ]; then
           warn "'$name' has no option '$value', skipped"
           continue
