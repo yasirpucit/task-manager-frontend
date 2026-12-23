@@ -1,0 +1,28 @@
+{
+  "issue": 50,
+  "stage": "intake",
+  "round": null,
+  "timestamp": "2026-12-23T06:45:59Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/51268938642",
+  "decision": "needs_human",
+  "risk": "low",
+  "spec": "Not ready. The repo already moves the count out of the heading, so the ticket's current intent is unclear.",
+  "reason": "The ticket asks for the total task count next to the \"Tasks\" heading to be shown as a colored badge, span or box. An earlier intake spec turned that into a plain \"Total Tasks: N\" text in the table footer. The code on this branch already does that: `Tasks.tsx` has a plain h1 and passes `total` and `totalLabel` to DataTable, and `Tasks.test.tsx` has a \"total task count in the table footer\" block. So I can't tell whether the footer text is what the reporter wanted, or whether they still want a colored badge. The choice of placement and look is a product decision.",
+  "questions": [
+    "Is the current footer text \"Total Tasks: N\" what you wanted, or do you still want a colored badge/pill next to the \"Tasks\" heading (close this ticket if the footer is fine)?",
+    "If you want a badge, which color should it use? Options: primary (brand), muted (gray) or success (green).",
+    "Should the badge show only the number (e.g. \"12\") or a label like \"12 tasks\"?",
+    "Should the footer \"Total Tasks: N\" text stay as well, or be removed once the badge is added?"
+  ],
+  "surfaces": [
+    "ui"
+  ],
+  "rescoped": false,
+  "follow_ups": [],
+  "agent": {
+    "model": "claude-sonnet-5-5",
+    "num_turns": 5,
+    "duration_ms": 9290,
+    "total_cost_usd": 0.0248887
+  }
+}
