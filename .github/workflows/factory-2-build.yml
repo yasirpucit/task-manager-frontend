@@ -220,8 +220,10 @@ jobs:
           BODY=$(printf '%s\n\nChecks passed in agent session: %s\n\nCloses #%s\n' "$SUMMARY" "$CHECKS" "$ISSUE")
 
           if [ "$MODE" = "new" ]; then
-            if gh pr view "$BRANCH" >/dev/null 2>&1; then
-              gh pr edit "$BRANCH" --body "$BODY" --add-label "factory:in-review"
+            # Only an open PR counts: a merged or closed one from an earlier run must not be reused.
+            OPEN_PR=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+            if [ -n "$OPEN_PR" ]; then
+              gh pr edit "$OPEN_PR" --body "$BODY" --add-label "factory:in-review"
             else
               gh pr create --base "$BASE" --head "$BRANCH" --title "$TITLE" --body "$BODY" --label "factory" --label "factory:in-review"
             fi
