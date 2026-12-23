@@ -1,0 +1,22 @@
+{
+  "issue": 50,
+  "stage": "intake",
+  "round": null,
+  "timestamp": "2026-12-23T06:49:28Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/51269501369",
+  "decision": "ready",
+  "risk": "medium",
+  "surfaces": [
+    "ui"
+  ],
+  "rescoped": false,
+  "follow_ups": [],
+  "reason": "The reporter answered the open questions. They want a colored badge next to the \"Tasks\" heading with the text \"Total: {count}\", and they want the footer total removed. Risk is medium because the change reverts the shared DataTable (also used by Users). The badge color wasn't specified, so the spec uses the primary brand token.",
+  "spec": "**Goal**: On the Tasks page, show the total task count as a colored badge reading \"Total: N\" next to the \"Tasks\" heading, and remove the total from the table footer.\n\n**Acceptance criteria**\n1. A badge with the text \"Total: N\" is shown next to the \"Tasks\" h1. N is `pagination.total` from the API (the overall total, not the rows on the current page). The badge has a colored background and rounded pill or box styling.\n2. The h1's accessible name is exactly \"Tasks\". The badge is a sibling element placed beside the h1, not inside it.\n3. With 12 tasks over 2 pages and a page size of 10, the badge shows \"Total: 12\".\n4. The badge is not shown until the first tasks fetch has completed. It shows \"Total: 0\" for an empty list only if that is simple. Otherwise, hide it when there are no tasks. The builder picks one and the test asserts that choice. Preferred choice: hide it while loading and show it once loaded, including \"Total: 0\".\n5. The table footer no longer shows any total text. The \"Total Tasks: N\" text is gone from the Tasks page.\n6. The DataTable `pagination` prop no longer has `total` or `totalLabel`. The footer layout goes back to \"Rows per page\" on the left and the page buttons on the right. The Users table is unchanged.\n\n**Plan**\n- `src/components/common/dataTable.tsx`: remove the optional `total` and `totalLabel` from the `pagination` prop type, and remove the total `<span>` in the footer. Keep the \"Rows per page\" group and the page buttons as they are.\n- `src/pages/Tasks.tsx`:\n  - Remove `total` and `totalLabel` from the DataTable `pagination` prop.\n  - In the header, put the h1 and the badge in a `flex items-center gap-3` row. Use a `<span>` with classes such as `inline-flex items-center rounded-full bg-primary/10 text-primary px-3 py-1 text-sm font-semibold`, using the existing HSL tokens and `cn()` if needed.\n  - Badge text: `` `Total: ${pagination.total ?? 0}` ``.\n  - Render the badge only once the initial load is done (see criterion 4).\n  - Keep the subtitle paragraph below the heading row.\n  - Don't use hardcoded colors.\n\n**Tests to add or update**\n- `src/pages/__tests__/Tasks.test.tsx`: replace the \"total task count in the table footer\" describe block.\n  - The heading has the name \"Tasks\".\n  - `findByText(\"Total: 12\")` appears when the API returns total 12 over 2 pages. The count is the overall total, not the row count.\n  - The badge is outside the h1.\n  - No \"Total Tasks\" text is in the footer.\n  - The empty and loading behavior matches the choice in criterion 4.\n- `src/components/common/__tests__/DataTable.test.tsx`: remove the tests \"shows the total on the left of the footer when total is passed\" and \"does not show a total when total is not passed\", or replace them with one test that no total text is rendered. Remove `total` and `totalLabel` from the test helper if they are used there.\n- Check that `src/pages/__tests__/Users.test.tsx` still passes.\n\n**Out of scope**\n- A total badge on the Users page.\n- Any change to the dashboard or the API.\n- Other restyling of the pagination or the header.\n- Configurable badge colors.",
+  "agent": {
+    "model": "claude-sonnet-5-5",
+    "num_turns": 6,
+    "duration_ms": 14067,
+    "total_cost_usd": 0.0473332
+  }
+}
