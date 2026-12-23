@@ -35,7 +35,7 @@ jobs:
     steps:
       - name: Mint factory app token
         id: app
-        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2.2.2
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.FACTORY_APP_CLIENT_ID }}
           private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
@@ -88,7 +88,7 @@ jobs:
             echo "branch=$HEAD" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.proof.outputs.ok == 'true'
         with:
           fetch-depth: 0
@@ -141,7 +141,7 @@ jobs:
           fi
 
       # EDIT: install your project's dependencies so the agent can run tests.
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: steps.proof.outputs.ok == 'true'
         with:
           node-version: 22.22.3
