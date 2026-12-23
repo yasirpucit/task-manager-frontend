@@ -1,0 +1,22 @@
+{
+  "issue": 58,
+  "stage": "intake",
+  "round": null,
+  "timestamp": "2026-12-23T11:22:23Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/51319731021",
+  "decision": "ready",
+  "risk": "low",
+  "spec": "## Goal\nThe Users screen subtitle reads \"Manage Your Users\" instead of \"Manage team members and permissions\".\n\n## Acceptance criteria\n1. The subtitle `<p>` under the Users page heading shows exactly \"Manage Your Users\".\n2. The page heading is unchanged.\n3. The old text \"Manage team members and permissions\" no longer appears on the page.\n\n## Plan\n- `src/pages/Users.tsx` (~line 218): change the subtitle text to \"Manage Your Users\". Make no other changes.\n\n## Tests to add or update\n- `src/pages/__tests__/Users.test.tsx`: add a test that renders the page and asserts `getByText(\"Manage Your Users\")` is present and the old text is absent. Check the existing tests and any `e2e/` specs for the old string and update them.\n\n## Out of scope\n- Changing the heading.\n- Any other copy changes.",
+  "reason": "The copy is settled by the human's answer: subtitle \"Manage Your Users\", heading unchanged. It is a one-line text change in `src/pages/Users.tsx`, with a test.",
+  "surfaces": [
+    "ui"
+  ],
+  "rescoped": false,
+  "follow_ups": [],
+  "agent": {
+    "model": "claude-sonnet-5-5",
+    "num_turns": 5,
+    "duration_ms": 6074,
+    "total_cost_usd": 0.0158055
+  }
+}
