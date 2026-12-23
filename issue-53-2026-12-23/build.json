@@ -1,0 +1,22 @@
+{
+  "issue": 53,
+  "stage": "build",
+  "round": null,
+  "timestamp": "2026-12-23T08:05:34Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/51282265258",
+  "mode": "new",
+  "pr": 54,
+  "files_changed": 4,
+  "lines_added": 49,
+  "lines_removed": 46,
+  "status": "done",
+  "pr_title": "Show total task count as a badge beside the Tasks heading",
+  "summary": "The total task count now shows as a small \"Total: {count}\" badge next to the \"Tasks\" heading, and I removed it from the table footer. `bash scripts/checks.sh` passed: lint, all 123 tests and the build.\n\n**What changed**\n- **`src/pages/Tasks.tsx`:** the heading and the new badge sit side by side on the same line. The badge is a small, rounded, muted-colour pill (`text-xs font-medium rounded-full bg-muted text-muted-foreground px-2.5 py-0.5`), so it reads clearly without competing with the heading. The number is the overall total from the API, not the rows on the current page. The badge is outside the heading, so screen readers still announce the heading as just \"Tasks\". I also stopped passing the count to the table.\n- **When the badge is hidden:** while tasks are loading, when loading fails, and when there are no tasks. This matches how the footer count behaved before.\n- **`src/components/common/dataTable.tsx`:** removed the optional `total`/`totalLabel` settings and the footer text that displayed them. Only the Tasks page used them; I searched the code to confirm. \"Rows per page\" and the page buttons are unchanged, and the Users page is unaffected.\n\n**Tests**\n- **`Tasks.test.tsx`:** I replaced the old footer-count tests. The new ones check that:\n  - \"Total: 12\" appears for 12 tasks spread over two pages, with the small muted pill styling.\n  - The badge sits beside the heading, not inside it or in the footer.\n  - The footer has no \"Total\" text.\n  - The heading is still announced as \"Tasks\".\n  - The badge doesn't appear while loading, with no tasks, or after a failed load.\n- **`DataTable.test.tsx`:** I swapped the two old total tests for one that checks the footer shows no total.",
+  "checks_passed": true,
+  "agent": {
+    "model": "claude-opus-5-5",
+    "num_turns": 21,
+    "duration_ms": 57663,
+    "total_cost_usd": 0.46970209999999996
+  }
+}
