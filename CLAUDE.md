@@ -109,3 +109,6 @@ Factory - Board and the review workflow mirror each ticket's station to the
 'Software Factory' project via .github/factory/board.sh. Columns: Intake,
 Building, Checking, Reviewing, Ready to merge, Closed; "Waiting on you" is set
 only when a human must act, "Outcome" only in Closed.
+Records go to the factory-reports branch, one folder per ticket. "Factory -
+Report" runs .github/factory/build_report.py when a factory issue closes: it
+writes REPORT.md in the ticket's folder and rebuilds INDEX.md at the root.

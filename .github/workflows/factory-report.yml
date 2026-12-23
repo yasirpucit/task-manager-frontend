@@ -1,0 +1,140 @@
+# Builds the final report of a factory ticket on the factory-reports branch:
+# issue-<N>-<date>/REPORT.md and INDEX.md at the root, with
+# .github/factory/build_report.py from the default branch.
+# Runs when a factory issue is closed, or by hand for one issue or "all".
+# It never affects the factory: the job is continue-on-error and only commits
+# REPORT.md and INDEX.md.
+name: "Factory - Report"
+
+on:
+  issues:
+    types: [closed]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: 'Issue number, or "all"'
+        required: true
+        default: all
+
+permissions:
+  contents: read
+
+# record.sh writes to the same branch; one report run at a time.
+concurrency:
+  group: factory-reports
+  cancel-in-progress: false
+
+jobs:
+  report:
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      contains(github.event.issue.labels.*.name, 'factory')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    steps:
+      - name: Mint factory app token
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.FACTORY_APP_CLIENT_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+
+      - name: Get the report script from the default branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          path: main
+          sparse-checkout: .github/factory
+          persist-credentials: false
+
+      - name: Check out factory-reports
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: factory-reports
+          path: reports
+          fetch-depth: 0
+          token: ${{ steps.app.outputs.token }}
+
+      - name: Get issue facts
+        id: facts
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          EVENT_ISSUE: ${{ github.event.issue.number }}
+          INPUT_ISSUE: ${{ inputs.issue }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = issues ]; then
+            TARGET=$EVENT_ISSUE
+          else
+            TARGET=$(tr -d '[:space:]' <<<"$INPUT_ISSUE")
+          fi
+          if [ "${TARGET,,}" = all ]; then
+            ISSUES=$(find reports -maxdepth 1 -type d -name 'issue-*' -printf '%f\n' \
+              | sed -E 's/^issue-([0-9]+).*/\1/' | sort -un)
+            echo "target=--all" >> "$GITHUB_OUTPUT"
+          elif [[ "$TARGET" =~ ^[0-9]+$ ]]; then
+            ISSUES=$TARGET
+            echo "target=$TARGET" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::issue must be a number or \"all\", got '$TARGET'"
+            exit 1
+          fi
+
+          # One object per issue: title, state, stateReason, url, and its merged factory PR.
+          : > "$RUNNER_TEMP/facts.jsonl"
+          for N in $ISSUES; do
+            if ! ISSUE_JSON=$(gh issue view "$N" --json number,title,state,stateReason,url); then
+              echo "::warning::could not read issue #$N, reporting it without facts"
+              continue
+            fi
+            MERGED=$(gh pr list --head "factory/issue-$N" --state merged --json number \
+              --jq 'map(.number) | max // empty')
+            jq -c --arg merged "$MERGED" '. + {merged_pr: ($merged | tonumber? // null)}' \
+              <<<"$ISSUE_JSON" >> "$RUNNER_TEMP/facts.jsonl"
+          done
+          jq -s '.' "$RUNNER_TEMP/facts.jsonl" > "$RUNNER_TEMP/facts.json"
+
+      - name: Build the reports
+        env:
+          TARGET: ${{ steps.facts.outputs.target }}
+          FACTORY_TIMEZONE: ${{ vars.FACTORY_TIMEZONE || 'UTC' }}
+        run: python3 main/.github/factory/build_report.py reports "$TARGET" --facts "$RUNNER_TEMP/facts.json"
+
+      - name: Commit and push the reports
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+          TARGET: ${{ steps.facts.outputs.target }}
+        working-directory: reports
+        run: |
+          set -euo pipefail
+          BOT="${APP_SLUG}[bot]"
+          BOT_ID=$(gh api "/users/${BOT}" --jq .id)
+          git config user.name "$BOT"
+          git config user.email "${BOT_ID}+${BOT}@users.noreply.github.com"
+
+          # Only the generated files: never a record.
+          git add -- INDEX.md ':(glob)issue-*/REPORT.md'
+          if git diff --cached --quiet; then
+            echo "Reports unchanged, nothing to commit."
+            exit 0
+          fi
+          git commit -m "report: ${TARGET/--all/all issues}"
+
+          # record.sh may have pushed in the meantime: rebase and retry.
+          for ATTEMPT in 1 2 3; do
+            if git pull --rebase origin factory-reports && git push origin HEAD:factory-reports; then
+              exit 0
+            fi
+            echo "Push attempt $ATTEMPT failed, retrying."
+            sleep $((ATTEMPT * 5))
+          done
+          echo "::warning::could not push the reports after 3 attempts"
+          exit 1
