@@ -36,9 +36,6 @@ interface DataTableProps<T> {
     totalPages: number;
     skip: number;
     limit: number;
-    // Optional overall record count shown in the footer, e.g. "Total Tasks: 12".
-    total?: number;
-    totalLabel?: string;
     setPagination: React.Dispatch<
       React.SetStateAction<{ skip: number; limit: number }>
     >;
@@ -108,13 +105,8 @@ export function DataTable<T>({
       {/* Pagination Section */}
       {pagination && data.length > 0 && !loading && (
         <div className="flex items-center justify-between gap-4 p-4 border-t">
-          {/* Total count + rows per page */}
+          {/* Rows per page */}
           <div className="flex items-center gap-4">
-            {pagination.total !== undefined && (
-              <span className="text-sm text-muted-foreground whitespace-nowrap">
-                {`${pagination.totalLabel ?? "Total"}: ${pagination.total}`}
-              </span>
-            )}
             <div className="flex items-center gap-2">
               <label
                 htmlFor={pageSizeId}

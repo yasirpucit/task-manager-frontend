@@ -239,8 +239,8 @@ describe("Tasks page", () => {
     });
   });
 
-  describe("total task count in the table footer", () => {
-    it("shows the overall total next to the pagination, not the rows on the current page", async () => {
+  describe("total task count badge beside the heading", () => {
+    it("shows the overall total beside the heading, not the rows on the current page", async () => {
       mockedTasksApi.getTasks.mockImplementation(() =>
         resolved({
           data: {
@@ -257,13 +257,27 @@ describe("Tasks page", () => {
       );
       renderTasks();
 
-      const total = await screen.findByText("Total Tasks: 12");
+      const badge = await screen.findByText("Total: 12");
       expect(mockedTasksApi.getTasks).toHaveBeenCalledTimes(1);
 
-      // Same footer row as "Rows per page" and the page buttons.
+      // Small muted pill, a sibling of the h1 on the same row.
+      expect(badge).toHaveClass(
+        "text-xs",
+        "font-medium",
+        "rounded-full",
+        "bg-muted",
+        "text-muted-foreground"
+      );
+      const heading = screen.getByRole("heading", { level: 1 });
+      expect(heading).not.toContainElement(badge);
+      expect(badge.parentElement).toBe(heading.parentElement);
+      expect(badge.parentElement).toHaveClass("flex", "items-center");
+
+      // Not in the table footer, which keeps its own controls.
       const footer = screen.getByRole("button", { name: "<" }).parentElement
         ?.parentElement as HTMLElement;
-      expect(footer).toContainElement(total);
+      expect(footer).not.toContainElement(badge);
+      expect(footer).not.toHaveTextContent(/Total/);
       expect(
         within(footer).getByRole("combobox", { name: "Rows per page" })
       ).toBeInTheDocument();
@@ -272,14 +286,24 @@ describe("Tasks page", () => {
       ).toBeInTheDocument();
     });
 
-    it("keeps the heading as just 'Tasks' with no count", async () => {
+    it("keeps the heading's accessible name as 'Tasks'", async () => {
       renderTasks();
       await rowFor("Write report");
+      expect(await screen.findByText("Total: 2")).toBeInTheDocument();
 
       const heading = screen.getByRole("heading", { level: 1 });
       expect(heading).toHaveAccessibleName("Tasks");
-      expect(heading).toHaveTextContent(/^Tasks$/);
       expect(heading).toHaveClass("text-3xl", "font-bold", "text-foreground");
+    });
+
+    it("does not show the count when loading fails", async () => {
+      mockedTasksApi.getTasks.mockImplementation(() =>
+        Promise.reject(apiError("Database unavailable"))
+      );
+      renderTasks();
+
+      await screen.findByText("Failed to load tasks");
+      expect(screen.queryByText(/^Total:/)).not.toBeInTheDocument();
     });
 
     it("does not show the count when there are no tasks", async () => {
@@ -289,7 +313,7 @@ describe("Tasks page", () => {
       renderTasks();
 
       await screen.findByText("No tasks available");
-      expect(screen.queryByText(/Total Tasks/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Total/)).not.toBeInTheDocument();
       expect(screen.getByRole("heading", { level: 1 })).toHaveAccessibleName(
         "Tasks"
       );
@@ -302,7 +326,7 @@ describe("Tasks page", () => {
       renderTasks();
 
       expect(await screen.findByText("Loading...")).toBeInTheDocument();
-      expect(screen.queryByText(/Total Tasks/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Total/)).not.toBeInTheDocument();
     });
   });
 

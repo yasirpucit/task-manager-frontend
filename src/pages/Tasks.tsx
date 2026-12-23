@@ -239,12 +239,22 @@ export default function Tasks() {
 
   const currentPage = Math.floor(pagination.skip / pagination.limit) + 1;
   const totalPages = pagination.totalPages;
+  // Overall count from the API, shown beside the heading once tasks load.
+  const showTotal =
+    !tasksLoading && tasks.length > 0 && typeof pagination.total === "number";
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-foreground">Tasks</h1>
+          <div className="flex items-center gap-3">
+            <h1 className="text-3xl font-bold text-foreground">Tasks</h1>
+            {showTotal && (
+              <span className="inline-flex items-center whitespace-nowrap rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+                {`Total: ${pagination.total}`}
+              </span>
+            )}
+          </div>
           <p className="text-muted-foreground mt-1">
             Manage and track all your tasks
           </p>
@@ -281,8 +291,6 @@ export default function Tasks() {
             totalPages,
             skip: pagination.skip,
             limit: pagination.limit,
-            total: pagination.total ?? 0,
-            totalLabel: "Total Tasks",
             setPagination,
           }}
           columns={[
