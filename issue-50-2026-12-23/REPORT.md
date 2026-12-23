@@ -7,41 +7,41 @@
 | Outcome | Merged |
 | Risk | medium |
 | Review rounds | 1 |
-| Started | 23 Dec 2026, 06:36 (UTC) |
-| Finished | 23 Dec 2026, 06:51 (UTC) |
+| Started | 23 Dec 2026, 09:36 (Asia/Qatar) |
+| Finished | 23 Dec 2026, 09:51 (Asia/Qatar) |
 | Total time | 15 min 22 s |
 | Cost | $1.23, estimated API-equivalent cost (not billed on the Pro plan) |
 
-## Timeline (UTC)
+## Timeline (Asia/Qatar)
 
 | Time | Stage | Round | Result | Run |
 |---|---|---|---|---|
-| 23 Dec 2026, 06:36 | intake | – | ready (risk medium) | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51267322565) |
-| 23 Dec 2026, 06:38 | build (new) | – | done, 4 files, +106/-51 | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51267450679) |
-| 23 Dec 2026, 06:39 | gate | 1 | checks passed | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51267763686) |
-| 23 Dec 2026, 06:41 | review | 1 | approve -> human | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51267763686) |
-| 23 Dec 2026, 06:45 | intake | – | needs_human: 4 questions | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51268938642) |
-| 23 Dec 2026, 06:49 | intake | – | ready (risk medium) | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51269501369) |
-| 23 Dec 2026, 06:51 | build (new) | – | done, 4 files, +83/-104 | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51269629947) |
+| 23 Dec 2026, 09:36 | intake | – | ready (risk medium) | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51267322565) |
+| 23 Dec 2026, 09:38 | build (new) | – | done, 4 files, +106/-51 | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51267450679) |
+| 23 Dec 2026, 09:39 | gate | 1 | checks passed | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51267763686) |
+| 23 Dec 2026, 09:41 | review | 1 | approve -> human | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51267763686) |
+| 23 Dec 2026, 09:45 | intake | – | needs_human: 4 questions | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51268938642) |
+| 23 Dec 2026, 09:49 | intake | – | ready (risk medium) | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51269501369) |
+| 23 Dec 2026, 09:51 | build (new) | – | done, 4 files, +83/-104 | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51269629947) |
 
 ## Intake
 
 | Time | Decision | Risk | Questions | Rescoped |
 |---|---|---|---|---|
-| 23 Dec 2026, 06:36 | ready | medium | 0 | no |
-| 23 Dec 2026, 06:45 | needs_human | low | 4 | no |
-| 23 Dec 2026, 06:49 | ready | medium | 0 | no |
+| 23 Dec 2026, 09:36 | ready | medium | 0 | no |
+| 23 Dec 2026, 09:45 | needs_human | low | 4 | no |
+| 23 Dec 2026, 09:49 | ready | medium | 0 | no |
 
 **Questions asked:**
 
-- 23 Dec 2026, 06:45: Is the current footer text "Total Tasks: N" what you wanted, or do you still want a colored badge/pill next to the "Tasks" heading (close this ticket if the footer is fine)?
-- 23 Dec 2026, 06:45: If you want a badge, which color should it use? Options: primary (brand), muted (gray) or success (green).
-- 23 Dec 2026, 06:45: Should the badge show only the number (e.g. "12") or a label like "12 tasks"?
-- 23 Dec 2026, 06:45: Should the footer "Total Tasks: N" text stay as well, or be removed once the badge is added?
+- 23 Dec 2026, 09:45: Is the current footer text "Total Tasks: N" what you wanted, or do you still want a colored badge/pill next to the "Tasks" heading (close this ticket if the footer is fine)?
+- 23 Dec 2026, 09:45: If you want a badge, which color should it use? Options: primary (brand), muted (gray) or success (green).
+- 23 Dec 2026, 09:45: Should the badge show only the number (e.g. "12") or a label like "12 tasks"?
+- 23 Dec 2026, 09:45: Should the footer "Total Tasks: N" text stay as well, or be removed once the badge is added?
 
 **Reason (ready):** The reporter answered the open questions. They want a colored badge next to the "Tasks" heading with the text "Total: {count}", and they want the footer total removed. Risk is medium because the change reverts the shared DataTable (also used by Users). The badge color wasn't specified, so the spec uses the primary brand token.
 
-<details><summary>Final spec (23 Dec 2026, 06:49)</summary>
+<details><summary>Final spec (23 Dec 2026, 09:49)</summary>
 
 **Goal**: On the Tasks page, show the total task count as a colored badge reading "Total: N" next to the "Tasks" heading, and remove the total from the table footer.
 
@@ -83,7 +83,7 @@
 
 ## Round 1
 
-**Build (new), 23 Dec 2026, 06:38:** done, 4 files, +106/-51 · Move total task count from heading to table footer  
+**Build (new), 23 Dec 2026, 09:38:** done, 4 files, +106/-51 · Move total task count from heading to table footer  
 Checks in the agent session: passed.
 <details><summary>Build summary</summary>
 
@@ -105,9 +105,9 @@ The Tasks heading now reads just "Tasks". The total ("Total Tasks: N") shows in 
 
 </details>
 
-**Checks, 23 Dec 2026, 06:39:** checks passed
+**Checks, 23 Dec 2026, 09:39:** checks passed
 
-### Review (23 Dec 2026, 06:41)
+### Review (23 Dec 2026, 09:41)
 
 Routing: code (sonnet), tests (sonnet); skipped: security (risk medium)
 
@@ -168,7 +168,7 @@ The Tasks heading is now plain "Tasks". The DataTable footer shows "Total Tasks:
 
 ## Builds after the last review
 
-**Build (new), 23 Dec 2026, 06:51:** done, 4 files, +83/-104 · Show total task count as a badge next to the Tasks heading  
+**Build (new), 23 Dec 2026, 09:51:** done, 4 files, +83/-104 · Show total task count as a badge next to the Tasks heading  
 Checks in the agent session: passed.
 <details><summary>Build summary</summary>
 
@@ -198,14 +198,14 @@ Cost is the estimated API-equivalent cost (not billed on the Pro plan).
 
 | Time | Run | Model | Turns | Duration | Cost |
 |---|---|---|---|---|---|
-| 23 Dec 2026, 06:36 | intake | claude-sonnet-5-5 | 7 | 12 s | $0.08 |
-| 23 Dec 2026, 06:38 | build (new) | claude-opus-5-5 | 16 | 1 min 10 s | $0.43 |
-| 23 Dec 2026, 06:41 | reviewer: code | claude-sonnet-5-5 | 4 | 7 s | $0.06 |
-| 23 Dec 2026, 06:41 | reviewer: tests | claude-sonnet-5-5 | 4 | 8 s | $0.06 |
-| 23 Dec 2026, 06:41 | approver | claude-sonnet-5-5 | 7 | 5 s | $0.05 |
-| 23 Dec 2026, 06:45 | intake | claude-sonnet-5-5 | 5 | 9 s | $0.02 |
-| 23 Dec 2026, 06:49 | intake | claude-sonnet-5-5 | 6 | 14 s | $0.05 |
-| 23 Dec 2026, 06:51 | build (new) | claude-opus-5-5 | 23 | 1 min 31 s | $0.48 |
+| 23 Dec 2026, 09:36 | intake | claude-sonnet-5-5 | 7 | 12 s | $0.08 |
+| 23 Dec 2026, 09:38 | build (new) | claude-opus-5-5 | 16 | 1 min 10 s | $0.43 |
+| 23 Dec 2026, 09:41 | reviewer: code | claude-sonnet-5-5 | 4 | 7 s | $0.06 |
+| 23 Dec 2026, 09:41 | reviewer: tests | claude-sonnet-5-5 | 4 | 8 s | $0.06 |
+| 23 Dec 2026, 09:41 | approver | claude-sonnet-5-5 | 7 | 5 s | $0.05 |
+| 23 Dec 2026, 09:45 | intake | claude-sonnet-5-5 | 5 | 9 s | $0.02 |
+| 23 Dec 2026, 09:49 | intake | claude-sonnet-5-5 | 6 | 14 s | $0.05 |
+| 23 Dec 2026, 09:51 | build (new) | claude-opus-5-5 | 23 | 1 min 31 s | $0.48 |
 | **Total** | 8 runs | | 72 | 3 min 35 s | **$1.23** |
 
 <!-- factory-report-summary {"issue": 50, "folder": "issue-50-2026-12-23", "title": "Total Task Count Updation", "url": "https://github.com/yasirpucit/task-manager-frontend/issues/50", "pr": 51, "pr_url": "https://github.com/yasirpucit/task-manager-frontend/pull/51", "outcome": "Merged", "risk": "medium", "rounds": 1, "started": "2026-12-23T06:36:23+00:00", "finished": "2026-12-23T06:51:45+00:00", "cost": 1.2337, "has_report": true} -->

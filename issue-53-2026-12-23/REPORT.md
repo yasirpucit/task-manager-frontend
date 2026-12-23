@@ -7,37 +7,37 @@
 | Outcome | Merged |
 | Risk | low |
 | Review rounds | 2 |
-| Started | 23 Dec 2026, 08:03 (UTC) |
-| Finished | 23 Dec 2026, 08:21 (UTC) |
+| Started | 23 Dec 2026, 11:03 (Asia/Qatar) |
+| Finished | 23 Dec 2026, 11:21 (Asia/Qatar) |
 | Total time | 17 min 28 s |
 | Cost | $1.14, estimated API-equivalent cost (not billed on the Pro plan) |
 
-## Timeline (UTC)
+## Timeline (Asia/Qatar)
 
 | Time | Stage | Round | Result | Run |
 |---|---|---|---|---|
-| 23 Dec 2026, 08:03 | intake | – | ready (risk low) | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51282133113) |
-| 23 Dec 2026, 08:05 | build (new) | – | done, 4 files, +49/-46 | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51282265258) |
-| 23 Dec 2026, 08:06 | gate | 1 | checks passed | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51282606456) |
-| 23 Dec 2026, 08:07 | review | 1 | approve -> human | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51282606456) |
-| 23 Dec 2026, 08:13 | intake | – | ready (risk low) | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51283870837) |
-| 23 Dec 2026, 08:14 | build (new) | – | done, 2 files, +10/-4 | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51283991401) |
-| 23 Dec 2026, 08:15 | gate | 1 | checks passed | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51284245653) |
-| 23 Dec 2026, 08:16 | review | 1 | approve -> human | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51284245653) |
-| 23 Dec 2026, 08:19 | build (fix) | 1 | done, 3 files, +19/-6 | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51284776670) |
-| 23 Dec 2026, 08:20 | gate | 2 | checks passed | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51285061741) |
-| 23 Dec 2026, 08:21 | review | 2 | approve -> human | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51285061741) |
+| 23 Dec 2026, 11:03 | intake | – | ready (risk low) | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51282133113) |
+| 23 Dec 2026, 11:05 | build (new) | – | done, 4 files, +49/-46 | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51282265258) |
+| 23 Dec 2026, 11:06 | gate | 1 | checks passed | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51282606456) |
+| 23 Dec 2026, 11:07 | review | 1 | approve -> human | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51282606456) |
+| 23 Dec 2026, 11:13 | intake | – | ready (risk low) | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51283870837) |
+| 23 Dec 2026, 11:14 | build (new) | – | done, 2 files, +10/-4 | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51283991401) |
+| 23 Dec 2026, 11:15 | gate | 1 | checks passed | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51284245653) |
+| 23 Dec 2026, 11:16 | review | 1 | approve -> human | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51284245653) |
+| 23 Dec 2026, 11:19 | build (fix) | 1 | done, 3 files, +19/-6 | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51284776670) |
+| 23 Dec 2026, 11:20 | gate | 2 | checks passed | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51285061741) |
+| 23 Dec 2026, 11:21 | review | 2 | approve -> human | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51285061741) |
 
 ## Intake
 
 | Time | Decision | Risk | Questions | Rescoped |
 |---|---|---|---|---|
-| 23 Dec 2026, 08:03 | ready | low | 0 | no |
-| 23 Dec 2026, 08:13 | ready | low | 0 | no |
+| 23 Dec 2026, 11:03 | ready | low | 0 | no |
+| 23 Dec 2026, 11:13 | ready | low | 0 | no |
 
 **Reason (ready):** The goal and acceptance criteria are clear and testable. The change is confined to Tasks.tsx and dataTable.tsx. It follows existing patterns, adds no packages, and is well under 200 lines. The earlier spec used muted colors, which contradicts the ticket's explicit color criterion. This version fixes that by using `bg-purple-100`, which is the class the Dashboard Completion Rate icon uses.
 
-<details><summary>Final spec (23 Dec 2026, 08:13)</summary>
+<details><summary>Final spec (23 Dec 2026, 11:13)</summary>
 
 #### Goal
 On the Tasks page, show the overall task count as a small "Total: {count}" badge to the right of the "Tasks" heading, and remove the count from the table footer.
@@ -80,7 +80,7 @@ On the Tasks page, show the overall task count as a small "Total: {count}" badge
 
 ## Round 1
 
-**Build (new), 23 Dec 2026, 08:05:** done, 4 files, +49/-46 · Show total task count as a badge beside the Tasks heading  
+**Build (new), 23 Dec 2026, 11:05:** done, 4 files, +49/-46 · Show total task count as a badge beside the Tasks heading  
 Checks in the agent session: passed.
 <details><summary>Build summary</summary>
 
@@ -102,7 +102,7 @@ The total task count now shows as a small "Total: {count}" badge next to the "Ta
 
 </details>
 
-**Build (new), 23 Dec 2026, 08:14:** done, 2 files, +10/-4 · Use purple background for the Tasks total badge  
+**Build (new), 23 Dec 2026, 11:14:** done, 2 files, +10/-4 · Use purple background for the Tasks total badge  
 Checks in the agent session: passed.
 <details><summary>Build summary</summary>
 
@@ -118,11 +118,11 @@ Most of this ticket was already done by an earlier merged PR (#54): the badge al
 
 </details>
 
-**Checks, 23 Dec 2026, 08:06:** checks passed
+**Checks, 23 Dec 2026, 11:06:** checks passed
 
-**Checks, 23 Dec 2026, 08:15:** checks passed
+**Checks, 23 Dec 2026, 11:15:** checks passed
 
-### Review, attempt 1 (23 Dec 2026, 08:07)
+### Review, attempt 1 (23 Dec 2026, 11:07)
 
 Routing: code (sonnet); skipped: tests, security (risk low)
 
@@ -152,7 +152,7 @@ VERDICT: pass
 
 The Tasks page now shows a "Total: N" pill beside the h1, and the footer count is gone. The code reviewer found no blockers and passed it. The change also meets the spec's hidden-state, h1 accessible-name and other-consumer criteria. It adds no new API fields or packages. The diff touches the shared DataTable component (removing the optional total props), so I rated risk medium instead of low. A grep found no other consumers of those props. Security and test reviewers were skipped for the low-risk routing. The tests were updated in the diff, but I didn't run them. The two nits (a redundant typeof check, and the badge flickering on page change) are non-blocking.
 
-### Review, attempt 2 (23 Dec 2026, 08:16)
+### Review, attempt 2 (23 Dec 2026, 11:16)
 
 Routing: code (sonnet); skipped: tests, security (risk low)
 
@@ -183,7 +183,7 @@ Small change (14 lines) in Tasks.tsx and its test. It switches the "Total: N" ba
 
 ## Round 2
 
-**Build (fix), 23 Dec 2026, 08:19:** done, 3 files, +19/-6 · Comment the Tasks total badge and DataTable footer  
+**Build (fix), 23 Dec 2026, 11:19:** done, 3 files, +19/-6 · Comment the Tasks total badge and DataTable footer  
 Checks in the agent session: passed.
 <details><summary>Build summary</summary>
 
@@ -199,9 +199,9 @@ As requested in the review, I added code comments to the code written for this t
 
 </details>
 
-**Checks, 23 Dec 2026, 08:20:** checks passed
+**Checks, 23 Dec 2026, 11:20:** checks passed
 
-### Review (23 Dec 2026, 08:21)
+### Review (23 Dec 2026, 11:21)
 
 Routing: code (sonnet); skipped: tests, security (risk low)
 
@@ -238,17 +238,17 @@ Cost is the estimated API-equivalent cost (not billed on the Pro plan).
 
 | Time | Run | Model | Turns | Duration | Cost |
 |---|---|---|---|---|---|
-| 23 Dec 2026, 08:03 | intake | claude-sonnet-5-5 | 6 | 14 s | $0.08 |
-| 23 Dec 2026, 08:05 | build (new) | claude-opus-5-5 | 21 | 58 s | $0.47 |
-| 23 Dec 2026, 08:07 | reviewer: code | claude-sonnet-5-5 | 5 | 8 s | $0.06 |
-| 23 Dec 2026, 08:07 | approver | claude-sonnet-5-5 | 7 | 5 s | $0.05 |
-| 23 Dec 2026, 08:13 | intake | claude-sonnet-5-5 | 4 | 10 s | $0.03 |
-| 23 Dec 2026, 08:14 | build (new) | claude-opus-5-5 | 9 | 41 s | $0.21 |
-| 23 Dec 2026, 08:16 | reviewer: code | claude-sonnet-5-5 | 4 | 5 s | $0.02 |
-| 23 Dec 2026, 08:16 | approver | claude-sonnet-5-5 | 8 | 5 s | $0.02 |
-| 23 Dec 2026, 08:19 | build (fix) | claude-opus-5-5 | 10 | 37 s | $0.15 |
-| 23 Dec 2026, 08:21 | reviewer: code | claude-sonnet-5-5 | 4 | 7 s | $0.03 |
-| 23 Dec 2026, 08:21 | approver | claude-sonnet-5-5 | 8 | 5 s | $0.03 |
+| 23 Dec 2026, 11:03 | intake | claude-sonnet-5-5 | 6 | 14 s | $0.08 |
+| 23 Dec 2026, 11:05 | build (new) | claude-opus-5-5 | 21 | 58 s | $0.47 |
+| 23 Dec 2026, 11:07 | reviewer: code | claude-sonnet-5-5 | 5 | 8 s | $0.06 |
+| 23 Dec 2026, 11:07 | approver | claude-sonnet-5-5 | 7 | 5 s | $0.05 |
+| 23 Dec 2026, 11:13 | intake | claude-sonnet-5-5 | 4 | 10 s | $0.03 |
+| 23 Dec 2026, 11:14 | build (new) | claude-opus-5-5 | 9 | 41 s | $0.21 |
+| 23 Dec 2026, 11:16 | reviewer: code | claude-sonnet-5-5 | 4 | 5 s | $0.02 |
+| 23 Dec 2026, 11:16 | approver | claude-sonnet-5-5 | 8 | 5 s | $0.02 |
+| 23 Dec 2026, 11:19 | build (fix) | claude-opus-5-5 | 10 | 37 s | $0.15 |
+| 23 Dec 2026, 11:21 | reviewer: code | claude-sonnet-5-5 | 4 | 7 s | $0.03 |
+| 23 Dec 2026, 11:21 | approver | claude-sonnet-5-5 | 8 | 5 s | $0.03 |
 | **Total** | 11 runs | | 86 | 3 min 14 s | **$1.14** |
 
 <!-- factory-report-summary {"issue": 53, "folder": "issue-53-2026-12-23", "title": "Total Tasks Count Update", "url": "https://github.com/yasirpucit/task-manager-frontend/issues/53", "pr": 55, "pr_url": "https://github.com/yasirpucit/task-manager-frontend/pull/55", "outcome": "Merged", "risk": "low", "rounds": 2, "started": "2026-12-23T08:03:38+00:00", "finished": "2026-12-23T08:21:06+00:00", "cost": 1.1416, "has_report": true} -->

@@ -7,31 +7,31 @@
 | Outcome | Merged |
 | Risk | medium |
 | Review rounds | 2 |
-| Started | 22 Dec 2026, 13:00 (UTC) |
-| Finished | 22 Dec 2026, 20:46 (UTC) |
+| Started | 22 Dec 2026, 16:00 (Asia/Qatar) |
+| Finished | 22 Dec 2026, 23:46 (Asia/Qatar) |
 | Total time | 7 h 46 min |
 | Cost | $0.61, estimated API-equivalent cost (not billed on the Pro plan) |
 
-## Timeline (UTC)
+## Timeline (Asia/Qatar)
 
 | Time | Stage | Round | Result | Run |
 |---|---|---|---|---|
-| 22 Dec 2026, 13:00 | intake | – | ready (risk low) | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51063637082) |
-| 22 Dec 2026, 13:02 | build (new) | – | done, 2 files, +207/-2 | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51063803866) |
-| 22 Dec 2026, 13:03 | gate | 1 | checks passed | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51064165478) |
-| 22 Dec 2026, 13:04 | review | 1 | approve -> human | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51064165478) |
-| 22 Dec 2026, 20:45 | gate | 2 | checks passed | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51165132158) |
-| 22 Dec 2026, 20:46 | review | 2 | approve -> human | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51165132158) |
+| 22 Dec 2026, 16:00 | intake | – | ready (risk low) | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51063637082) |
+| 22 Dec 2026, 16:02 | build (new) | – | done, 2 files, +207/-2 | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51063803866) |
+| 22 Dec 2026, 16:03 | gate | 1 | checks passed | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51064165478) |
+| 22 Dec 2026, 16:04 | review | 1 | approve -> human | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51064165478) |
+| 22 Dec 2026, 23:45 | gate | 2 | checks passed | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51165132158) |
+| 22 Dec 2026, 23:46 | review | 2 | approve -> human | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51165132158) |
 
 ## Intake
 
 | Time | Decision | Risk | Questions | Rescoped |
 |---|---|---|---|---|
-| 22 Dec 2026, 13:00 | ready | low | 0 | no |
+| 22 Dec 2026, 16:00 | ready | low | 0 | no |
 
 **Reason (ready):** The ticket is clear and small. The change is confined to the Email column in `src/pages/Users.tsx`. It uses no new packages or API changes, and the only product choice is toast copy, which the spec sets.
 
-<details><summary>Final spec (22 Dec 2026, 13:00)</summary>
+<details><summary>Final spec (22 Dec 2026, 16:00)</summary>
 
 #### Goal
 On the Users page, each row's email gets a copy icon button that copies that email to the clipboard.
@@ -69,7 +69,7 @@ On the Users page, each row's email gets a copy icon button that copies that ema
 
 ## Round 1
 
-**Build (new), 22 Dec 2026, 13:02:** done, 2 files, +207/-2 · Add copy-email button to Users table rows  
+**Build (new), 22 Dec 2026, 16:02:** done, 2 files, +207/-2 · Add copy-email button to Users table rows  
 Checks in the agent session: passed.
 <details><summary>Build summary</summary>
 
@@ -91,9 +91,9 @@ No API changes, no new packages, and no changes to `DataTable`. I didn't add the
 
 </details>
 
-**Checks, 22 Dec 2026, 13:03:** checks passed
+**Checks, 22 Dec 2026, 16:03:** checks passed
 
-### Review (22 Dec 2026, 13:04)
+### Review (22 Dec 2026, 16:04)
 
 Routing: code (sonnet); skipped: tests, security (risk low)
 
@@ -124,9 +124,9 @@ The Users page now shows a Copy icon button next to each email. The button copie
 
 ## Round 2
 
-**Checks, 22 Dec 2026, 20:45:** checks passed
+**Checks, 22 Dec 2026, 23:45:** checks passed
 
-### Review (22 Dec 2026, 20:46)
+### Review (22 Dec 2026, 23:46)
 
 Routing: code (sonnet); skipped: tests, security (risk low)
 
@@ -166,12 +166,12 @@ Cost is the estimated API-equivalent cost (not billed on the Pro plan).
 
 | Time | Run | Model | Turns | Duration | Cost |
 |---|---|---|---|---|---|
-| 22 Dec 2026, 13:00 | intake | claude-sonnet-5-5 | 7 | 14 s | $0.06 |
-| 22 Dec 2026, 13:02 | build (new) | claude-opus-5-5 | 16 | 59 s | $0.33 |
-| 22 Dec 2026, 13:04 | reviewer: code | claude-sonnet-5-5 | 6 | 8 s | $0.06 |
-| 22 Dec 2026, 13:04 | approver | claude-sonnet-5-5 | 8 | 5 s | $0.06 |
-| 22 Dec 2026, 20:46 | reviewer: code | claude-sonnet-5-5 | 4 | 6 s | $0.06 |
-| 22 Dec 2026, 20:46 | approver | claude-sonnet-5-5 | 7 | 5 s | $0.04 |
+| 22 Dec 2026, 16:00 | intake | claude-sonnet-5-5 | 7 | 14 s | $0.06 |
+| 22 Dec 2026, 16:02 | build (new) | claude-opus-5-5 | 16 | 59 s | $0.33 |
+| 22 Dec 2026, 16:04 | reviewer: code | claude-sonnet-5-5 | 6 | 8 s | $0.06 |
+| 22 Dec 2026, 16:04 | approver | claude-sonnet-5-5 | 8 | 5 s | $0.06 |
+| 22 Dec 2026, 23:46 | reviewer: code | claude-sonnet-5-5 | 4 | 6 s | $0.06 |
+| 22 Dec 2026, 23:46 | approver | claude-sonnet-5-5 | 7 | 5 s | $0.04 |
 | **Total** | 6 runs | | 48 | 1 min 37 s | **$0.61** |
 
 <!-- factory-report-summary {"issue": 48, "folder": "issue-48-2026-12-22", "title": "Copy Users Email", "url": "https://github.com/yasirpucit/task-manager-frontend/issues/48", "pr": 49, "pr_url": "https://github.com/yasirpucit/task-manager-frontend/pull/49", "outcome": "Merged", "risk": "medium", "rounds": 2, "started": "2026-12-22T13:00:24+00:00", "finished": "2026-12-22T20:46:31+00:00", "cost": 0.6093, "has_report": true} -->

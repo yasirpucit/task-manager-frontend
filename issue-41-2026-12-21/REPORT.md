@@ -7,38 +7,38 @@
 | Outcome | Merged |
 | Risk | high |
 | Review rounds | 3 |
-| Started | 21 Dec 2026, 13:38 (UTC) |
-| Finished | 22 Dec 2026, 08:14 (UTC) |
+| Started | 21 Dec 2026, 16:38 (Asia/Qatar) |
+| Finished | 22 Dec 2026, 11:14 (Asia/Qatar) |
 | Total time | 18 h 36 min |
 | Cost | $1.52, estimated API-equivalent cost (not billed on the Pro plan) |
 
-## Timeline (UTC)
+## Timeline (Asia/Qatar)
 
 | Time | Stage | Round | Result | Run |
 |---|---|---|---|---|
-| 21 Dec 2026, 13:38 | intake | – | needs_human: 4 questions | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50812883177) |
-| 21 Dec 2026, 13:57 | intake | – | ready (risk medium) | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50816284665) |
-| 21 Dec 2026, 14:01 | build (new) | – | done, 5 files, +319/-86 | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50816415516) |
-| 21 Dec 2026, 14:03 | gate | 1 | checks passed | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50817126489) |
-| 21 Dec 2026, 14:04 | review | 1 | approve -> human | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50817126489) |
-| 22 Dec 2026, 06:09 | gate | 2 | checks passed | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50987251832) |
-| 22 Dec 2026, 06:10 | review | 2 | approve -> human | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50987251832) |
-| 22 Dec 2026, 08:13 | gate | 3 | checks passed | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51007856767) |
-| 22 Dec 2026, 08:14 | review | 3 | approve -> human | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51007856767) |
+| 21 Dec 2026, 16:38 | intake | – | needs_human: 4 questions | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50812883177) |
+| 21 Dec 2026, 16:57 | intake | – | ready (risk medium) | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50816284665) |
+| 21 Dec 2026, 17:01 | build (new) | – | done, 5 files, +319/-86 | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50816415516) |
+| 21 Dec 2026, 17:03 | gate | 1 | checks passed | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50817126489) |
+| 21 Dec 2026, 17:04 | review | 1 | approve -> human | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50817126489) |
+| 22 Dec 2026, 09:09 | gate | 2 | checks passed | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50987251832) |
+| 22 Dec 2026, 09:10 | review | 2 | approve -> human | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50987251832) |
+| 22 Dec 2026, 11:13 | gate | 3 | checks passed | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51007856767) |
+| 22 Dec 2026, 11:14 | review | 3 | approve -> human | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51007856767) |
 
 ## Intake
 
 | Time | Decision | Risk | Questions | Rescoped |
 |---|---|---|---|---|
-| 21 Dec 2026, 13:38 | needs_human | medium | 4 | no |
-| 21 Dec 2026, 13:57 | ready | medium | 0 | no |
+| 21 Dec 2026, 16:38 | needs_human | medium | 4 | no |
+| 21 Dec 2026, 16:57 | ready | medium | 0 | no |
 
 **Questions asked:**
 
-- 21 Dec 2026, 13:38: Pagination is server-side today (limit 5 sent to the API as skip/limit), so there is no loaded data to page client-side. Should the selector change `limit` and re-fetch with the existing skip/limit params (no new endpoints)? Or do you want something else?
-- 21 Dec 2026, 13:38: The current page size is 5, not 10. Should the options be 10/20/50 with the default changing from 5 to 10 on Tasks and Users, or should 5 stay as the default and an option?
-- 21 Dec 2026, 13:38: Should the selector appear on every DataTable (Tasks and Users), or be opt-in per page?
-- 21 Dec 2026, 13:38: Is it fine to add a `Rows per page` select inside the DataTable that calls the existing `setPagination` with `{skip: 0, limit: n}` (this resets to page 1)?
+- 21 Dec 2026, 16:38: Pagination is server-side today (limit 5 sent to the API as skip/limit), so there is no loaded data to page client-side. Should the selector change `limit` and re-fetch with the existing skip/limit params (no new endpoints)? Or do you want something else?
+- 21 Dec 2026, 16:38: The current page size is 5, not 10. Should the options be 10/20/50 with the default changing from 5 to 10 on Tasks and Users, or should 5 stay as the default and an option?
+- 21 Dec 2026, 16:38: Should the selector appear on every DataTable (Tasks and Users), or be opt-in per page?
+- 21 Dec 2026, 16:38: Is it fine to add a `Rows per page` select inside the DataTable that calls the existing `setPagination` with `{skip: 0, limit: n}` (this resets to page 1)?
 
 **Reason (ready):** The human delegated the open questions to us. We resolved them as follows.
 - The selector changes `limit` and re-fetches through the existing `skip`/`limit` params. Pagination is server-side, so there is no loaded data to slice, and no new endpoints or fields are needed.
@@ -46,7 +46,7 @@
 - The selector appears on every DataTable that gets pagination, so Tasks and Users both get it.
 - Risk is medium because DataTable is a shared component and the Tasks and Users defaults change.
 
-<details><summary>Final spec (21 Dec 2026, 13:57)</summary>
+<details><summary>Final spec (21 Dec 2026, 16:57)</summary>
 
 #### Goal
 Let users choose how many rows each DataTable page shows (10, 20 or 50, default 10) through a "Rows per page" selector in the pagination bar.
@@ -98,7 +98,7 @@ Let users choose how many rows each DataTable page shows (10, 20 or 50, default 
 
 ## Round 1
 
-**Build (new), 21 Dec 2026, 14:01:** done, 5 files, +319/-86 · Add rows-per-page selector to DataTable pagination  
+**Build (new), 21 Dec 2026, 17:01:** done, 5 files, +319/-86 · Add rows-per-page selector to DataTable pagination  
 Checks in the agent session: passed.
 <details><summary>Build summary</summary>
 
@@ -118,9 +118,9 @@ There is no Users page test to update. The E2E smoke tests didn't need changes: 
 
 </details>
 
-**Checks, 21 Dec 2026, 14:03:** checks passed
+**Checks, 21 Dec 2026, 17:03:** checks passed
 
-### Review (21 Dec 2026, 14:04)
+### Review (21 Dec 2026, 17:04)
 
 Routing: code (sonnet), tests (sonnet); skipped: security (risk medium)
 
@@ -188,9 +188,9 @@ The change adds a labelled "Rows per page" Select (10, 20, 50) to the shared Dat
 
 ## Round 2
 
-**Checks, 22 Dec 2026, 06:09:** checks passed
+**Checks, 22 Dec 2026, 09:09:** checks passed
 
-### Review (22 Dec 2026, 06:10)
+### Review (22 Dec 2026, 09:10)
 
 Routing: code (sonnet), tests (sonnet); skipped: security (risk medium)
 
@@ -261,9 +261,9 @@ The change adds a "Rows per page" selector (10/20/50) to the shared DataTable. T
 
 ## Round 3
 
-**Checks, 22 Dec 2026, 08:13:** checks passed
+**Checks, 22 Dec 2026, 11:13:** checks passed
 
-### Review (22 Dec 2026, 08:14)
+### Review (22 Dec 2026, 11:14)
 
 Routing: code (sonnet), tests (sonnet); skipped: security (risk medium)
 
@@ -337,18 +337,18 @@ Cost is the estimated API-equivalent cost (not billed on the Pro plan).
 
 | Time | Run | Model | Turns | Duration | Cost |
 |---|---|---|---|---|---|
-| 21 Dec 2026, 13:38 | intake | claude-sonnet-5-5 | 5 | 10 s | $0.03 |
-| 21 Dec 2026, 13:57 | intake | claude-sonnet-5-5 | 6 | 18 s | $0.05 |
-| 21 Dec 2026, 14:01 | build (new) | claude-opus-5-5 | 31 | 2 min 8 s | $0.69 |
-| 21 Dec 2026, 14:04 | reviewer: code | claude-sonnet-5-5 | 6 | 13 s | $0.10 |
-| 21 Dec 2026, 14:04 | reviewer: tests | claude-sonnet-5-5 | 6 | 12 s | $0.09 |
-| 21 Dec 2026, 14:04 | approver | claude-sonnet-5-5 | 7 | 5 s | $0.06 |
-| 22 Dec 2026, 06:10 | reviewer: code | claude-sonnet-5-5 | 5 | 11 s | $0.09 |
-| 22 Dec 2026, 06:10 | reviewer: tests | claude-sonnet-5-5 | 4 | 14 s | $0.09 |
-| 22 Dec 2026, 06:10 | approver | claude-sonnet-5-5 | 7 | 5 s | $0.06 |
-| 22 Dec 2026, 08:14 | reviewer: code | claude-sonnet-5-5 | 6 | 14 s | $0.10 |
-| 22 Dec 2026, 08:14 | reviewer: tests | claude-sonnet-5-5 | 6 | 13 s | $0.10 |
-| 22 Dec 2026, 08:14 | approver | claude-sonnet-5-5 | 7 | 6 s | $0.06 |
+| 21 Dec 2026, 16:38 | intake | claude-sonnet-5-5 | 5 | 10 s | $0.03 |
+| 21 Dec 2026, 16:57 | intake | claude-sonnet-5-5 | 6 | 18 s | $0.05 |
+| 21 Dec 2026, 17:01 | build (new) | claude-opus-5-5 | 31 | 2 min 8 s | $0.69 |
+| 21 Dec 2026, 17:04 | reviewer: code | claude-sonnet-5-5 | 6 | 13 s | $0.10 |
+| 21 Dec 2026, 17:04 | reviewer: tests | claude-sonnet-5-5 | 6 | 12 s | $0.09 |
+| 21 Dec 2026, 17:04 | approver | claude-sonnet-5-5 | 7 | 5 s | $0.06 |
+| 22 Dec 2026, 09:10 | reviewer: code | claude-sonnet-5-5 | 5 | 11 s | $0.09 |
+| 22 Dec 2026, 09:10 | reviewer: tests | claude-sonnet-5-5 | 4 | 14 s | $0.09 |
+| 22 Dec 2026, 09:10 | approver | claude-sonnet-5-5 | 7 | 5 s | $0.06 |
+| 22 Dec 2026, 11:14 | reviewer: code | claude-sonnet-5-5 | 6 | 14 s | $0.10 |
+| 22 Dec 2026, 11:14 | reviewer: tests | claude-sonnet-5-5 | 6 | 13 s | $0.10 |
+| 22 Dec 2026, 11:14 | approver | claude-sonnet-5-5 | 7 | 6 s | $0.06 |
 | **Total** | 12 runs | | 96 | 4 min 7 s | **$1.52** |
 
 <!-- factory-report-summary {"issue": 41, "folder": "issue-41-2026-12-21", "title": "Add a rows-per-page selector to the DataTable pagination", "url": "https://github.com/yasirpucit/task-manager-frontend/issues/41", "pr": 42, "pr_url": "https://github.com/yasirpucit/task-manager-frontend/pull/42", "outcome": "Merged", "risk": "high", "rounds": 3, "started": "2026-12-21T13:38:14+00:00", "finished": "2026-12-22T08:14:52+00:00", "cost": 1.5193, "has_report": true} -->

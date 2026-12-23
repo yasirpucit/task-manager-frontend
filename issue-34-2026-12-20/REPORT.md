@@ -7,29 +7,29 @@
 | Outcome | Merged |
 | Risk | medium |
 | Review rounds | 1 |
-| Started | 20 Dec 2026, 21:27 (UTC) |
-| Finished | 20 Dec 2026, 21:32 (UTC) |
+| Started | 21 Dec 2026, 00:27 (Asia/Qatar) |
+| Finished | 21 Dec 2026, 00:32 (Asia/Qatar) |
 | Total time | 4 min 41 s |
 | Cost | $0.42, estimated API-equivalent cost (not billed on the Pro plan) |
 
-## Timeline (UTC)
+## Timeline (Asia/Qatar)
 
 | Time | Stage | Round | Result | Run |
 |---|---|---|---|---|
-| 20 Dec 2026, 21:27 | intake | – | ready (risk medium) | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50682129798) |
-| 20 Dec 2026, 21:29 | build (new) | – | done, 2 files, +116/-1 | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50682213856) |
-| 20 Dec 2026, 21:31 | gate | 1 | checks passed | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50682400638) |
-| 20 Dec 2026, 21:32 | review | 1 | approve -> human | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50682400638) |
+| 21 Dec 2026, 00:27 | intake | – | ready (risk medium) | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50682129798) |
+| 21 Dec 2026, 00:29 | build (new) | – | done, 2 files, +116/-1 | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50682213856) |
+| 21 Dec 2026, 00:31 | gate | 1 | checks passed | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50682400638) |
+| 21 Dec 2026, 00:32 | review | 1 | approve -> human | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50682400638) |
 
 ## Intake
 
 | Time | Decision | Risk | Questions | Rescoped |
 |---|---|---|---|---|
-| 20 Dec 2026, 21:27 | ready | medium | 0 | no |
+| 21 Dec 2026, 00:27 | ready | medium | 0 | no |
 
 **Reason (ready):** This is a small, clear change to one className in the shared DataTable. The shared component makes it medium risk.
 
-<details><summary>Final spec (20 Dec 2026, 21:27)</summary>
+<details><summary>Final spec (21 Dec 2026, 00:27)</summary>
 
 #### Goal
 Pagination controls (`<`, page numbers, `>`) in the shared DataTable are right-aligned instead of centered.
@@ -54,7 +54,7 @@ Pagination controls (`<`, page numbers, `>`) in the shared DataTable are right-a
 
 ## Round 1
 
-**Build (new), 20 Dec 2026, 21:29:** done, 2 files, +116/-1 · Right-align pagination controls in DataTable  
+**Build (new), 21 Dec 2026, 00:29:** done, 2 files, +116/-1 · Right-align pagination controls in DataTable  
 Checks in the agent session: passed.
 <details><summary>Build summary</summary>
 
@@ -70,9 +70,9 @@ The pagination controls (`<`, the page numbers, `>`) now sit at the right edge o
 
 </details>
 
-**Checks, 20 Dec 2026, 21:31:** checks passed
+**Checks, 21 Dec 2026, 00:31:** checks passed
 
-### Review (20 Dec 2026, 21:32)
+### Review (21 Dec 2026, 00:32)
 
 Routing: code (sonnet), tests (sonnet); skipped: security (risk medium)
 
@@ -135,11 +135,11 @@ Cost is the estimated API-equivalent cost (not billed on the Pro plan).
 
 | Time | Run | Model | Turns | Duration | Cost |
 |---|---|---|---|---|---|
-| 20 Dec 2026, 21:27 | intake | claude-sonnet-5-5 | 6 | 8 s | $0.05 |
-| 20 Dec 2026, 21:29 | build (new) | claude-opus-5-5 | 10 | 37 s | $0.21 |
-| 20 Dec 2026, 21:32 | reviewer: code | claude-sonnet-5-5 | 4 | 7 s | $0.06 |
-| 20 Dec 2026, 21:32 | reviewer: tests | claude-sonnet-5-5 | 4 | 8 s | $0.05 |
-| 20 Dec 2026, 21:32 | approver | claude-sonnet-5-5 | 7 | 4 s | $0.05 |
+| 21 Dec 2026, 00:27 | intake | claude-sonnet-5-5 | 6 | 8 s | $0.05 |
+| 21 Dec 2026, 00:29 | build (new) | claude-opus-5-5 | 10 | 37 s | $0.21 |
+| 21 Dec 2026, 00:32 | reviewer: code | claude-sonnet-5-5 | 4 | 7 s | $0.06 |
+| 21 Dec 2026, 00:32 | reviewer: tests | claude-sonnet-5-5 | 4 | 8 s | $0.05 |
+| 21 Dec 2026, 00:32 | approver | claude-sonnet-5-5 | 7 | 4 s | $0.05 |
 | **Total** | 5 runs | | 31 | 1 min 5 s | **$0.42** |
 
 <!-- factory-report-summary {"issue": 34, "folder": "issue-34-2026-12-20", "title": "Pagination Icons Placement", "url": "https://github.com/yasirpucit/task-manager-frontend/issues/34", "pr": 35, "pr_url": "https://github.com/yasirpucit/task-manager-frontend/pull/35", "outcome": "Merged", "risk": "medium", "rounds": 1, "started": "2026-12-20T21:27:30+00:00", "finished": "2026-12-20T21:32:11+00:00", "cost": 0.42, "has_report": true} -->

@@ -7,29 +7,29 @@
 | Outcome | Merged |
 | Risk | low |
 | Review rounds | 1 |
-| Started | 22 Dec 2026, 09:00 (UTC) |
-| Finished | 22 Dec 2026, 09:04 (UTC) |
+| Started | 22 Dec 2026, 12:00 (Asia/Qatar) |
+| Finished | 22 Dec 2026, 12:04 (Asia/Qatar) |
 | Total time | 3 min 59 s |
 | Cost | $0.58, estimated API-equivalent cost (not billed on the Pro plan) |
 
-## Timeline (UTC)
+## Timeline (Asia/Qatar)
 
 | Time | Stage | Round | Result | Run |
 |---|---|---|---|---|
-| 22 Dec 2026, 09:00 | intake | – | ready (risk low) | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51016698167) |
-| 22 Dec 2026, 09:02 | build (new) | – | done, 2 files, +132/-18 | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51016841141) |
-| 22 Dec 2026, 09:03 | gate | 1 | checks passed | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51017254490) |
-| 22 Dec 2026, 09:04 | review | 1 | approve -> human | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51017254490) |
+| 22 Dec 2026, 12:00 | intake | – | ready (risk low) | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51016698167) |
+| 22 Dec 2026, 12:02 | build (new) | – | done, 2 files, +132/-18 | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51016841141) |
+| 22 Dec 2026, 12:03 | gate | 1 | checks passed | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51017254490) |
+| 22 Dec 2026, 12:04 | review | 1 | approve -> human | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51017254490) |
 
 ## Intake
 
 | Time | Decision | Risk | Questions | Rescoped |
 |---|---|---|---|---|
-| 22 Dec 2026, 09:00 | ready | low | 0 | no |
+| 22 Dec 2026, 12:00 | ready | low | 0 | no |
 
 **Reason (ready):** The ticket is clear and fits in one small PR. The change goes in the Tasks table description cell. The tooltip primitive and provider already exist. No product decisions are open: the ticket allows "..." or a similar truncation.
 
-<details><summary>Final spec (22 Dec 2026, 09:00)</summary>
+<details><summary>Final spec (22 Dec 2026, 12:00)</summary>
 
 #### Goal
 In the Tasks table, show a long task description truncated with an ellipsis, and show the full text in a scrollable tooltip on hover or focus.
@@ -66,7 +66,7 @@ In the Tasks table, show a long task description truncated with an ellipsis, and
 
 ## Round 1
 
-**Build (new), 22 Dec 2026, 09:02:** done, 2 files, +132/-18 · Truncate task descriptions and show full text in tooltip  
+**Build (new), 22 Dec 2026, 12:02:** done, 2 files, +132/-18 · Truncate task descriptions and show full text in tooltip  
 Checks in the agent session: passed.
 <details><summary>Build summary</summary>
 
@@ -91,9 +91,9 @@ Long task descriptions in the Tasks table now show as one line ending in "…", 
 
 </details>
 
-**Checks, 22 Dec 2026, 09:03:** checks passed
+**Checks, 22 Dec 2026, 12:03:** checks passed
 
-### Review (22 Dec 2026, 09:04)
+### Review (22 Dec 2026, 12:04)
 
 Routing: code (sonnet); skipped: tests, security (risk low)
 
@@ -132,10 +132,10 @@ Cost is the estimated API-equivalent cost (not billed on the Pro plan).
 
 | Time | Run | Model | Turns | Duration | Cost |
 |---|---|---|---|---|---|
-| 22 Dec 2026, 09:00 | intake | claude-sonnet-5-5 | 7 | 12 s | $0.03 |
-| 22 Dec 2026, 09:02 | build (new) | claude-opus-5-5 | 19 | 1 min 17 s | $0.48 |
-| 22 Dec 2026, 09:04 | reviewer: code | claude-sonnet-5-5 | 3 | 8 s | $0.03 |
-| 22 Dec 2026, 09:04 | approver | claude-sonnet-5-5 | 8 | 5 s | $0.03 |
+| 22 Dec 2026, 12:00 | intake | claude-sonnet-5-5 | 7 | 12 s | $0.03 |
+| 22 Dec 2026, 12:02 | build (new) | claude-opus-5-5 | 19 | 1 min 17 s | $0.48 |
+| 22 Dec 2026, 12:04 | reviewer: code | claude-sonnet-5-5 | 3 | 8 s | $0.03 |
+| 22 Dec 2026, 12:04 | approver | claude-sonnet-5-5 | 8 | 5 s | $0.03 |
 | **Total** | 4 runs | | 37 | 1 min 41 s | **$0.58** |
 
 <!-- factory-report-summary {"issue": 44, "folder": "issue-44-2026-12-22", "title": "Tasks Description Update", "url": "https://github.com/yasirpucit/task-manager-frontend/issues/44", "pr": 45, "pr_url": "https://github.com/yasirpucit/task-manager-frontend/pull/45", "outcome": "Merged", "risk": "low", "rounds": 1, "started": "2026-12-22T09:00:17+00:00", "finished": "2026-12-22T09:04:16+00:00", "cost": 0.5767, "has_report": true} -->

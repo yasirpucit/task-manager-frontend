@@ -7,38 +7,38 @@
 | Outcome | Merged |
 | Risk | medium |
 | Review rounds | 1 |
-| Started | 21 Dec 2026, 07:23 (UTC) |
-| Finished | 21 Dec 2026, 07:33 (UTC) |
+| Started | 21 Dec 2026, 10:23 (Asia/Qatar) |
+| Finished | 21 Dec 2026, 10:33 (Asia/Qatar) |
 | Total time | 9 min 58 s |
 | Cost | $0.72, estimated API-equivalent cost (not billed on the Pro plan) |
 
-## Timeline (UTC)
+## Timeline (Asia/Qatar)
 
 | Time | Stage | Round | Result | Run |
 |---|---|---|---|---|
-| 21 Dec 2026, 07:23 | intake | – | needs_human: 4 questions | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50750736780) |
-| 21 Dec 2026, 07:27 | intake | – | ready (risk low) | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50751236565) |
-| 21 Dec 2026, 07:30 | build (new) | – | done, 2 files, +190/-36 | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50751368616) |
-| 21 Dec 2026, 07:32 | gate | 1 | checks passed | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50751880794) |
-| 21 Dec 2026, 07:33 | review | 1 | approve -> human | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50751880794) |
+| 21 Dec 2026, 10:23 | intake | – | needs_human: 4 questions | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50750736780) |
+| 21 Dec 2026, 10:27 | intake | – | ready (risk low) | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50751236565) |
+| 21 Dec 2026, 10:30 | build (new) | – | done, 2 files, +190/-36 | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50751368616) |
+| 21 Dec 2026, 10:32 | gate | 1 | checks passed | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50751880794) |
+| 21 Dec 2026, 10:33 | review | 1 | approve -> human | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50751880794) |
 
 ## Intake
 
 | Time | Decision | Risk | Questions | Rescoped |
 |---|---|---|---|---|
-| 21 Dec 2026, 07:23 | needs_human | low | 4 | no |
-| 21 Dec 2026, 07:27 | ready | low | 0 | no |
+| 21 Dec 2026, 10:23 | needs_human | low | 4 | no |
+| 21 Dec 2026, 10:27 | ready | low | 0 | no |
 
 **Questions asked:**
 
-- 21 Dec 2026, 07:23: Which user fields should the page show? Please list them, for example name, email, role, status, created date, last login. I can only use fields that already exist in the User type.
-- 21 Dec 2026, 07:23: What layout do you want? Options: (a) a profile header card with avatar initials, name and role/status badges, plus a grid of detail cards; (b) a single card with labelled rows and icons; (c) other.
-- 21 Dec 2026, 07:23: Should the page stay read-only, or do you also want to edit the information (for example name or password)?
-- 21 Dec 2026, 07:23: Should the existing loading skeleton and error state stay as they are, with only the loaded view restyled?
+- 21 Dec 2026, 10:23: Which user fields should the page show? Please list them, for example name, email, role, status, created date, last login. I can only use fields that already exist in the User type.
+- 21 Dec 2026, 10:23: What layout do you want? Options: (a) a profile header card with avatar initials, name and role/status badges, plus a grid of detail cards; (b) a single card with labelled rows and icons; (c) other.
+- 21 Dec 2026, 10:23: Should the page stay read-only, or do you also want to edit the information (for example name or password)?
+- 21 Dec 2026, 10:23: Should the existing loading skeleton and error state stay as they are, with only the loaded view restyled?
 
 **Reason (ready):** The human answered all questions. The fields are name, email, status and createdAt, with no password. The layout is option (a), the page stays read-only, and the loading and error states stay as they are. The change is confined to `src/pages/Settings.tsx` and its test. All fields already exist on the `User` type.
 
-<details><summary>Final spec (21 Dec 2026, 07:27)</summary>
+<details><summary>Final spec (21 Dec 2026, 10:27)</summary>
 
 #### Goal
 Restyle the user-information area of the Settings page as a profile header card plus a grid of detail cards that show name, email, role, status and member-since date. It stays read-only.
@@ -82,7 +82,7 @@ Update `src/pages/__tests__/Settings.test.tsx`:
 
 ## Round 1
 
-**Build (new), 21 Dec 2026, 07:30:** done, 2 files, +190/-36 · Restyle Settings account info as profile and detail cards  
+**Build (new), 21 Dec 2026, 10:30:** done, 2 files, +190/-36 · Restyle Settings account info as profile and detail cards  
 Checks in the agent session: passed.
 <details><summary>Build summary</summary>
 
@@ -109,9 +109,9 @@ I restyled the account information on the Settings page. It is now a profile hea
 
 </details>
 
-**Checks, 21 Dec 2026, 07:32:** checks passed
+**Checks, 21 Dec 2026, 10:32:** checks passed
 
-### Review (21 Dec 2026, 07:33)
+### Review (21 Dec 2026, 10:33)
 
 Routing: code (sonnet); skipped: tests, security (risk low)
 
@@ -147,11 +147,11 @@ Cost is the estimated API-equivalent cost (not billed on the Pro plan).
 
 | Time | Run | Model | Turns | Duration | Cost |
 |---|---|---|---|---|---|
-| 21 Dec 2026, 07:23 | intake | claude-sonnet-5-5 | 4 | 7 s | $0.04 |
-| 21 Dec 2026, 07:27 | intake | claude-sonnet-5-5 | 8 | 15 s | $0.05 |
-| 21 Dec 2026, 07:30 | build (new) | claude-opus-5-5 | 22 | 1 min 47 s | $0.51 |
-| 21 Dec 2026, 07:33 | reviewer: code | claude-sonnet-5-5 | 5 | 9 s | $0.07 |
-| 21 Dec 2026, 07:33 | approver | claude-sonnet-5-5 | 7 | 5 s | $0.05 |
+| 21 Dec 2026, 10:23 | intake | claude-sonnet-5-5 | 4 | 7 s | $0.04 |
+| 21 Dec 2026, 10:27 | intake | claude-sonnet-5-5 | 8 | 15 s | $0.05 |
+| 21 Dec 2026, 10:30 | build (new) | claude-opus-5-5 | 22 | 1 min 47 s | $0.51 |
+| 21 Dec 2026, 10:33 | reviewer: code | claude-sonnet-5-5 | 5 | 9 s | $0.07 |
+| 21 Dec 2026, 10:33 | approver | claude-sonnet-5-5 | 7 | 5 s | $0.05 |
 | **Total** | 5 runs | | 46 | 2 min 23 s | **$0.72** |
 
 <!-- factory-report-summary {"issue": 36, "folder": "issue-36-2026-12-21", "title": "Settings Page Information Revamp", "url": "https://github.com/yasirpucit/task-manager-frontend/issues/36", "pr": 37, "pr_url": "https://github.com/yasirpucit/task-manager-frontend/pull/37", "outcome": "Merged", "risk": "medium", "rounds": 1, "started": "2026-12-21T07:23:43+00:00", "finished": "2026-12-21T07:33:41+00:00", "cost": 0.7199, "has_report": true} -->

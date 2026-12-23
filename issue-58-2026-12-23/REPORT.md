@@ -7,36 +7,36 @@
 | Outcome | Merged |
 | Risk | low |
 | Review rounds | 1 |
-| Started | 23 Dec 2026, 11:19 (UTC) |
-| Finished | 23 Dec 2026, 11:25 (UTC) |
+| Started | 23 Dec 2026, 14:19 (Asia/Qatar) |
+| Finished | 23 Dec 2026, 14:25 (Asia/Qatar) |
 | Total time | 6 min 13 s |
 | Cost | $0.17, estimated API-equivalent cost (not billed on the Pro plan) |
 
-## Timeline (UTC)
+## Timeline (Asia/Qatar)
 
 | Time | Stage | Round | Result | Run |
 |---|---|---|---|---|
-| 23 Dec 2026, 11:19 | intake | – | needs_human: 2 questions | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51319184131) |
-| 23 Dec 2026, 11:22 | intake | – | ready (risk low) | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51319731021) |
-| 23 Dec 2026, 11:23 | build (new) | – | done, 2 files, +24/-1 | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51319857355) |
-| 23 Dec 2026, 11:24 | gate | 1 | checks passed | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51320078748) |
-| 23 Dec 2026, 11:25 | review | 1 | approve -> human | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51320078748) |
+| 23 Dec 2026, 14:19 | intake | – | needs_human: 2 questions | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51319184131) |
+| 23 Dec 2026, 14:22 | intake | – | ready (risk low) | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51319731021) |
+| 23 Dec 2026, 14:23 | build (new) | – | done, 2 files, +24/-1 | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51319857355) |
+| 23 Dec 2026, 14:24 | gate | 1 | checks passed | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51320078748) |
+| 23 Dec 2026, 14:25 | review | 1 | approve -> human | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51320078748) |
 
 ## Intake
 
 | Time | Decision | Risk | Questions | Rescoped |
 |---|---|---|---|---|
-| 23 Dec 2026, 11:19 | needs_human | low | 2 | no |
-| 23 Dec 2026, 11:22 | ready | low | 0 | no |
+| 23 Dec 2026, 14:19 | needs_human | low | 2 | no |
+| 23 Dec 2026, 14:22 | ready | low | 0 | no |
 
 **Questions asked:**
 
-- 23 Dec 2026, 11:19: What exact subtitle text do you want on the Users screen? Options: (a) "Manage Your Users", (b) "Manage your users and their access", (c) another string.
-- 23 Dec 2026, 11:19: Should the page title (heading) stay as it is, or change too?
+- 23 Dec 2026, 14:19: What exact subtitle text do you want on the Users screen? Options: (a) "Manage Your Users", (b) "Manage your users and their access", (c) another string.
+- 23 Dec 2026, 14:19: Should the page title (heading) stay as it is, or change too?
 
 **Reason (ready):** The copy is settled by the human's answer: subtitle "Manage Your Users", heading unchanged. It is a one-line text change in `src/pages/Users.tsx`, with a test.
 
-<details><summary>Final spec (23 Dec 2026, 11:22)</summary>
+<details><summary>Final spec (23 Dec 2026, 14:22)</summary>
 
 #### Goal
 The Users screen subtitle reads "Manage Your Users" instead of "Manage team members and permissions".
@@ -60,7 +60,7 @@ The Users screen subtitle reads "Manage Your Users" instead of "Manage team memb
 
 ## Round 1
 
-**Build (new), 23 Dec 2026, 11:23:** done, 2 files, +24/-1 · Change Users page subtitle to "Manage Your Users"  
+**Build (new), 23 Dec 2026, 14:23:** done, 2 files, +24/-1 · Change Users page subtitle to "Manage Your Users"  
 Checks in the agent session: passed.
 <details><summary>Build summary</summary>
 
@@ -75,9 +75,9 @@ I searched the repo for the old subtitle. The only match outside `.factory/` was
 
 </details>
 
-**Checks, 23 Dec 2026, 11:24:** checks passed
+**Checks, 23 Dec 2026, 14:24:** checks passed
 
-### Review (23 Dec 2026, 11:25)
+### Review (23 Dec 2026, 14:25)
 
 Routing: code (sonnet); skipped: tests, security (risk low)
 
@@ -112,11 +112,11 @@ Cost is the estimated API-equivalent cost (not billed on the Pro plan).
 
 | Time | Run | Model | Turns | Duration | Cost |
 |---|---|---|---|---|---|
-| 23 Dec 2026, 11:19 | intake | claude-sonnet-5-5 | 4 | 6 s | $0.01 |
-| 23 Dec 2026, 11:22 | intake | claude-sonnet-5-5 | 5 | 6 s | $0.02 |
-| 23 Dec 2026, 11:23 | build (new) | claude-opus-5-5 | 9 | 27 s | $0.11 |
-| 23 Dec 2026, 11:25 | reviewer: code | claude-sonnet-5-5 | 5 | 7 s | $0.02 |
-| 23 Dec 2026, 11:25 | approver | claude-sonnet-5-5 | 8 | 6 s | $0.02 |
+| 23 Dec 2026, 14:19 | intake | claude-sonnet-5-5 | 4 | 6 s | $0.01 |
+| 23 Dec 2026, 14:22 | intake | claude-sonnet-5-5 | 5 | 6 s | $0.02 |
+| 23 Dec 2026, 14:23 | build (new) | claude-opus-5-5 | 9 | 27 s | $0.11 |
+| 23 Dec 2026, 14:25 | reviewer: code | claude-sonnet-5-5 | 5 | 7 s | $0.02 |
+| 23 Dec 2026, 14:25 | approver | claude-sonnet-5-5 | 8 | 6 s | $0.02 |
 | **Total** | 5 runs | | 31 | 52 s | **$0.17** |
 
 <!-- factory-report-summary {"issue": 58, "folder": "issue-58-2026-12-23", "title": "Users Screen Subtitle Update", "url": "https://github.com/yasirpucit/task-manager-frontend/issues/58", "pr": 59, "pr_url": "https://github.com/yasirpucit/task-manager-frontend/pull/59", "outcome": "Merged", "risk": "low", "rounds": 1, "started": "2026-12-23T11:19:26+00:00", "finished": "2026-12-23T11:25:39+00:00", "cost": 0.1748, "has_report": true} -->

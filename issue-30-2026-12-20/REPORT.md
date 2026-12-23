@@ -7,38 +7,38 @@
 | Outcome | Merged |
 | Risk | high |
 | Review rounds | 1 |
-| Started | 20 Dec 2026, 08:17 (UTC) |
-| Finished | 20 Dec 2026, 08:27 (UTC) |
+| Started | 20 Dec 2026, 11:17 (Asia/Qatar) |
+| Finished | 20 Dec 2026, 11:27 (Asia/Qatar) |
 | Total time | 10 min 26 s |
 | Cost | $0.57, estimated API-equivalent cost (not billed on the Pro plan) |
 
-## Timeline (UTC)
+## Timeline (Asia/Qatar)
 
 | Time | Stage | Round | Result | Run |
 |---|---|---|---|---|
-| 20 Dec 2026, 08:17 | intake | – | needs_human: 4 questions | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50600862938) |
-| 20 Dec 2026, 08:24 | intake | – | ready (risk high) | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50601452600) |
-| 20 Dec 2026, 08:25 | build (new) | – | done, 2 files, +38/-8 | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50601556171) |
-| 20 Dec 2026, 08:26 | gate | 1 | checks passed | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50601705565) |
-| 20 Dec 2026, 08:27 | review | 1 | approve -> human | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50601705565) |
+| 20 Dec 2026, 11:17 | intake | – | needs_human: 4 questions | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50600862938) |
+| 20 Dec 2026, 11:24 | intake | – | ready (risk high) | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50601452600) |
+| 20 Dec 2026, 11:25 | build (new) | – | done, 2 files, +38/-8 | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50601556171) |
+| 20 Dec 2026, 11:26 | gate | 1 | checks passed | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50601705565) |
+| 20 Dec 2026, 11:27 | review | 1 | approve -> human | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/50601705565) |
 
 ## Intake
 
 | Time | Decision | Risk | Questions | Rescoped |
 |---|---|---|---|---|
-| 20 Dec 2026, 08:17 | needs_human | high | 4 | no |
-| 20 Dec 2026, 08:24 | ready | high | 0 | no |
+| 20 Dec 2026, 11:17 | needs_human | high | 4 | no |
+| 20 Dec 2026, 11:24 | ready | high | 0 | no |
 
 **Questions asked:**
 
-- 20 Dec 2026, 08:17: Can you commit the image file yourself (for example `public/images/login-side.jpg`, at least 1600px tall, from a licence-free source such as Unsplash)? Or should the builder use a different approach, such as an inline SVG illustration?
-- 20 Dec 2026, 08:17: Should the gradient and dark overlay stay on top of the image so the white text stays readable? Options: (a) keep only the bottom dark gradient, (b) keep the full primary-colour tint, (c) no overlay.
-- 20 Dec 2026, 08:17: What alt text do you want for the image? Or should it be decorative (`alt=""`)?
-- 20 Dec 2026, 08:17: What should the image show? For example: a team planning on a board, a checklist on a desk, or an abstract workspace.
+- 20 Dec 2026, 11:17: Can you commit the image file yourself (for example `public/images/login-side.jpg`, at least 1600px tall, from a licence-free source such as Unsplash)? Or should the builder use a different approach, such as an inline SVG illustration?
+- 20 Dec 2026, 11:17: Should the gradient and dark overlay stay on top of the image so the white text stays readable? Options: (a) keep only the bottom dark gradient, (b) keep the full primary-colour tint, (c) no overlay.
+- 20 Dec 2026, 11:17: What alt text do you want for the image? Or should it be decorative (`alt=""`)?
+- 20 Dec 2026, 11:17: What should the image show? For example: a team planning on a board, a checklist on a desk, or an abstract workspace.
 
 **Reason (ready):** The human committed the image at `public/login_page.jpg`. It shows a person using a login form on a laptop, so it fits the project. The change is presentational and confined to the left panel of `Login.tsx`. Risk is `high` only because `Login.tsx` is on the high-risk list. No auth logic is touched. The image looks low-resolution (about 612x408), which may look soft on large screens. I chose defaults for the open questions the human didn't answer: decorative alt text and keeping the bottom dark gradient.
 
-<details><summary>Final spec (20 Dec 2026, 08:24)</summary>
+<details><summary>Final spec (20 Dec 2026, 11:24)</summary>
 
 #### Goal
 Show the real photo `public/login_page.jpg` as the full-bleed background of the left brand panel on the login page, instead of the flat gradient.
@@ -70,7 +70,7 @@ Show the real photo `public/login_page.jpg` as the full-bleed background of the 
 
 ## Round 1
 
-**Build (new), 20 Dec 2026, 08:25:** done, 2 files, +38/-8 · Show login photo in the login page brand panel  
+**Build (new), 20 Dec 2026, 11:25:** done, 2 files, +38/-8 · Show login photo in the login page brand panel  
 Checks in the agent session: passed.
 <details><summary>Build summary</summary>
 
@@ -89,9 +89,9 @@ The left brand panel on the login page now shows the committed photo instead of 
 
 </details>
 
-**Checks, 20 Dec 2026, 08:26:** checks passed
+**Checks, 20 Dec 2026, 11:26:** checks passed
 
-### Review (20 Dec 2026, 08:27)
+### Review (20 Dec 2026, 11:27)
 
 Routing: code (sonnet), tests (sonnet), security (sonnet); skipped: none (risk high)
 
@@ -161,13 +161,13 @@ Cost is the estimated API-equivalent cost (not billed on the Pro plan).
 
 | Time | Run | Model | Turns | Duration | Cost |
 |---|---|---|---|---|---|
-| 20 Dec 2026, 08:17 | intake | claude-sonnet-5-5 | 6 | 9 s | $0.05 |
-| 20 Dec 2026, 08:24 | intake | claude-sonnet-5-5 | 7 | 14 s | $0.03 |
-| 20 Dec 2026, 08:25 | build (new) | claude-opus-5-5 | 10 | 40 s | $0.24 |
-| 20 Dec 2026, 08:27 | reviewer: code | claude-sonnet-5-5 | 5 | 5 s | $0.05 |
-| 20 Dec 2026, 08:27 | reviewer: security | claude-sonnet-5-5 | 3 | 3 s | $0.03 |
-| 20 Dec 2026, 08:27 | reviewer: tests | claude-sonnet-5-5 | 4 | 8 s | $0.05 |
-| 20 Dec 2026, 08:27 | approver | claude-opus-5-5 | 9 | 8 s | $0.12 |
+| 20 Dec 2026, 11:17 | intake | claude-sonnet-5-5 | 6 | 9 s | $0.05 |
+| 20 Dec 2026, 11:24 | intake | claude-sonnet-5-5 | 7 | 14 s | $0.03 |
+| 20 Dec 2026, 11:25 | build (new) | claude-opus-5-5 | 10 | 40 s | $0.24 |
+| 20 Dec 2026, 11:27 | reviewer: code | claude-sonnet-5-5 | 5 | 5 s | $0.05 |
+| 20 Dec 2026, 11:27 | reviewer: security | claude-sonnet-5-5 | 3 | 3 s | $0.03 |
+| 20 Dec 2026, 11:27 | reviewer: tests | claude-sonnet-5-5 | 4 | 8 s | $0.05 |
+| 20 Dec 2026, 11:27 | approver | claude-opus-5-5 | 9 | 8 s | $0.12 |
 | **Total** | 7 runs | | 44 | 1 min 28 s | **$0.57** |
 
 <!-- factory-report-summary {"issue": 30, "folder": "issue-30-2026-12-20", "title": "Login Page Image Updation", "url": "https://github.com/yasirpucit/task-manager-frontend/issues/30", "pr": 31, "pr_url": "https://github.com/yasirpucit/task-manager-frontend/pull/31", "outcome": "Merged", "risk": "high", "rounds": 1, "started": "2026-12-20T08:17:25+00:00", "finished": "2026-12-20T08:27:51+00:00", "cost": 0.5704, "has_report": true} -->

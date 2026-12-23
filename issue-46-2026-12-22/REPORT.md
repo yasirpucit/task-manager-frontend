@@ -7,46 +7,46 @@
 | Outcome | Not planned |
 | Risk | high |
 | Review rounds | 4 |
-| Started | 22 Dec 2026, 09:30 (UTC) |
-| Finished | 22 Dec 2026, 10:56 (UTC) |
+| Started | 22 Dec 2026, 12:30 (Asia/Qatar) |
+| Finished | 22 Dec 2026, 13:56 (Asia/Qatar) |
 | Total time | 1 h 25 min |
 | Cost | $5.21, estimated API-equivalent cost (not billed on the Pro plan) |
 
-## Timeline (UTC)
+## Timeline (Asia/Qatar)
 
 | Time | Stage | Round | Result | Run |
 |---|---|---|---|---|
-| 22 Dec 2026, 09:30 | intake | – | ready (risk high) | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51022698197) |
-| 22 Dec 2026, 09:34 | build (new) | – | done, 8 files, +620/-4 | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51022866385) |
-| 22 Dec 2026, 09:36 | gate | 1 | checks passed | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51023626968) |
-| 22 Dec 2026, 09:38 | review | 1 | escalate -> human | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51023626968) |
-| 22 Dec 2026, 09:45 | build (fix) | 1 | done, 11 files, +687/-5 | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51025434019) |
-| 22 Dec 2026, 09:46 | gate | 2 | checks passed | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51025790364) |
-| 22 Dec 2026, 09:48 | review | 2 | escalate -> human | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51025790364) |
-| 22 Dec 2026, 10:19 | build (fix) | 2 | done, 9 files, +645/-4 | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51032123578) |
-| 22 Dec 2026, 10:20 | gate | 3 | checks passed | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51032459146) |
-| 22 Dec 2026, 10:22 | review | 3 | escalate -> human | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51032459146) |
-| 22 Dec 2026, 10:24 | build (fix) | 3 | blocked | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51033265400) |
-| 22 Dec 2026, 10:26 | intake | – | ready (risk high) | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51033781992) |
-| 22 Dec 2026, 10:29 | gate | 4 | checks passed | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51034167628) |
-| 22 Dec 2026, 10:30 | build (new) | – | done, 8 files, +576/-3 | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51033914945) |
-| 22 Dec 2026, 10:30 | review | 4 | no approver result | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51034167628) |
-| 22 Dec 2026, 10:31 | gate | 4 | checks passed | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51034536254) |
-| 22 Dec 2026, 10:33 | review | 4 | escalate -> human | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51034536254) |
-| 22 Dec 2026, 10:53 | intake | – | ready (risk high) | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51038977213) |
-| 22 Dec 2026, 10:56 | build (new) | – | done, 8 files, +553/-3 | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51039114699) |
+| 22 Dec 2026, 12:30 | intake | – | ready (risk high) | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51022698197) |
+| 22 Dec 2026, 12:34 | build (new) | – | done, 8 files, +620/-4 | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51022866385) |
+| 22 Dec 2026, 12:36 | gate | 1 | checks passed | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51023626968) |
+| 22 Dec 2026, 12:38 | review | 1 | escalate -> human | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51023626968) |
+| 22 Dec 2026, 12:45 | build (fix) | 1 | done, 11 files, +687/-5 | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51025434019) |
+| 22 Dec 2026, 12:46 | gate | 2 | checks passed | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51025790364) |
+| 22 Dec 2026, 12:48 | review | 2 | escalate -> human | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51025790364) |
+| 22 Dec 2026, 13:19 | build (fix) | 2 | done, 9 files, +645/-4 | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51032123578) |
+| 22 Dec 2026, 13:20 | gate | 3 | checks passed | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51032459146) |
+| 22 Dec 2026, 13:22 | review | 3 | escalate -> human | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51032459146) |
+| 22 Dec 2026, 13:24 | build (fix) | 3 | blocked | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51033265400) |
+| 22 Dec 2026, 13:26 | intake | – | ready (risk high) | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51033781992) |
+| 22 Dec 2026, 13:29 | gate | 4 | checks passed | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51034167628) |
+| 22 Dec 2026, 13:30 | build (new) | – | done, 8 files, +576/-3 | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51033914945) |
+| 22 Dec 2026, 13:30 | review | 4 | no approver result | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51034167628) |
+| 22 Dec 2026, 13:31 | gate | 4 | checks passed | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51034536254) |
+| 22 Dec 2026, 13:33 | review | 4 | escalate -> human | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51034536254) |
+| 22 Dec 2026, 13:53 | intake | – | ready (risk high) | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51038977213) |
+| 22 Dec 2026, 13:56 | build (new) | – | done, 8 files, +553/-3 | [run](https://github.com/yasirpucit/task-manager-frontend/actions/runs/51039114699) |
 
 ## Intake
 
 | Time | Decision | Risk | Questions | Rescoped |
 |---|---|---|---|---|
-| 22 Dec 2026, 09:30 | ready | high | 0 | no |
-| 22 Dec 2026, 10:26 | ready | high | 0 | no |
-| 22 Dec 2026, 10:53 | ready | high | 0 | no |
+| 22 Dec 2026, 12:30 | ready | high | 0 | no |
+| 22 Dec 2026, 13:26 | ready | high | 0 | no |
+| 22 Dec 2026, 13:53 | ready | high | 0 | no |
 
 **Reason (ready):** The goal and acceptance criteria are clear and testable. The change is frontend only and fits in one PR. Risk is high because it touches the session and logout flow and `Login.tsx`. The owner's "do whatever you like" is read as permission to delete the stray `src/api/__tests__/authApi.test.ts` that the branch added.
 
-<details><summary>Final spec (22 Dec 2026, 10:53)</summary>
+<details><summary>Final spec (22 Dec 2026, 13:53)</summary>
 
 #### Goal
 Automatically log the user out after 30 minutes of inactivity. A warning dialog appears at 28 minutes, and the login page explains the logout.
@@ -102,7 +102,7 @@ Add tests under `src/hooks/__tests__/` or `src/components/__tests__/`. Use `vi.u
 
 ## Round 1
 
-**Build (new), 22 Dec 2026, 09:34:** done, 8 files, +620/-4 · Log users out automatically after 30 minutes of inactivity  
+**Build (new), 22 Dec 2026, 12:34:** done, 8 files, +620/-4 · Log users out automatically after 30 minutes of inactivity  
 Checks in the agent session: passed.
 <details><summary>Build summary</summary>
 
@@ -136,9 +136,9 @@ After 30 minutes with no activity, logged-in users are now logged out automatica
 
 </details>
 
-**Checks, 22 Dec 2026, 09:36:** checks passed
+**Checks, 22 Dec 2026, 12:36:** checks passed
 
-### Review (22 Dec 2026, 09:38)
+### Review (22 Dec 2026, 12:38)
 
 Routing: code (sonnet), tests (sonnet), security (sonnet); skipped: none (risk high)
 
@@ -224,7 +224,7 @@ Escalating to a human because the security reviewer returned `SECURITY: escalate
 
 ## Round 2
 
-**Build (fix), 22 Dec 2026, 09:45:** done, 11 files, +687/-5 · Log users out automatically after 30 minutes of inactivity  
+**Build (fix), 22 Dec 2026, 12:45:** done, 11 files, +687/-5 · Log users out automatically after 30 minutes of inactivity  
 Checks in the agent session: not passed.
 <details><summary>Build summary</summary>
 
@@ -238,9 +238,9 @@ The original spec said "No API calls are added or changed". This human-requested
 
 </details>
 
-**Checks, 22 Dec 2026, 09:46:** checks passed
+**Checks, 22 Dec 2026, 12:46:** checks passed
 
-### Review (22 Dec 2026, 09:48)
+### Review (22 Dec 2026, 12:48)
 
 Routing: code (sonnet), tests (sonnet), security (sonnet); skipped: none (risk high)
 
@@ -342,7 +342,7 @@ Blocking findings:
 
 ## Round 3
 
-**Build (fix), 22 Dec 2026, 10:19:** done, 9 files, +645/-4 · Log users out automatically after 30 minutes of inactivity  
+**Build (fix), 22 Dec 2026, 13:19:** done, 9 files, +645/-4 · Log users out automatically after 30 minutes of inactivity  
 Checks in the agent session: not passed.
 <details><summary>Build summary</summary>
 
@@ -362,9 +362,9 @@ I made the requested fixes, but I couldn't run any checks: permission was denied
 
 </details>
 
-**Checks, 22 Dec 2026, 10:20:** checks passed
+**Checks, 22 Dec 2026, 13:20:** checks passed
 
-### Review (22 Dec 2026, 10:22)
+### Review (22 Dec 2026, 13:22)
 
 Routing: code (sonnet), tests (sonnet), security (sonnet); skipped: none (risk high)
 
@@ -463,7 +463,7 @@ Notes for whoever signs off:
 
 ## Round 4
 
-**Build (fix), 22 Dec 2026, 10:24:** blocked · Log users out automatically after 30 minutes of inactivity  
+**Build (fix), 22 Dec 2026, 13:24:** blocked · Log users out automatically after 30 minutes of inactivity  
 Checks in the agent session: not passed.  
 Question: Can you delete `src/api/__tests__/authApi.test.ts` for me, or allow `git rm` / `rm` so I can? Either way, please also allow `bash scripts/checks.sh` so I can confirm the checks still pass.
 <details><summary>Build summary</summary>
@@ -476,7 +476,7 @@ The deletion was refused: `rm` needs approval and `git rm` was denied. Emptying 
 
 </details>
 
-**Build (new), 22 Dec 2026, 10:30:** done, 8 files, +576/-3 · Log users out automatically after 30 minutes of inactivity  
+**Build (new), 22 Dec 2026, 13:30:** done, 8 files, +576/-3 · Log users out automatically after 30 minutes of inactivity  
 Checks in the agent session: passed.
 <details><summary>Build summary</summary>
 
@@ -513,11 +513,11 @@ No new pages, so the e2e smoke list didn't need updating.
 
 </details>
 
-**Checks, 22 Dec 2026, 10:29:** checks passed
+**Checks, 22 Dec 2026, 13:29:** checks passed
 
-**Checks, 22 Dec 2026, 10:31:** checks passed
+**Checks, 22 Dec 2026, 13:31:** checks passed
 
-### Review, attempt 1 (22 Dec 2026, 10:30)
+### Review, attempt 1 (22 Dec 2026, 13:30)
 
 Routing: code (sonnet), tests (sonnet), security (sonnet); skipped: none (risk high)
 
@@ -551,7 +551,7 @@ VERDICT: fail
 
 **Approver:** no result (the run stopped before the approver finished).
 
-### Review, attempt 2 (22 Dec 2026, 10:33)
+### Review, attempt 2 (22 Dec 2026, 13:33)
 
 Routing: code (sonnet), tests (sonnet), security (sonnet); skipped: none (risk high)
 
@@ -651,7 +651,7 @@ Escalating because the security reviewer returned `SECURITY: escalate` (rule 1).
 
 ## Builds after the last review
 
-**Build (new), 22 Dec 2026, 10:56:** done, 8 files, +553/-3 · Log users out after 30 minutes of inactivity  
+**Build (new), 22 Dec 2026, 13:56:** done, 8 files, +553/-3 · Log users out after 30 minutes of inactivity  
 Checks in the agent session: passed.
 <details><summary>Build summary</summary>
 
@@ -700,32 +700,32 @@ Cost is the estimated API-equivalent cost (not billed on the Pro plan).
 
 | Time | Run | Model | Turns | Duration | Cost |
 |---|---|---|---|---|---|
-| 22 Dec 2026, 09:30 | intake | claude-sonnet-5-5 | 6 | 17 s | $0.04 |
-| 22 Dec 2026, 09:34 | build (new) | claude-opus-5-5 | 37 | 3 min 1 s | $0.87 |
-| 22 Dec 2026, 09:38 | reviewer: code | claude-sonnet-5-5 | 3 | 11 s | $0.07 |
-| 22 Dec 2026, 09:38 | reviewer: security | claude-sonnet-5-5 | 4 | 8 s | $0.09 |
-| 22 Dec 2026, 09:38 | reviewer: tests | claude-sonnet-5-5 | 4 | 15 s | $0.11 |
-| 22 Dec 2026, 09:38 | approver | claude-opus-5-5 | 8 | 10 s | $0.22 |
-| 22 Dec 2026, 09:45 | build (fix) | claude-opus-5-5 | 21 | 1 min 2 s | $0.42 |
-| 22 Dec 2026, 09:48 | reviewer: code | claude-sonnet-5-5 | 3 | 11 s | $0.08 |
-| 22 Dec 2026, 09:48 | reviewer: security | claude-sonnet-5-5 | 3 | 10 s | $0.08 |
-| 22 Dec 2026, 09:48 | reviewer: tests | claude-sonnet-5-5 | 4 | 17 s | $0.10 |
-| 22 Dec 2026, 09:48 | approver | claude-opus-5-5 | 8 | 13 s | $0.20 |
-| 22 Dec 2026, 10:19 | build (fix) | claude-opus-5-5 | 28 | 57 s | $0.36 |
-| 22 Dec 2026, 10:22 | reviewer: code | claude-sonnet-5-5 | 4 | 13 s | $0.08 |
-| 22 Dec 2026, 10:22 | reviewer: security | claude-sonnet-5-5 | 4 | 9 s | $0.08 |
-| 22 Dec 2026, 10:22 | reviewer: tests | claude-sonnet-5-5 | 5 | 14 s | $0.10 |
-| 22 Dec 2026, 10:22 | approver | claude-opus-5-5 | 8 | 9 s | $0.17 |
-| 22 Dec 2026, 10:24 | build (fix) | claude-opus-5-5 | 9 | 16 s | $0.09 |
-| 22 Dec 2026, 10:26 | intake | claude-sonnet-5-5 | 3 | 11 s | $0.04 |
-| 22 Dec 2026, 10:30 | build (new) | claude-opus-5-5 | 28 | 2 min 22 s | $0.69 |
-| 22 Dec 2026, 10:30 | reviewer: code | claude-sonnet-5-5 | 4 | 10 s | $0.08 |
-| 22 Dec 2026, 10:33 | reviewer: code | claude-sonnet-5-5 | 5 | 13 s | $0.08 |
-| 22 Dec 2026, 10:33 | reviewer: security | claude-sonnet-5-5 | 3 | 10 s | $0.07 |
-| 22 Dec 2026, 10:33 | reviewer: tests | claude-sonnet-5-5 | 5 | 13 s | $0.10 |
-| 22 Dec 2026, 10:33 | approver | claude-opus-5-5 | 8 | 17 s | $0.19 |
-| 22 Dec 2026, 10:53 | intake | claude-sonnet-5-5 | 3 | 10 s | $0.04 |
-| 22 Dec 2026, 10:56 | build (new) | claude-opus-5-5 | 32 | 2 min 29 s | $0.74 |
+| 22 Dec 2026, 12:30 | intake | claude-sonnet-5-5 | 6 | 17 s | $0.04 |
+| 22 Dec 2026, 12:34 | build (new) | claude-opus-5-5 | 37 | 3 min 1 s | $0.87 |
+| 22 Dec 2026, 12:38 | reviewer: code | claude-sonnet-5-5 | 3 | 11 s | $0.07 |
+| 22 Dec 2026, 12:38 | reviewer: security | claude-sonnet-5-5 | 4 | 8 s | $0.09 |
+| 22 Dec 2026, 12:38 | reviewer: tests | claude-sonnet-5-5 | 4 | 15 s | $0.11 |
+| 22 Dec 2026, 12:38 | approver | claude-opus-5-5 | 8 | 10 s | $0.22 |
+| 22 Dec 2026, 12:45 | build (fix) | claude-opus-5-5 | 21 | 1 min 2 s | $0.42 |
+| 22 Dec 2026, 12:48 | reviewer: code | claude-sonnet-5-5 | 3 | 11 s | $0.08 |
+| 22 Dec 2026, 12:48 | reviewer: security | claude-sonnet-5-5 | 3 | 10 s | $0.08 |
+| 22 Dec 2026, 12:48 | reviewer: tests | claude-sonnet-5-5 | 4 | 17 s | $0.10 |
+| 22 Dec 2026, 12:48 | approver | claude-opus-5-5 | 8 | 13 s | $0.20 |
+| 22 Dec 2026, 13:19 | build (fix) | claude-opus-5-5 | 28 | 57 s | $0.36 |
+| 22 Dec 2026, 13:22 | reviewer: code | claude-sonnet-5-5 | 4 | 13 s | $0.08 |
+| 22 Dec 2026, 13:22 | reviewer: security | claude-sonnet-5-5 | 4 | 9 s | $0.08 |
+| 22 Dec 2026, 13:22 | reviewer: tests | claude-sonnet-5-5 | 5 | 14 s | $0.10 |
+| 22 Dec 2026, 13:22 | approver | claude-opus-5-5 | 8 | 9 s | $0.17 |
+| 22 Dec 2026, 13:24 | build (fix) | claude-opus-5-5 | 9 | 16 s | $0.09 |
+| 22 Dec 2026, 13:26 | intake | claude-sonnet-5-5 | 3 | 11 s | $0.04 |
+| 22 Dec 2026, 13:30 | build (new) | claude-opus-5-5 | 28 | 2 min 22 s | $0.69 |
+| 22 Dec 2026, 13:30 | reviewer: code | claude-sonnet-5-5 | 4 | 10 s | $0.08 |
+| 22 Dec 2026, 13:33 | reviewer: code | claude-sonnet-5-5 | 5 | 13 s | $0.08 |
+| 22 Dec 2026, 13:33 | reviewer: security | claude-sonnet-5-5 | 3 | 10 s | $0.07 |
+| 22 Dec 2026, 13:33 | reviewer: tests | claude-sonnet-5-5 | 5 | 13 s | $0.10 |
+| 22 Dec 2026, 13:33 | approver | claude-opus-5-5 | 8 | 17 s | $0.19 |
+| 22 Dec 2026, 13:53 | intake | claude-sonnet-5-5 | 3 | 10 s | $0.04 |
+| 22 Dec 2026, 13:56 | build (new) | claude-opus-5-5 | 32 | 2 min 29 s | $0.74 |
 | **Total** | 26 runs | | 250 | 14 min 7 s | **$5.21** |
 
 <!-- factory-report-summary {"issue": 46, "folder": "issue-46-2026-12-22", "title": "Log the user out automatically after 30 minutes of inactivity", "url": "https://github.com/yasirpucit/task-manager-frontend/issues/46", "pr": 47, "pr_url": "https://github.com/yasirpucit/task-manager-frontend/pull/47", "outcome": "Not planned", "risk": "high", "rounds": 4, "started": "2026-12-22T09:30:54+00:00", "finished": "2026-12-22T10:56:47+00:00", "cost": 5.206, "has_report": true} -->
