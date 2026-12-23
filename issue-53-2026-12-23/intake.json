@@ -1,0 +1,22 @@
+{
+  "issue": 53,
+  "stage": "intake",
+  "round": null,
+  "timestamp": "2026-12-23T08:03:38Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/51282133113",
+  "decision": "ready",
+  "risk": "low",
+  "spec": "## Goal\nOn the Tasks page, show the overall task count as a small \"Total: {count}\" badge beside the \"Tasks\" heading, and remove the count from the table footer.\n\n## Acceptance criteria\n1. After tasks load, a badge reading `Total: {pagination.total}` (e.g. \"Total: 12\") appears to the right of the \"Tasks\" h1, on the same line as the heading.\n2. The count is the overall total from the API pagination, not the number of rows on the current page.\n3. The badge is styled as a small pill with muted tokens, e.g. `text-xs font-medium rounded-full bg-muted text-muted-foreground px-2.5 py-0.5`. It must not look as large as the h1.\n4. The table footer no longer shows any total count. \"Rows per page\" and the page buttons are unchanged.\n5. The badge is not shown while loading, on a failed load, or when there are no tasks. This keeps the current behavior, where the count is hidden in those states.\n6. The h1's accessible name stays \"Tasks\". The badge is a sibling element of the h1, not inside it.\n7. Users and other DataTable consumers are unaffected. They never passed `total`.\n\n## Plan\n- `src/pages/Tasks.tsx`:\n  - Wrap the h1 in `<div className=\"flex items-center gap-3\">` with a `<span>` badge next to it.\n  - Render the badge only when `!tasksLoading && tasks.length > 0` and `pagination.total` is a number.\n  - Remove `total` and `totalLabel` from the `DataTable` pagination prop.\n- `src/components/common/dataTable.tsx`:\n  - Remove the optional `total` and `totalLabel` fields from the pagination type, and remove the footer count rendering (around lines 39-41 and 111-117).\n  - Keep the footer layout working. \"Rows per page\" should still be positioned sensibly, so check the flex/justify classes.\n  - Only Tasks used these props. Grep first to confirm.\n\n## Tests to add or update\n- `src/pages/__tests__/Tasks.test.tsx`, \"total task count in the table footer\" block:\n  - Replace it with tests for the badge. After load, \"Total: 12\" is shown with `total: 12` across two pages, and it is not inside the footer.\n  - The h1 still has the accessible name \"Tasks\".\n  - No badge is shown on the empty state or while loading.\n  - The footer has no \"Total\" text.\n  - Drop the stale assertion that the heading has no count. The badge sits outside the h1, so the h1 text stays \"Tasks\".\n- `src/components/common/__tests__/DataTable.test.tsx`: remove the two total tests (around lines 208-236), and replace them with one asserting no total text is rendered.\n\n## Out of scope\n- Adding counts to the Users page or other pages.\n- Changing pagination behavior or page size.\n- Any API changes.",
+  "reason": "The goal and acceptance criteria are clear and testable. The change is confined to the Tasks page and DataTable, with existing patterns and no new packages. The ticket doesn't say what to do while loading or when empty, so the spec keeps the current behavior of hiding the count in those states. The ticket's \"total: {count}\" is capitalized as \"Total: {count}\", matching the existing label style.",
+  "surfaces": [
+    "ui"
+  ],
+  "rescoped": false,
+  "follow_ups": [],
+  "agent": {
+    "model": "claude-sonnet-5-5",
+    "num_turns": 6,
+    "duration_ms": 13615,
+    "total_cost_usd": 0.0781104
+  }
+}
