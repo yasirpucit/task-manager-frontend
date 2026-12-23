@@ -99,6 +99,12 @@ jobs:
 
           # The ticket's PR: the newest one from its factory branch.
           PRS=$(gh pr list --head "factory/issue-$ISSUE" --state all --json number,state,labels,createdAt)
+          # After a reopen, PRs from the earlier attempt don't count, unless they are still open.
+          LAST_REOPEN=$(gh api "repos/$GH_REPO/issues/$ISSUE/events" --paginate \
+            --jq '.[] | select(.event == "reopened") | .created_at' | tail -1)
+          if [ -n "$LAST_REOPEN" ]; then
+            PRS=$(jq --arg t "$LAST_REOPEN" '[.[] | select(.state == "OPEN" or .createdAt > $t)]' <<<"$PRS")
+          fi
           # The ticket's merged factory PR, if any.
           MERGED_PR=$(jq -r '[.[] | select(.state == "MERGED")] | max_by(.number) | .number // empty' <<<"$PRS")
           PR_NUMBER=$(jq -r 'max_by(.number) | .number // empty' <<<"$PRS")

@@ -109,3 +109,5 @@ Factory - Board and the review workflow mirror each ticket's station to the
 'Software Factory' project via .github/factory/board.sh. Columns: Intake,
 Building, Checking, Reviewing, Ready to merge, Closed; "Waiting on you" is set
 only when a human must act, "Outcome" only in Closed.
+When changing board rules, add a scenario to
+.github/factory/tests/test_board_station.py first.

@@ -1,0 +1,30 @@
+# Runs the board station scenarios on every PR that changes .github/, so a
+# board rule change can't be merged if it breaks a scenario.
+name: "Factory - Tests"
+
+on:
+  pull_request:
+    paths:
+      - ".github/**"
+
+permissions:
+  contents: read
+
+jobs:
+  board-station:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      # python3 and jq come with ubuntu-latest. PyYAML (pinned) goes in a venv,
+      # because the system Python refuses pip installs (PEP 668).
+      - name: Install PyYAML
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pyyaml==6.0.2
+
+      - name: Run the board station scenarios
+        run: '"$RUNNER_TEMP/venv/bin/python" .github/factory/tests/test_board_station.py .'
