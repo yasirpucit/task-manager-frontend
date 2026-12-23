@@ -239,7 +239,9 @@ export default function Tasks() {
 
   const currentPage = Math.floor(pagination.skip / pagination.limit) + 1;
   const totalPages = pagination.totalPages;
-  // Overall count from the API, shown beside the heading once tasks load.
+  // Overall count from the API (pagination.total), not the rows on this page.
+  // Shown beside the heading only once tasks have loaded; hidden while
+  // loading, after a failed load and on the empty state.
   const showTotal =
     !tasksLoading && tasks.length > 0 && typeof pagination.total === "number";
 
@@ -247,8 +249,12 @@ export default function Tasks() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
+          {/* Heading row: the total badge sits beside the h1 (not inside it)
+              so the heading's accessible name stays "Tasks". */}
           <div className="flex items-center gap-3">
             <h1 className="text-3xl font-bold text-foreground">Tasks</h1>
+            {/* Small pill badge. bg-purple-100 matches the Dashboard
+                Completion Rate icon background (rgb(243 232 255)). */}
             {showTotal && (
               <span className="inline-flex items-center whitespace-nowrap rounded-full bg-purple-100 px-2.5 py-0.5 text-xs font-medium text-purple-700 dark:bg-purple-500/20 dark:text-purple-300">
                 {`Total: ${pagination.total}`}
