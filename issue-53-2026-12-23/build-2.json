@@ -1,0 +1,22 @@
+{
+  "issue": 53,
+  "stage": "build",
+  "round": null,
+  "timestamp": "2026-12-23T08:14:40Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/51283991401",
+  "mode": "new",
+  "pr": 55,
+  "files_changed": 2,
+  "lines_added": 10,
+  "lines_removed": 4,
+  "status": "done",
+  "pr_title": "Use purple background for the Tasks total badge",
+  "summary": "The \"Total: {count}\" badge on the Tasks page now uses the purple background from the Dashboard Completion Rate icon instead of the grey \"muted\" background. All checks pass (lint, 123 tests, build).\n\nMost of this ticket was already done by an earlier merged PR (#54): the badge already sits beside the \"Tasks\" heading and the count is already gone from the table footer. That PR used the wrong color, so this change only fixes the color.\n\n**What changed**\n- `src/pages/Tasks.tsx`: the badge now uses `bg-purple-100` (rgb(243 232 255), the color the ticket asked for) with `text-purple-700`. In dark mode it uses `bg-purple-500/20` and `text-purple-300`, matching the Dashboard. Size and weight are unchanged: a small pill with `text-xs font-medium`, much smaller than the heading.\n- `src/pages/__tests__/Tasks.test.tsx`: the badge test now checks for the purple and dark-mode classes, the pill sizing, and that the grey background is gone. The existing tests still cover the rest: the count is the overall total from the API, the heading is still read as \"Tasks\", the badge is hidden while loading, on a failed load and with no tasks, and the footer shows no total.\n\n`dataTable.tsx` and its tests already met the spec, so I didn't touch them.",
+  "checks_passed": true,
+  "agent": {
+    "model": "claude-opus-5-5",
+    "num_turns": 9,
+    "duration_ms": 40744,
+    "total_cost_usd": 0.2076225
+  }
+}
