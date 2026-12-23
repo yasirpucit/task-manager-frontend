@@ -239,8 +239,8 @@ describe("Tasks page", () => {
     });
   });
 
-  describe("total task count in the heading", () => {
-    it("shows the overall total, not the rows on the current page", async () => {
+  describe("total task count in the table footer", () => {
+    it("shows the overall total next to the pagination, not the rows on the current page", async () => {
       mockedTasksApi.getTasks.mockImplementation(() =>
         resolved({
           data: {
@@ -257,34 +257,52 @@ describe("Tasks page", () => {
       );
       renderTasks();
 
-      expect(
-        await screen.findByRole("heading", { level: 1, name: "Tasks (12)" })
-      ).toBeInTheDocument();
+      const total = await screen.findByText("Total Tasks: 12");
       expect(mockedTasksApi.getTasks).toHaveBeenCalledTimes(1);
+
+      // Same footer row as "Rows per page" and the page buttons.
+      const footer = screen.getByRole("button", { name: "<" }).parentElement
+        ?.parentElement as HTMLElement;
+      expect(footer).toContainElement(total);
+      expect(
+        within(footer).getByRole("combobox", { name: "Rows per page" })
+      ).toBeInTheDocument();
+      expect(
+        within(footer).getByRole("button", { name: "2" })
+      ).toBeInTheDocument();
     });
 
-    it("shows (0) when there are no tasks", async () => {
+    it("keeps the heading as just 'Tasks' with no count", async () => {
+      renderTasks();
+      await rowFor("Write report");
+
+      const heading = screen.getByRole("heading", { level: 1 });
+      expect(heading).toHaveAccessibleName("Tasks");
+      expect(heading).toHaveTextContent(/^Tasks$/);
+      expect(heading).toHaveClass("text-3xl", "font-bold", "text-foreground");
+    });
+
+    it("does not show the count when there are no tasks", async () => {
       mockedTasksApi.getTasks.mockImplementation(() =>
         resolved(tasksResponse([]))
       );
       renderTasks();
 
       await screen.findByText("No tasks available");
-      expect(
-        screen.getByRole("heading", { level: 1, name: "Tasks (0)" })
-      ).toBeInTheDocument();
+      expect(screen.queryByText(/Total Tasks/)).not.toBeInTheDocument();
+      expect(screen.getByRole("heading", { level: 1 })).toHaveAccessibleName(
+        "Tasks"
+      );
     });
 
-    it("renders the count in a lighter, normal-weight style", async () => {
+    it("does not show the count while loading", async () => {
+      mockedTasksApi.getTasks.mockImplementation(
+        () => new Promise(() => {})
+      );
       renderTasks();
 
-      const heading = await screen.findByRole("heading", {
-        level: 1,
-        name: "Tasks (2)",
-      });
-      expect(heading).toHaveClass("text-3xl", "font-bold", "text-foreground");
-      const count = within(heading).getByText("(2)");
-      expect(count).toHaveClass("text-muted-foreground", "font-normal");
+      expect(await screen.findByText("Loading...")).toBeInTheDocument();
+      expect(screen.queryByText(/Total Tasks/)).not.toBeInTheDocument();
     });
   });
 
