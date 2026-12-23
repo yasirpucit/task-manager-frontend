@@ -86,6 +86,29 @@ const stubClipboard = (writeText: unknown) => {
   });
 };
 
+describe("Users page: header", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockedUserApi.getAllPaginated.mockReturnValue(
+      resolved(usersResponse(sampleUsers)),
+    );
+  });
+
+  it("shows the 'Manage Your Users' subtitle under the unchanged heading", async () => {
+    renderUsers();
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Users" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Manage Your Users")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Manage team members and permissions"),
+    ).not.toBeInTheDocument();
+    // Let the initial fetch settle before the test ends.
+    expect(await screen.findByText("alice@example.com")).toBeInTheDocument();
+  });
+});
+
 describe("Users page: copy email", () => {
   beforeEach(() => {
     vi.clearAllMocks();
