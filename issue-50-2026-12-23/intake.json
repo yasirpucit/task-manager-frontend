@@ -1,0 +1,22 @@
+{
+  "issue": 50,
+  "stage": "intake",
+  "round": null,
+  "timestamp": "2026-12-23T06:36:23Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/51267322565",
+  "decision": "ready",
+  "risk": "medium",
+  "reason": "Clear, small change. It touches the shared DataTable, which Users also uses, so risk is medium. The new prop is optional, so Users is unchanged.",
+  "surfaces": [
+    "ui"
+  ],
+  "rescoped": false,
+  "follow_ups": [],
+  "spec": "**Goal**: On the Tasks page, remove the \"(N)\" count from the \"Tasks\" heading and show \"Total Tasks: N\" in the table footer next to the pagination.\n\n**Acceptance criteria**\n1. The Tasks page h1 has the accessible name exactly \"Tasks\", with no count.\n2. When tasks are loaded, the table footer, on the same row as \"Rows per page\" and the page buttons, shows the text \"Total Tasks: N\". N is `pagination.total` from the API (the overall total, not the number of rows on the current page).\n3. With 12 tasks over 2 pages and a page size of 10, the footer shows \"Total Tasks: 12\".\n4. The footer count is not shown while loading or when there are no tasks. This matches the existing pagination footer visibility.\n5. The Users table is unchanged. It does not show a total, because it doesn't pass the new prop.\n\n**Plan**\n- `src/components/common/dataTable.tsx`: add an optional `totalLabel?: string` and `total?: number` to the `pagination` prop type, or better, an optional `total?: number` and `totalLabel?: string`. When `total` is defined, render a `<span className=\"text-sm text-muted-foreground whitespace-nowrap\">{totalLabel}: {total}</span>` in the existing footer. Keep the footer layout tidy: put the count with the \"Rows per page\" group on the left, and keep the page buttons on the right. Don't change behavior for callers that omit it.\n- `src/pages/Tasks.tsx`: change the h1 to just \"Tasks\" (remove the span with the count). Pass `total: pagination.total ?? 0` and `totalLabel: \"Total Tasks\"` in the DataTable `pagination` prop.\n\n**Tests to add or update**\n- `src/pages/__tests__/Tasks.test.tsx`: replace the \"total task count in the heading\" describe block. Assert that the heading name is \"Tasks\" and that `getByText(\"Total Tasks: 12\")` appears when the API returns total 12. Assert that the count is not shown when the list is empty, and that the heading has no count.\n- `src/components/common/__tests__/DataTable.test.tsx`: add a test that the total shows when `total` is passed and is absent when it isn't.\n- Check that `src/pages/__tests__/Users.test.tsx` still passes.\n\n**Out of scope**\n- Users table total.\n- Any change to the dashboard or the API.\n- Any other restyling of the pagination.",
+  "agent": {
+    "model": "claude-sonnet-5-5",
+    "num_turns": 7,
+    "duration_ms": 12252,
+    "total_cost_usd": 0.0822121
+  }
+}
