@@ -215,7 +215,7 @@ export default function Users() {
         <div>
           <h1 className="text-3xl font-bold text-foreground">Users</h1>
           <p className="text-muted-foreground mt-1">
-            Manage team members and permissions
+            Manage Your Users
           </p>
         </div>
 
