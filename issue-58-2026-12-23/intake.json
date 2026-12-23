@@ -1,0 +1,26 @@
+{
+  "issue": 58,
+  "stage": "intake",
+  "round": null,
+  "timestamp": "2026-12-23T11:19:26Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/51319184131",
+  "decision": "needs_human",
+  "risk": "low",
+  "spec": "Not ready. The change would be a one-line text edit to the subtitle `<p>` at src/pages/Users.tsx:217-218, currently \"Manage team members and permissions\". It would also need a test in src/pages/__tests__/ that checks the new text. The exact copy isn't settled.",
+  "reason": "The ticket says 'Manage Your Users' \"etc\", so the exact subtitle text is an open copy decision. The acceptance criterion (\"match the functionality\") can't be tested without a fixed string.",
+  "questions": [
+    "What exact subtitle text do you want on the Users screen? Options: (a) \"Manage Your Users\", (b) \"Manage your users and their access\", (c) another string.",
+    "Should the page title (heading) stay as it is, or change too?"
+  ],
+  "surfaces": [
+    "ui"
+  ],
+  "rescoped": false,
+  "follow_ups": [],
+  "agent": {
+    "model": "claude-sonnet-5-5",
+    "num_turns": 4,
+    "duration_ms": 6484,
+    "total_cost_usd": 0.011861999999999998
+  }
+}
