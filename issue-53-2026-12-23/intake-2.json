@@ -1,0 +1,22 @@
+{
+  "issue": 53,
+  "stage": "intake",
+  "round": null,
+  "timestamp": "2026-12-23T08:13:13Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/51283870837",
+  "decision": "ready",
+  "risk": "low",
+  "surfaces": [
+    "ui"
+  ],
+  "rescoped": false,
+  "follow_ups": [],
+  "reason": "The goal and acceptance criteria are clear and testable. The change is confined to Tasks.tsx and dataTable.tsx. It follows existing patterns, adds no packages, and is well under 200 lines. The earlier spec used muted colors, which contradicts the ticket's explicit color criterion. This version fixes that by using `bg-purple-100`, which is the class the Dashboard Completion Rate icon uses.",
+  "spec": "## Goal\nOn the Tasks page, show the overall task count as a small \"Total: {count}\" badge to the right of the \"Tasks\" heading, and remove the count from the table footer.\n\n## Acceptance criteria\n1. After tasks load, a badge reading `Total: {pagination.total}` (e.g. \"Total: 12\") appears beside the \"Tasks\" h1, on the same line.\n2. The count is the overall total from the API pagination, not the number of rows on the current page.\n3. The badge is a small pill: `text-xs font-medium rounded-full px-2.5 py-0.5`. Its background is `bg-purple-100 dark:bg-purple-500/20`, which is the same background the Dashboard Completion Rate icon uses (rgb(243 232 255)). Use a readable text color that matches, e.g. `text-purple-700 dark:text-purple-300`. The badge must not look as large as the h1.\n4. The table footer no longer shows any total count. \"Rows per page\" and the page buttons are unchanged.\n5. The badge is not shown while loading, on a failed load, or when there are no tasks. This matches the current behavior, where the count is hidden in those states.\n6. The h1's accessible name stays \"Tasks\". The badge is a sibling of the h1, not inside it.\n7. Users and other DataTable consumers are unaffected. They never passed `total`.\n\n## Plan\n- `src/pages/Tasks.tsx`:\n  - Wrap the h1 in `<div className=\"flex items-center gap-3\">` with a `<span>` badge next to it.\n  - Render the badge only when `!tasksLoading && tasks.length > 0` and `pagination.total` is a number.\n  - Remove `total` and `totalLabel` from the `DataTable` pagination prop.\n- `src/components/common/dataTable.tsx`:\n  - Grep first to confirm only Tasks passes `total` and `totalLabel`.\n  - Remove the optional `total` and `totalLabel` fields from the pagination type, and remove the footer count rendering.\n  - Check the footer flex/justify classes so \"Rows per page\" is still positioned sensibly.\n\n## Tests to add or update\n- `src/pages/__tests__/Tasks.test.tsx`:\n  - Replace the \"total task count in the table footer\" block with badge tests.\n  - After load, \"Total: 12\" is shown with `total: 12` across two pages, and it is not inside the footer.\n  - The badge has the `bg-purple-100` class.\n  - The h1 still has the accessible name \"Tasks\".\n  - No badge is shown on the empty state or while loading.\n  - The footer has no \"Total\" text.\n- `src/components/common/__tests__/DataTable.test.tsx`: remove the two total tests, and replace them with one asserting that no total text is rendered.\n\n## Out of scope\n- Counts on the Users page or other pages.\n- Changes to pagination behavior or page size.\n- Any API changes.",
+  "agent": {
+    "model": "claude-sonnet-5-5",
+    "num_turns": 4,
+    "duration_ms": 9511,
+    "total_cost_usd": 0.0261058
+  }
+}
