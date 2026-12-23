@@ -30,7 +30,8 @@ interface DataTableProps<T> {
   emptyMessage?: string;
   emptyDescription?: string;
 
-  // Pagination
+  // Pagination. The footer intentionally shows no total count; pages that
+  // need one (e.g. Tasks) render it beside their own heading instead.
   pagination?: {
     currentPage: number;
     totalPages: number;
