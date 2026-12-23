@@ -1,0 +1,22 @@
+{
+  "issue": 56,
+  "stage": "intake",
+  "round": null,
+  "timestamp": "2026-12-23T11:01:27Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/51315681032",
+  "decision": "ready",
+  "risk": "low",
+  "spec": "**Goal**: The Settings page subtitle reads \"Manage your account settings\" instead of \"Manage your account preferences\".\n\n**Acceptance criteria**\n1. The Settings page shows the subtitle text \"Manage your account settings\".\n2. The old text \"Manage your account preferences\" no longer appears.\n\n**Plan**\n- `src/pages/Settings.tsx` (about line 184): change the subtitle text to \"Manage your account settings\". Change nothing else.\n\n**Tests to add or update**\n- `src/pages/__tests__/Settings.test.tsx`: add a test that renders the page and asserts `getByText(\"Manage your account settings\")` is present and that the old text is absent. Follow the existing render helper in that file.\n\n**Out of scope**\n- Any other copy changes, layout or styling changes, and other pages.",
+  "reason": "This is a one-line copy change in a single page. The ticket gives the exact wording (\"Manage your account settings\"), so no product decision is left open.",
+  "surfaces": [
+    "ui"
+  ],
+  "rescoped": false,
+  "follow_ups": [],
+  "agent": {
+    "model": "claude-sonnet-5-5",
+    "num_turns": 6,
+    "duration_ms": 8644,
+    "total_cost_usd": 0.048105600000000005
+  }
+}
