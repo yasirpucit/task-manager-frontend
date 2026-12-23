@@ -36,9 +36,6 @@ interface DataTableProps<T> {
     totalPages: number;
     skip: number;
     limit: number;
-    // Optional overall record count shown in the footer, e.g. "Total Tasks: 12".
-    total?: number;
-    totalLabel?: string;
     setPagination: React.Dispatch<
       React.SetStateAction<{ skip: number; limit: number }>
     >;
@@ -108,42 +105,35 @@ export function DataTable<T>({
       {/* Pagination Section */}
       {pagination && data.length > 0 && !loading && (
         <div className="flex items-center justify-between gap-4 p-4 border-t">
-          {/* Total count + rows per page */}
-          <div className="flex items-center gap-4">
-            {pagination.total !== undefined && (
-              <span className="text-sm text-muted-foreground whitespace-nowrap">
-                {`${pagination.totalLabel ?? "Total"}: ${pagination.total}`}
-              </span>
-            )}
-            <div className="flex items-center gap-2">
-              <label
-                htmlFor={pageSizeId}
-                className="text-sm text-muted-foreground whitespace-nowrap"
-              >
-                Rows per page
-              </label>
-              <Select
-                value={String(pagination.limit)}
-                onValueChange={(value) =>
-                  pagination.setPagination((prev) => ({
-                    ...prev,
-                    skip: 0,
-                    limit: Number(value),
-                  }))
-                }
-              >
-                <SelectTrigger id={pageSizeId} className="h-9 w-[80px]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {PAGE_SIZE_OPTIONS.map((size) => (
-                    <SelectItem key={size} value={String(size)}>
-                      {size}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+          {/* Rows per page */}
+          <div className="flex items-center gap-2">
+            <label
+              htmlFor={pageSizeId}
+              className="text-sm text-muted-foreground whitespace-nowrap"
+            >
+              Rows per page
+            </label>
+            <Select
+              value={String(pagination.limit)}
+              onValueChange={(value) =>
+                pagination.setPagination((prev) => ({
+                  ...prev,
+                  skip: 0,
+                  limit: Number(value),
+                }))
+              }
+            >
+              <SelectTrigger id={pageSizeId} className="h-9 w-[80px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {PAGE_SIZE_OPTIONS.map((size) => (
+                  <SelectItem key={size} value={String(size)}>
+                    {size}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="flex justify-end items-center gap-2">

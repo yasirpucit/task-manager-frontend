@@ -52,6 +52,8 @@ export default function Tasks() {
 
   // pagination & loading
   const [tasksLoading, setTasksLoading] = useState<boolean>(false);
+  // True once the first tasks fetch has succeeded; gates the total badge.
+  const [tasksLoaded, setTasksLoaded] = useState<boolean>(false);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [pagination, setPagination] = useState<Pagination>({
     skip: 0,
@@ -93,6 +95,7 @@ export default function Tasks() {
         setTasks(tasks);
         // Keep the requested page size if the API omits it.
         setPagination({ ...pagination, limit: pagination?.limit ?? limit });
+        setTasksLoaded(true);
       } catch (err) {
         console.error("Failed to load tasks:", err);
         toast({
@@ -244,7 +247,14 @@ export default function Tasks() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-foreground">Tasks</h1>
+          <div className="flex items-center gap-3">
+            <h1 className="text-3xl font-bold text-foreground">Tasks</h1>
+            {tasksLoaded && (
+              <span className="inline-flex items-center rounded-full bg-primary/10 px-3 py-1 text-sm font-semibold text-primary">
+                {`Total: ${pagination.total ?? 0}`}
+              </span>
+            )}
+          </div>
           <p className="text-muted-foreground mt-1">
             Manage and track all your tasks
           </p>
@@ -281,8 +291,6 @@ export default function Tasks() {
             totalPages,
             skip: pagination.skip,
             limit: pagination.limit,
-            total: pagination.total ?? 0,
-            totalLabel: "Total Tasks",
             setPagination,
           }}
           columns={[

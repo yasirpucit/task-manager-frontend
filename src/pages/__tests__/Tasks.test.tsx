@@ -239,70 +239,71 @@ describe("Tasks page", () => {
     });
   });
 
-  describe("total task count in the table footer", () => {
-    it("shows the overall total next to the pagination, not the rows on the current page", async () => {
-      mockedTasksApi.getTasks.mockImplementation(() =>
-        resolved({
-          data: {
-            tasks: sampleTasks,
-            pagination: {
-              skip: 0,
-              limit: 10,
-              total: 12,
-              totalPages: 2,
-              page: 1,
-            },
+  describe("total task count badge", () => {
+    const twelveTasks = () =>
+      resolved({
+        data: {
+          tasks: sampleTasks,
+          pagination: {
+            skip: 0,
+            limit: 10,
+            total: 12,
+            totalPages: 2,
+            page: 1,
           },
-        })
-      );
+        },
+      });
+
+    it("shows the overall total from the API, not the rows on the current page", async () => {
+      mockedTasksApi.getTasks.mockImplementation(twelveTasks);
       renderTasks();
 
-      const total = await screen.findByText("Total Tasks: 12");
+      const badge = await screen.findByText("Total: 12");
       expect(mockedTasksApi.getTasks).toHaveBeenCalledTimes(1);
-
-      // Same footer row as "Rows per page" and the page buttons.
-      const footer = screen.getByRole("button", { name: "<" }).parentElement
-        ?.parentElement as HTMLElement;
-      expect(footer).toContainElement(total);
-      expect(
-        within(footer).getByRole("combobox", { name: "Rows per page" })
-      ).toBeInTheDocument();
-      expect(
-        within(footer).getByRole("button", { name: "2" })
-      ).toBeInTheDocument();
+      expect(badge).toHaveClass("rounded-full", "bg-primary/10", "text-primary");
     });
 
-    it("keeps the heading as just 'Tasks' with no count", async () => {
+    it("places the badge beside the 'Tasks' heading, not inside it", async () => {
+      mockedTasksApi.getTasks.mockImplementation(twelveTasks);
       renderTasks();
-      await rowFor("Write report");
 
+      const badge = await screen.findByText("Total: 12");
       const heading = screen.getByRole("heading", { level: 1 });
       expect(heading).toHaveAccessibleName("Tasks");
       expect(heading).toHaveTextContent(/^Tasks$/);
-      expect(heading).toHaveClass("text-3xl", "font-bold", "text-foreground");
+      expect(heading).not.toContainElement(badge);
+      expect(heading.parentElement).toBe(badge.parentElement);
     });
 
-    it("does not show the count when there are no tasks", async () => {
+    it("no longer shows a total in the table footer", async () => {
+      mockedTasksApi.getTasks.mockImplementation(twelveTasks);
+      renderTasks();
+
+      await screen.findByText("Total: 12");
+      expect(screen.queryByText(/Total Tasks/)).not.toBeInTheDocument();
+      const footer = screen.getByRole("button", { name: "<" }).parentElement
+        ?.parentElement as HTMLElement;
+      expect(within(footer).queryByText(/Total/)).not.toBeInTheDocument();
+    });
+
+    it("shows 'Total: 0' once loaded when there are no tasks", async () => {
       mockedTasksApi.getTasks.mockImplementation(() =>
         resolved(tasksResponse([]))
       );
       renderTasks();
 
       await screen.findByText("No tasks available");
-      expect(screen.queryByText(/Total Tasks/)).not.toBeInTheDocument();
-      expect(screen.getByRole("heading", { level: 1 })).toHaveAccessibleName(
-        "Tasks"
-      );
+      expect(screen.getByText("Total: 0")).toBeInTheDocument();
     });
 
-    it("does not show the count while loading", async () => {
+    it("does not show the badge while loading", async () => {
       mockedTasksApi.getTasks.mockImplementation(
         () => new Promise(() => {})
       );
       renderTasks();
 
       expect(await screen.findByText("Loading...")).toBeInTheDocument();
-      expect(screen.queryByText(/Total Tasks/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Total/)).not.toBeInTheDocument();
     });
   });
 
