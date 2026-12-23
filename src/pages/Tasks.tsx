@@ -250,7 +250,7 @@ export default function Tasks() {
           <div className="flex items-center gap-3">
             <h1 className="text-3xl font-bold text-foreground">Tasks</h1>
             {showTotal && (
-              <span className="inline-flex items-center whitespace-nowrap rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground">
+              <span className="inline-flex items-center whitespace-nowrap rounded-full bg-purple-100 px-2.5 py-0.5 text-xs font-medium text-purple-700 dark:bg-purple-500/20 dark:text-purple-300">
                 {`Total: ${pagination.total}`}
               </span>
             )}

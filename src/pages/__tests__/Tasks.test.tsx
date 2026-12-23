@@ -260,14 +260,20 @@ describe("Tasks page", () => {
       const badge = await screen.findByText("Total: 12");
       expect(mockedTasksApi.getTasks).toHaveBeenCalledTimes(1);
 
-      // Small muted pill, a sibling of the h1 on the same row.
+      // Small purple pill (same bg as the Dashboard Completion Rate icon),
+      // a sibling of the h1 on the same row.
       expect(badge).toHaveClass(
         "text-xs",
         "font-medium",
         "rounded-full",
-        "bg-muted",
-        "text-muted-foreground"
+        "px-2.5",
+        "py-0.5",
+        "bg-purple-100",
+        "dark:bg-purple-500/20",
+        "text-purple-700",
+        "dark:text-purple-300"
       );
+      expect(badge).not.toHaveClass("bg-muted", "text-3xl");
       const heading = screen.getByRole("heading", { level: 1 });
       expect(heading).not.toContainElement(badge);
       expect(badge.parentElement).toBe(heading.parentElement);
