@@ -112,3 +112,9 @@ only when a human must act, "Outcome" only in Closed.
 Records go to the factory-reports branch, one folder per ticket. "Factory -
 Report" runs .github/factory/build_report.py when a factory issue closes: it
 writes REPORT.md in the ticket's folder and rebuilds INDEX.md at the root.
+Every Monday 04:07 UTC "Factory - Metrics" runs .github/factory/build_metrics.py
+on those records: it adds the week that just ended to METRICS.md on
+factory-reports and posts an issue labelled `factory-metrics`, closing the
+previous one. That label marks a report, not a ticket: never add `factory` to
+it. The intake, build, review, board and followups workflows only react to
+`factory` labels, so it starts nothing.

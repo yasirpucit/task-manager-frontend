@@ -1,0 +1,167 @@
+# Weekly factory metrics, from the records on the factory-reports branch.
+# Every Monday 04:07 UTC (09:07 in Pakistan), or by hand, it measures the week that
+# just ended with .github/factory/build_metrics.py from the default branch, then:
+#   1. puts the week's section into METRICS.md on factory-reports (as the factory
+#      App bot; if this fails the issue is still posted), and
+#   2. opens a "factory-metrics" issue with the numbers and closes the previous one.
+# The issue is made with GITHUB_TOKEN, so it starts no other workflow, and it never
+# gets the "factory" label, so the factory does not pick it up as a ticket.
+name: "Factory - Metrics"
+
+on:
+  schedule:
+    - cron: '7 4 * * 1'
+  workflow_dispatch:
+    inputs:
+      week_ending:
+        description: 'Sunday that ends the week, YYYY-MM-DD (empty: the week that just ended)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+# record.sh and the report workflow write to the same branch; one run at a time.
+concurrency:
+  group: factory-reports
+  cancel-in-progress: false
+
+jobs:
+  metrics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+    steps:
+      # Only for pushing METRICS.md. Without it the issue is still posted.
+      - name: Mint factory app token
+        id: app
+        continue-on-error: true
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.FACTORY_APP_CLIENT_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+
+      - name: Get the metrics script from the default branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          path: main
+          sparse-checkout: .github/factory
+          persist-credentials: false
+
+      - name: Check out factory-reports
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: factory-reports
+          path: reports
+          fetch-depth: 0
+          token: ${{ steps.app.outputs.token || github.token }}
+
+      - name: Get issue facts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          ISSUES=$(find reports -maxdepth 1 -type d -name 'issue-*' -printf '%f\n' \
+            | sed -E 's/^issue-([0-9]+).*/\1/' | sort -un)
+
+          # One object per issue: title, state, stateReason, url, closedAt, and its
+          # merged factory PR (number and mergedAt).
+          : > "$RUNNER_TEMP/facts.jsonl"
+          for N in $ISSUES; do
+            if ! ISSUE_JSON=$(gh issue view "$N" --json number,title,state,stateReason,url,closedAt); then
+              echo "::warning::could not read issue #$N, measuring it without facts"
+              continue
+            fi
+            MERGED=$(gh pr list --head "factory/issue-$N" --state merged --json number,mergedAt \
+              --jq 'max_by(.number) // empty')
+            jq -c --argjson merged "${MERGED:-null}" \
+              '. + {merged_pr: ($merged.number // null), merged_at: ($merged.mergedAt // null)}' \
+              <<<"$ISSUE_JSON" >> "$RUNNER_TEMP/facts.jsonl"
+          done
+          jq -s '.' "$RUNNER_TEMP/facts.jsonl" > "$RUNNER_TEMP/facts.json"
+
+      - name: Build the metrics
+        env:
+          WEEK_ENDING: ${{ inputs.week_ending }}
+          FACTORY_TIMEZONE: ${{ vars.FACTORY_TIMEZONE || 'UTC' }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          set -euo pipefail
+          WEEK_ENDING=$(tr -d '[:space:]' <<<"$WEEK_ENDING")
+          ARGS=()
+          if [ -n "$WEEK_ENDING" ]; then
+            if [[ ! "$WEEK_ENDING" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+              echo "::error::week_ending must be YYYY-MM-DD, got '$WEEK_ENDING'"
+              exit 1
+            fi
+            ARGS=(--week-ending "$WEEK_ENDING")
+          fi
+          python3 main/.github/factory/build_metrics.py reports \
+            --facts "$RUNNER_TEMP/facts.json" --repo-url "$REPO_URL" \
+            --body "$RUNNER_TEMP/body.md" --title "$RUNNER_TEMP/title.txt" "${ARGS[@]}"
+
+      # Before the issue, so its link to METRICS.md works. A failure here only warns.
+      - name: Commit and push METRICS.md
+        if: steps.app.outcome == 'success'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          APP_SLUG: ${{ steps.app.outputs.app-slug }}
+        working-directory: reports
+        run: |
+          set -euo pipefail
+          BOT="${APP_SLUG}[bot]"
+          BOT_ID=$(gh api "/users/${BOT}" --jq .id)
+          git config user.name "$BOT"
+          git config user.email "${BOT_ID}+${BOT}@users.noreply.github.com"
+
+          # Only the generated file: never a record.
+          git add -- METRICS.md
+          if git diff --cached --quiet; then
+            echo "METRICS.md unchanged, nothing to commit."
+            exit 0
+          fi
+          SUBJECT=$(sed -E 's/^[^A-Za-z]+//' "$RUNNER_TEMP/title.txt")
+          git commit -m "metrics: ${SUBJECT}"
+
+          # record.sh or the report workflow may have pushed in the meantime: rebase and retry.
+          for ATTEMPT in 1 2 3; do
+            if git pull --rebase origin factory-reports && git push origin HEAD:factory-reports; then
+              exit 0
+            fi
+            git rebase --abort 2>/dev/null || true
+            echo "Push attempt $ATTEMPT failed, retrying."
+            sleep $((ATTEMPT * 5))
+          done
+          echo "::warning::could not push METRICS.md after 3 attempts"
+          exit 1
+
+      # GITHUB_TOKEN, so creating, commenting on and closing issues starts no workflow.
+      # Only the "factory-metrics" label is used: "factory" would start the factory.
+      - name: Post the metrics issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          LABEL=factory-metrics
+          if ! gh api "repos/$GH_REPO/labels/$LABEL" >/dev/null 2>&1; then
+            gh label create "$LABEL" --color 5319e7 --description "Weekly factory metrics (not a ticket)"
+          fi
+
+          TITLE=$(cat "$RUNNER_TEMP/title.txt")
+          NEW_URL=$(gh issue create --title "$TITLE" --body-file "$RUNNER_TEMP/body.md" --label "$LABEL")
+          NEW=${NEW_URL##*/}
+          echo "Created $NEW_URL"
+
+          # The previous metrics issues are out of date now.
+          for OLD in $(gh issue list --label "$LABEL" --state open --limit 100 --json number --jq '.[].number'); do
+            [ "$OLD" = "$NEW" ] && continue
+            gh issue close "$OLD" --comment "Replaced by the newer factory metrics: $NEW_URL" \
+              || echo "::warning::could not close #$OLD"
+          done
