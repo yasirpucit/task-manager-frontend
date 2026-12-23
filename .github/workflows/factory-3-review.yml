@@ -9,6 +9,9 @@
 #                           auto-low     -> auto-merge approved low-risk PRs
 #                           auto-medium  -> auto-merge approved low and medium-risk PRs
 # Changes to paths in .github/factory-sensitive-paths.txt always go to a human.
+# If the approver rates the risk higher than the one the reviewers were routed for, the
+# reviewers that risk needs and that did not run get a second pass, then the approver is
+# asked again (once per run, same review round).
 name: "Factory 3 - Review and approve"
 
 on:
@@ -238,6 +241,7 @@ jobs:
               echo "model_$NAME=$MODEL"
             done
             echo "model_approver=$(jq -r '.approver' <<<"$ROUTE")"
+            echo "risk=$RISK"
             echo "summary=$SUMMARY"
           } >> "$GITHUB_OUTPUT"
           { echo; echo "Reviewer routing: $SUMMARY"; } >> .factory/meta.md
@@ -475,17 +479,281 @@ jobs:
             --allowedTools "Read,Glob,Grep,StructuredOutput"
             --json-schema '{"type":"object","properties":{"decision":{"type":"string","enum":["approve","changes","escalate"]},"risk":{"type":"string","enum":["low","medium","high"]},"summary":{"type":"string"},"blocking_findings":{"type":"array","items":{"type":"string"}}},"required":["decision","risk","summary","blocking_findings"]}'
 
+      # The approver may rate the risk higher than the one the reviewers were routed for.
+      # Then the reviewers that higher risk needs and that did not run get a second pass and
+      # the approver is asked again. This step runs once, so there is at most one upgrade per
+      # run, and it all stays in the same review round. Not continue-on-error: if this cannot
+      # tell, the run fails (and is reported) instead of gating on an approver that saw too little.
+      - name: Check risk upgrade
+        id: upgrade
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          ISSUE: ${{ steps.meta.outputs.issue }}
+          SENSITIVE: ${{ steps.meta.outputs.sensitive }}
+          ROUTED_RISK: ${{ steps.route.outputs.risk }}
+          RAN_CODE: ${{ steps.route.outputs.run_code }}
+          RAN_TESTS: ${{ steps.route.outputs.run_tests }}
+          RAN_SECURITY: ${{ steps.route.outputs.run_security }}
+          OUT: ${{ steps.agent.outputs.structured_output }}
+          EXEC: ${{ steps.agent.outputs.execution_file }}
+        run: |
+          set -euo pipefail
+          rank() { case "$1" in low) echo 1 ;; medium) echo 2 ;; high) echo 3 ;; *) echo 0 ;; esac; }
+          FROM=$ROUTED_RISK
+          TO=$(jq -r '.risk // ""' <<<"${OUT:-null}" 2>/dev/null || true)
+          if [ "$(rank "$TO")" -le "$(rank "$FROM")" ]; then
+            echo "Approver risk '${TO:-none}' is not higher than the routed risk '$FROM': no upgrade."
+            echo "upgrade=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # The reviewers and approver model the new risk needs: same routing as "Route reviewers".
+          LABELS=$(gh issue view "$ISSUE" --json labels --jq '.labels[].name')
+          SURFACES=$(sed -n 's/^surface://p' <<<"$LABELS")
+          ROUTE=$(jq -c --arg risk "$TO" --arg surfaces "$SURFACES" --arg sensitive "$SENSITIVE" '
+            . as $t
+            | ($t[$risk] // $t.high) as $row
+            | reduce ($surfaces | split("\n")[]) as $s ($row.reviewers; . + ($t.surfaces[$s] // {}))
+            | if $sensitive == "true" then . + ($t.sensitive_paths_add // {}) else . end
+            | {reviewers: ., approver: $row.approver}' .factory/routing.json)
+
+          ran() { case "$1" in code) echo "$RAN_CODE" ;; tests) echo "$RAN_TESTS" ;; security) echo "$RAN_SECURITY" ;; esac; }
+          MISSING=""
+          {
+            echo "upgrade=true"
+            echo "from=$FROM"
+            echo "to=$TO"
+            for NAME in code tests security; do
+              MODEL=$(jq -r --arg n "$NAME" '.reviewers[$n] // ""' <<<"$ROUTE")
+              if [ -n "$MODEL" ] && [ "$(ran "$NAME")" != "true" ]; then
+                echo "add_$NAME=true"
+                echo "model_$NAME=$MODEL"
+                MISSING="${MISSING:+$MISSING }$NAME"
+              else
+                echo "add_$NAME=false"
+                echo "model_$NAME="
+              fi
+            done
+            echo "missing=$MISSING"
+            echo "approver_model=$(jq -r '.approver' <<<"$ROUTE")"
+          } >> "$GITHUB_OUTPUT"
+          echo "Risk raised by the approver: $FROM -> $TO. Reviewers added: ${MISSING:-none}."
+
+          # The second approver reads meta.md, so it knows why some reports are new.
+          { echo; echo "Risk raised by the approver: $FROM -> $TO. Reviewers added in a second pass: ${MISSING:-none}."; } >> .factory/meta.md
+
+          # Keep the first approver's numbers: the second pass writes to the same execution file.
+          jq -c -f "$RUNNER_TEMP/metrics.jq" "${EXEC:-/dev/null}" > "$RUNNER_TEMP/metrics-approver-first.json" 2>/dev/null || true
+          if [ -n "$EXEC" ]; then rm -f "$EXEC"; fi
+
+      # So later rounds are routed for the new risk. The lower risk:* labels go.
+      - name: Raise the risk label
+        if: steps.upgrade.outputs.upgrade == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          ISSUE: ${{ steps.meta.outputs.issue }}
+          TO: ${{ steps.upgrade.outputs.to }}
+        run: |
+          set -euo pipefail
+          ARGS=(--add-label "risk:$TO")
+          for LEVEL in low medium high; do
+            [ "$LEVEL" = "$TO" ] && break
+            ARGS+=(--remove-label "risk:$LEVEL")
+          done
+          gh issue edit "$ISSUE" "${ARGS[@]}"
+
+      - name: "Board: code review (risk upgrade)"
+        if: steps.upgrade.outputs.add_code == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PROJECT_TOKEN }}
+          FACTORY_PROJECT_OWNER: ${{ vars.FACTORY_PROJECT_OWNER }}
+          FACTORY_PROJECT_NUMBER: ${{ vars.FACTORY_PROJECT_NUMBER }}
+          ISSUE: ${{ steps.meta.outputs.issue }}
+        run: bash "$RUNNER_TEMP/board.sh" "$ISSUE" --status Reviewing --mark "Code=⏳"
+
+      - name: Reviewer - code (risk upgrade)
+        id: rcode2
+        if: steps.upgrade.outputs.add_code == 'true'
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ steps.app.outputs.token }}
+          allowed_bots: ${{ vars.FACTORY_BOT_NAME }}
+          prompt: |
+            Review .factory/diff.patch against the spec in .factory/task.md.
+            Report your findings in the format your instructions give.
+          claude_args: |
+            --agent reviewer-code
+            --model ${{ steps.upgrade.outputs.model_code }}
+            --max-turns 30
+            --allowedTools "Read,Glob,Grep"
+      - name: Save code findings (risk upgrade)
+        if: always() && steps.upgrade.outputs.add_code == 'true'
+        env:
+          EXEC: ${{ steps.rcode2.outputs.execution_file }}
+        run: |
+          # Every agent writes the same execution file, so read it now and remove it afterwards.
+          jq -c -f "$RUNNER_TEMP/metrics.jq" "${EXEC:-/dev/null}" > "$RUNNER_TEMP/metrics-code.json" 2>/dev/null || true
+          jq -r '[.[] | select(.type == "result")] | last | .result // "No report."' "$EXEC" > .factory/findings-code.md
+          if [ -n "$EXEC" ]; then rm -f "$EXEC"; fi
+
+      - name: "Board: code result (risk upgrade)"
+        if: steps.upgrade.outputs.add_code == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PROJECT_TOKEN }}
+          FACTORY_PROJECT_OWNER: ${{ vars.FACTORY_PROJECT_OWNER }}
+          FACTORY_PROJECT_NUMBER: ${{ vars.FACTORY_PROJECT_NUMBER }}
+          ISSUE: ${{ steps.meta.outputs.issue }}
+        run: |
+          VERDICT=$( { grep -oE 'VERDICT: (pass|fail)' .factory/findings-code.md || true; } | tail -1)
+          if [ "$VERDICT" = "VERDICT: pass" ]; then MARK=✅; else MARK=❌; fi
+          bash "$RUNNER_TEMP/board.sh" "$ISSUE" --mark "Code=$MARK"
+
+      - name: "Board: security review (risk upgrade)"
+        if: steps.upgrade.outputs.add_security == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PROJECT_TOKEN }}
+          FACTORY_PROJECT_OWNER: ${{ vars.FACTORY_PROJECT_OWNER }}
+          FACTORY_PROJECT_NUMBER: ${{ vars.FACTORY_PROJECT_NUMBER }}
+          ISSUE: ${{ steps.meta.outputs.issue }}
+        run: bash "$RUNNER_TEMP/board.sh" "$ISSUE" --status Reviewing --mark "Security=⏳"
+
+      - name: Reviewer - security (risk upgrade)
+        id: rsec2
+        if: steps.upgrade.outputs.add_security == 'true'
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ steps.app.outputs.token }}
+          allowed_bots: ${{ vars.FACTORY_BOT_NAME }}
+          prompt: |
+            Review .factory/diff.patch against the spec in .factory/task.md.
+            Report your findings in the format your instructions give.
+          claude_args: |
+            --agent reviewer-security
+            --model ${{ steps.upgrade.outputs.model_security }}
+            --max-turns 30
+            --allowedTools "Read,Glob,Grep"
+      - name: Save security findings (risk upgrade)
+        if: always() && steps.upgrade.outputs.add_security == 'true'
+        env:
+          EXEC: ${{ steps.rsec2.outputs.execution_file }}
+        run: |
+          # Every agent writes the same execution file, so read it now and remove it afterwards.
+          jq -c -f "$RUNNER_TEMP/metrics.jq" "${EXEC:-/dev/null}" > "$RUNNER_TEMP/metrics-security.json" 2>/dev/null || true
+          jq -r '[.[] | select(.type == "result")] | last | .result // "No report."' "$EXEC" > .factory/findings-security.md
+          if [ -n "$EXEC" ]; then rm -f "$EXEC"; fi
+
+      - name: "Board: security result (risk upgrade)"
+        if: steps.upgrade.outputs.add_security == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PROJECT_TOKEN }}
+          FACTORY_PROJECT_OWNER: ${{ vars.FACTORY_PROJECT_OWNER }}
+          FACTORY_PROJECT_NUMBER: ${{ vars.FACTORY_PROJECT_NUMBER }}
+          ISSUE: ${{ steps.meta.outputs.issue }}
+        run: |
+          # "SECURITY: escalate" counts as a fail.
+          VERDICT=$( { grep -oE 'SECURITY: (clean|issues|escalate)' .factory/findings-security.md || true; } | tail -1)
+          case "$VERDICT" in
+            "SECURITY: clean" | "SECURITY: issues") MARK=✅ ;;
+            *) MARK=❌ ;;
+          esac
+          bash "$RUNNER_TEMP/board.sh" "$ISSUE" --mark "Security=$MARK"
+
+      - name: "Board: tests review (risk upgrade)"
+        if: steps.upgrade.outputs.add_tests == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PROJECT_TOKEN }}
+          FACTORY_PROJECT_OWNER: ${{ vars.FACTORY_PROJECT_OWNER }}
+          FACTORY_PROJECT_NUMBER: ${{ vars.FACTORY_PROJECT_NUMBER }}
+          ISSUE: ${{ steps.meta.outputs.issue }}
+        run: bash "$RUNNER_TEMP/board.sh" "$ISSUE" --status Reviewing --mark "Tests=⏳"
+
+      - name: Reviewer - tests (risk upgrade)
+        id: rtests2
+        if: steps.upgrade.outputs.add_tests == 'true'
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ steps.app.outputs.token }}
+          allowed_bots: ${{ vars.FACTORY_BOT_NAME }}
+          prompt: |
+            Review .factory/diff.patch against the spec in .factory/task.md.
+            The checks (lint, typecheck, tests, build) already ran; their output, including the test suite's, is in .factory/checks-results.txt (it replaces test-results.txt).
+            Report your findings in the format your instructions give.
+          claude_args: |
+            --agent reviewer-tests
+            --model ${{ steps.upgrade.outputs.model_tests }}
+            --max-turns 30
+            --allowedTools "Read,Glob,Grep"
+      - name: Save tests findings (risk upgrade)
+        if: always() && steps.upgrade.outputs.add_tests == 'true'
+        env:
+          EXEC: ${{ steps.rtests2.outputs.execution_file }}
+        run: |
+          # Every agent writes the same execution file, so read it now and remove it afterwards.
+          jq -c -f "$RUNNER_TEMP/metrics.jq" "${EXEC:-/dev/null}" > "$RUNNER_TEMP/metrics-tests.json" 2>/dev/null || true
+          jq -r '[.[] | select(.type == "result")] | last | .result // "No report."' "$EXEC" > .factory/findings-tests.md
+          if [ -n "$EXEC" ]; then rm -f "$EXEC"; fi
+
+      - name: "Board: tests result (risk upgrade)"
+        if: steps.upgrade.outputs.add_tests == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.FACTORY_PROJECT_TOKEN }}
+          FACTORY_PROJECT_OWNER: ${{ vars.FACTORY_PROJECT_OWNER }}
+          FACTORY_PROJECT_NUMBER: ${{ vars.FACTORY_PROJECT_NUMBER }}
+          ISSUE: ${{ steps.meta.outputs.issue }}
+        run: |
+          VERDICT=$( { grep -oE 'TESTS: (pass|fail)' .factory/findings-tests.md || true; } | tail -1)
+          if [ "$VERDICT" = "TESTS: pass" ]; then MARK=✅; else MARK=❌; fi
+          bash "$RUNNER_TEMP/board.sh" "$ISSUE" --mark "Tests=$MARK"
+
+      - name: Approver (risk upgrade)
+        id: agent2
+        if: steps.upgrade.outputs.upgrade == 'true'
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ steps.app.outputs.token }}
+          allowed_bots: ${{ vars.FACTORY_BOT_NAME }}
+          prompt: |
+            The reviewers have finished. Their reports are in .factory/findings-code.md,
+            .factory/findings-security.md and .factory/findings-tests.md.
+            Also read .factory/task.md, .factory/diff.patch and .factory/meta.md.
+            Apply your decision rules and return the result by calling the StructuredOutput tool.
+          claude_args: |
+            --agent approver
+            --model ${{ steps.upgrade.outputs.approver_model }}
+            --max-turns 20
+            --allowedTools "Read,Glob,Grep,StructuredOutput"
+            --json-schema '{"type":"object","properties":{"decision":{"type":"string","enum":["approve","changes","escalate"]},"risk":{"type":"string","enum":["low","medium","high"]},"summary":{"type":"string"},"blocking_findings":{"type":"array","items":{"type":"string"}}},"required":["decision","risk","summary","blocking_findings"]}'
+
       - name: Apply the gate
         id: gate
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           OUT: ${{ steps.agent.outputs.structured_output }}
+          OUT_SECOND: ${{ steps.agent2.outputs.structured_output }}
+          UPGRADE: ${{ steps.upgrade.outputs.upgrade }}
+          RISK_FROM: ${{ steps.upgrade.outputs.from }}
+          RISK_TO: ${{ steps.upgrade.outputs.to }}
+          ADDED: ${{ steps.upgrade.outputs.missing }}
           ISSUE: ${{ steps.meta.outputs.issue }}
           ROUND: ${{ steps.meta.outputs.round }}
           SENSITIVE: ${{ steps.meta.outputs.sensitive }}
           ROUTE: ${{ steps.route.outputs.summary }}
         run: |
           set -euo pipefail
+          # After a risk upgrade the second approver decides. Never fall back to the first
+          # one: it judged the change without all the reviewers its risk needs.
+          if [ "$UPGRADE" = true ]; then OUT=$OUT_SECOND; fi
           if [ -z "$OUT" ]; then echo "Approver returned no decision"; exit 1; fi
           DECISION=$(jq -r '.decision' <<<"$OUT")
           RISK=$(jq -r '.risk' <<<"$OUT")
@@ -497,6 +765,7 @@ jobs:
             *)           ALLOWED="" ;;
           esac
 
+          ALSO=${ADDED// /, }
           ACTION=human
           if [ "$DECISION" = "approve" ] && [ "$SENSITIVE" = "false" ] && [[ " $ALLOWED " == *" $RISK "* ]]; then
             ACTION=merge
@@ -515,6 +784,10 @@ jobs:
             echo
             echo "_Reviewers: ${ROUTE}_"
             echo
+            if [ "$UPGRADE" = true ]; then
+              echo "_Risk raised by the approver: ${RISK_FROM} -> ${RISK_TO}; also ran: ${ALSO:-no further reviewers}._"
+              echo
+            fi
             if [ "$(jq '.blocking_findings | length' <<<"$OUT")" -gt 0 ]; then
               echo "#### Blocking findings"
               jq -r '.blocking_findings[] | "- " + .' <<<"$OUT"
@@ -549,7 +822,8 @@ jobs:
           ROUND: ${{ steps.meta.outputs.round }}
           ACTION: ${{ steps.gate.outputs.action }}
           SENSITIVE: ${{ steps.meta.outputs.sensitive }}
-          OUT: ${{ steps.agent.outputs.structured_output }}
+          # The gate only sets an action when it had a decision, so after an upgrade this is the second approver's.
+          OUT: ${{ steps.upgrade.outputs.upgrade == 'true' && steps.agent2.outputs.structured_output || steps.agent.outputs.structured_output }}
         run: |
           DECISION=$(jq -r '.decision // ""' <<<"$OUT")
           RISK=$(jq -r '.risk // ""' <<<"$OUT")
@@ -586,17 +860,28 @@ jobs:
           ROUND: ${{ steps.meta.outputs.round }}
           SENSITIVE: ${{ steps.meta.outputs.sensitive }}
           ROUTE: ${{ steps.route.outputs.summary }}
-          OUTCOME_CODE: ${{ steps.rcode.outcome }}
-          MODEL_CODE: ${{ steps.route.outputs.model_code }}
-          OUTCOME_SECURITY: ${{ steps.rsec.outcome }}
-          MODEL_SECURITY: ${{ steps.route.outputs.model_security }}
-          OUTCOME_TESTS: ${{ steps.rtests.outcome }}
-          MODEL_TESTS: ${{ steps.route.outputs.model_tests }}
-          MODEL_APPROVER: ${{ steps.route.outputs.model_approver }}
+          OUTCOME_CODE: ${{ steps.rcode2.outcome != 'skipped' && steps.rcode2.outcome || steps.rcode.outcome }}
+          MODEL_CODE: ${{ steps.upgrade.outputs.model_code || steps.route.outputs.model_code }}
+          OUTCOME_SECURITY: ${{ steps.rsec2.outcome != 'skipped' && steps.rsec2.outcome || steps.rsec.outcome }}
+          MODEL_SECURITY: ${{ steps.upgrade.outputs.model_security || steps.route.outputs.model_security }}
+          OUTCOME_TESTS: ${{ steps.rtests2.outcome != 'skipped' && steps.rtests2.outcome || steps.rtests.outcome }}
+          MODEL_TESTS: ${{ steps.upgrade.outputs.model_tests || steps.route.outputs.model_tests }}
+          MODEL_APPROVER: ${{ steps.upgrade.outputs.approver_model || steps.route.outputs.model_approver }}
+          MODEL_APPROVER_FIRST: ${{ steps.route.outputs.model_approver }}
           OUT: ${{ steps.agent.outputs.structured_output }}
           EXEC: ${{ steps.agent.outputs.execution_file }}
+          OUT_SECOND: ${{ steps.agent2.outputs.structured_output }}
+          EXEC_SECOND: ${{ steps.agent2.outputs.execution_file }}
+          UPGRADE: ${{ steps.upgrade.outputs.upgrade }}
+          RISK_FROM: ${{ steps.upgrade.outputs.from }}
+          RISK_TO: ${{ steps.upgrade.outputs.to }}
+          ADDED: ${{ steps.upgrade.outputs.missing }}
           ACTION: ${{ steps.gate.outputs.action }}
         run: |
+          # After a risk upgrade the record holds the second approver; the first one goes in risk_upgrade.
+          OUT_FIRST=$OUT
+          if [ "$UPGRADE" = true ]; then OUT=$OUT_SECOND; EXEC=$EXEC_SECOND; fi
+          [ -f "$RUNNER_TEMP/metrics-approver-first.json" ] || : > "$RUNNER_TEMP/metrics-approver-first.json"
           jq -c -f "$RUNNER_TEMP/metrics.jq" "${EXEC:-/dev/null}" > "$RUNNER_TEMP/metrics-approver.json" 2>/dev/null \
             || echo '[]' | jq -c -f "$RUNNER_TEMP/metrics.jq" > "$RUNNER_TEMP/metrics-approver.json"
           # reviewer <name> <step outcome> <routed model>
@@ -615,6 +900,9 @@ jobs:
             --arg approver_model "$MODEL_APPROVER" --arg action "$ACTION" \
             --slurpfile code "$RUNNER_TEMP/code.json" --slurpfile security "$RUNNER_TEMP/security.json" \
             --slurpfile tests "$RUNNER_TEMP/tests.json" --slurpfile approver_agent "$RUNNER_TEMP/metrics-approver.json" \
+            --arg upgrade "$UPGRADE" --arg from "$RISK_FROM" --arg to "$RISK_TO" --arg added "$ADDED" \
+            --arg first_out "$OUT_FIRST" --arg first_model "$MODEL_APPROVER_FIRST" \
+            --slurpfile first_agent "$RUNNER_TEMP/metrics-approver-first.json" \
             --arg timestamp "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             --arg run_url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
             'def orNull: if . == "" then null else . end;
@@ -622,7 +910,11 @@ jobs:
               timestamp: $timestamp, run_url: $run_url, routing: ($route | orNull),
               reviewers: {code: $code[0], security: $security[0], tests: $tests[0]},
               approver: {model: ($approver_model | orNull), output: ., agent: $approver_agent[0]},
-              action: ($action | orNull), sensitive_paths: (if $sensitive == "" then null else $sensitive == "true" end)}' \
+              action: ($action | orNull), sensitive_paths: (if $sensitive == "" then null else $sensitive == "true" end),
+              risk_upgrade: (if $upgrade == "true" then
+                {from: $from, to: $to, added_reviewers: ($added | split(" ") | map(select(. != ""))),
+                 first_approver: {model: ($first_model | orNull), output: (try ($first_out | fromjson) catch null), agent: $first_agent[0]}}
+               else null end)}' \
             <<<"${OUT:-null}" > "$RUNNER_TEMP/record.json"
           bash "$RUNNER_TEMP/record.sh" "$ISSUE" review "$RUNNER_TEMP/record.json"
 
