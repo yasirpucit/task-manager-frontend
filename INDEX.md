@@ -1,0 +1,20 @@
+# Factory tickets
+
+Newest first. Times in UTC. Cost is the estimated API-equivalent cost (not billed on the Pro plan).
+
+| Issue | Title | Outcome | Risk | Rounds | Started | Finished | Est. cost | Report |
+|---|---|---|---|---|---|---|---|---|
+| [#58](https://github.com/yasirpucit/task-manager-frontend/issues/58) | Users Screen Subtitle Update | Merged | low | 1 | 23 Dec 2026, 11:19 | 23 Dec 2026, 11:25 | $0.17 | [REPORT.md](issue-58-2026-12-23/REPORT.md) |
+| [#56](https://github.com/yasirpucit/task-manager-frontend/issues/56) | Settings Sub Title Text Update | Merged | low | 1 | 23 Dec 2026, 11:01 | 23 Dec 2026, 11:05 | $0.30 | [REPORT.md](issue-56-2026-12-23/REPORT.md) |
+| [#53](https://github.com/yasirpucit/task-manager-frontend/issues/53) | Total Tasks Count Update | Merged | low | 2 | 23 Dec 2026, 08:03 | 23 Dec 2026, 08:21 | $1.14 | [REPORT.md](issue-53-2026-12-23/REPORT.md) |
+| [#50](https://github.com/yasirpucit/task-manager-frontend/issues/50) | Total Task Count Updation | Merged | medium | 1 | 23 Dec 2026, 06:36 | 23 Dec 2026, 06:51 | $1.23 | [REPORT.md](issue-50-2026-12-23/REPORT.md) |
+| [#48](https://github.com/yasirpucit/task-manager-frontend/issues/48) | Copy Users Email | Merged | medium | 2 | 22 Dec 2026, 13:00 | 22 Dec 2026, 20:46 | $0.61 | [REPORT.md](issue-48-2026-12-22/REPORT.md) |
+| [#46](https://github.com/yasirpucit/task-manager-frontend/issues/46) | Log the user out automatically after 30 minutes of inactivity | Not planned | high | 4 | 22 Dec 2026, 09:30 | 22 Dec 2026, 10:56 | $5.21 | [REPORT.md](issue-46-2026-12-22/REPORT.md) |
+| [#44](https://github.com/yasirpucit/task-manager-frontend/issues/44) | Tasks Description Update | Merged | low | 1 | 22 Dec 2026, 09:00 | 22 Dec 2026, 09:04 | $0.58 | [REPORT.md](issue-44-2026-12-22/REPORT.md) |
+| [#43](https://github.com/yasirpucit/task-manager-frontend/issues/43) | Add a "Copy task ID" button to the task details view | Not planned | low | 0 | 22 Dec 2026, 08:52 | 22 Dec 2026, 08:55 | $0.06 | [REPORT.md](issue-43-2026-12-22/REPORT.md) |
+| [#41](https://github.com/yasirpucit/task-manager-frontend/issues/41) | Add a rows-per-page selector to the DataTable pagination | Merged | high | 3 | 21 Dec 2026, 13:38 | 22 Dec 2026, 08:14 | $1.52 | [REPORT.md](issue-41-2026-12-21/REPORT.md) |
+| [#40](https://github.com/yasirpucit/task-manager-frontend/issues/40) | Show "Overdue" badge on tasks past their due date | Not planned | low | 0 | 21 Dec 2026, 12:44 | 21 Dec 2026, 13:31 | $0.06 | [REPORT.md](issue-40-2026-12-21/REPORT.md) |
+| [#38](https://github.com/yasirpucit/task-manager-frontend/issues/38) | Show the total task count next to the Tasks page heading | Merged | low | 3 | 21 Dec 2026, 10:32 | 21 Dec 2026, 10:58 | $0.45 | [REPORT.md](issue-38-2026-12-21/REPORT.md) |
+| [#36](https://github.com/yasirpucit/task-manager-frontend/issues/36) | Settings Page Information Revamp | Merged | medium | 1 | 21 Dec 2026, 07:23 | 21 Dec 2026, 07:33 | $0.72 | [REPORT.md](issue-36-2026-12-21/REPORT.md) |
+| [#34](https://github.com/yasirpucit/task-manager-frontend/issues/34) | Pagination Icons Placement | Merged | medium | 1 | 20 Dec 2026, 21:27 | 20 Dec 2026, 21:32 | $0.42 | [REPORT.md](issue-34-2026-12-20/REPORT.md) |
+| [#30](https://github.com/yasirpucit/task-manager-frontend/issues/30) | Login Page Image Updation | Merged | high | 1 | 20 Dec 2026, 08:17 | 20 Dec 2026, 08:27 | $0.57 | [REPORT.md](issue-30-2026-12-20/REPORT.md) |
