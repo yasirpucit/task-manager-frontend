@@ -1,0 +1,82 @@
+{
+  "issue": 65,
+  "stage": "review",
+  "round": 2,
+  "timestamp": "2026-12-24T13:25:45Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/51593917467",
+  "routing": "code (sonnet); skipped: tests, security (risk low)",
+  "reviewers": {
+    "code": {
+      "ran": true,
+      "outcome": "success",
+      "model": "sonnet",
+      "agent": {
+        "model": "claude-sonnet-5-5",
+        "num_turns": 5,
+        "duration_ms": 11295,
+        "total_cost_usd": 0.0522671
+      },
+      "findings": "- [nit] src/pages/Dashboard.tsx:237 - `const showChart =Boolean(taskDistribution) && hasTasks;` is missing a space after `=`. It will fail a Prettier check if the repo enforces one. Fix: `const showChart = Boolean(...) && hasTasks;`.\n- [nit] src/pages/Dashboard.tsx:136-153 - Criterion 3 (the tooltip shows the status label and the count) has no test. The tooltip builds its title from the x-axis category, and nothing checks that it does. A hover test would be hard to write in jsdom, so this is optional. Fix: skip it, or add a test that renders `ChartTooltipContent`.\n- [nit] src/pages/Dashboard.tsx:116 - The comment says `ChartContainer` passes `role=\"img\"` and `aria-label` through. That only works because the props are spread onto the container div. I didn't read `chart.tsx` to confirm it does this. The tests do assert the role and name, so they would catch it if it didn't.\n\nI checked the following and found no problems:\n- **Criteria 1, 2, 4, 5 and 6:**\n  - The new card is full width at the bottom.\n  - It has four bars in `DISTRIBUTION_ORDER`.\n  - Counts are null-safe through `toCount`.\n  - The `role=\"img\"` aria-label lists every status and count.\n  - The empty state works.\n  - The skeleton gets an extra placeholder card.\n- **Criterion 7:** Colours use HSL tokens through CSS variables, with no hex values. They match the meaning of `DISTRIBUTION_BAR_COLORS`: `accent` is the same green as `success`.\n- **Label casing:** The spec example writes \"In Progress\", but `TASK_STATUS_LABELS` uses \"In progress\". Criterion 2 says to use those labels, and the tests match them.\n- **Tests:** They cover the card heading, the aria-label counts, a missing or non-numeric status showing as 0, and both empty states. The existing progress-bar assertions still hold.\n\nVERDICT: pass\n"
+    },
+    "security": {
+      "ran": false,
+      "outcome": "skipped",
+      "model": null,
+      "agent": null,
+      "findings": "SKIPPED: not routed for this risk level\n"
+    },
+    "tests": {
+      "ran": true,
+      "outcome": "success",
+      "model": "sonnet",
+      "agent": {
+        "model": "claude-sonnet-5-5",
+        "num_turns": 4,
+        "duration_ms": 13343,
+        "total_cost_usd": 0.066903
+      },
+      "findings": "## Criterion coverage\n\n| # | Criterion | Test | Covered |\n|---|---|---|---|\n| 1 | Full-width \"Task Distribution Chart\" card below the grid, separate from the progress-bar card | \"renders a chart card summarising every status count\". It finds the card by title and checks that 4 progressbars remain. | Partly. The heading and the progress-bar card are tested. Placement below the grid is not. |\n| 2 | One bar per status, labelled, with height equal to the count; a missing or non-numeric count shows as 0 | \"renders a chart card…\" checks the 4 axis labels. \"shows a missing or non-numeric status as 0\" checks the aria-label. | Partly. Labels and counts are covered through the aria-label. No test checks the bars themselves (the count behind each bar or its height). |\n| 3 | Hover tooltip shows the status label and count | None | **No** |\n| 4 | `role=\"img\"` with an aria-label summary | \"renders a chart card…\", \"shows a missing or non-numeric status as 0\" | Yes |\n| 5 | Empty state when `totalTasks` is 0 or the distribution is undefined, with no chart | \"shows the empty state when there are 0 tasks\", \"shows the empty state when the distribution is missing\" | Yes |\n| 6 | Loading and error behaviour unchanged | The existing Dashboard tests still pass (16 of 16). Nothing covers the new skeleton card. | Yes for unchanged behaviour. The skeleton addition is optional per the spec. |\n| 7 | Light and dark mode, with no hardcoded hex values | None. The code uses `hsl(var(--…))` tokens and `var(--color-*)`. | No test. A test would be of little value here. |\n\n## Checks result\n`.factory/checks-results.txt` shows lint, vitest and build all passing. Vitest ran 13 files and 146 tests, all passing, and the final line is `checks exit code: 0`. The `.skip`/`xit` search came back empty, and no assertions were removed or weakened. `@/api/dashboardApi` is mocked. The `ResponsiveContainer` mock follows the approach the spec suggested.\n\n## Findings\n- [major] src/pages/__tests__/Dashboard.test.tsx:~208 - Criterion 3 (hover tooltip with status label and count) has no test. A broken `ChartTooltipContent` or formatter would go unnoticed. - Add a test that hovers a bar (`userEvent.hover` on a `.recharts-bar-rectangle` or the chart wrapper) and asserts the tooltip text. If jsdom can't trigger it reliably, render the tooltip content directly, or state the limitation in the test.\n- [minor] src/pages/__tests__/Dashboard.test.tsx:~220 - Criterion 2's \"one bar per status with height equal to the count\" is checked only through the aria-label string, which is built separately from the bar data. A bug in the `<Bar>`/`<Cell>` wiring would still pass. - Assert on the rendered bars, for example four `.recharts-bar-rectangle` elements. The y-axis tick values could also be checked.\n- [minor] src/pages/__tests__/Dashboard.test.tsx:~203 - `closest(\".rounded-lg\")` relies on a CSS class name, which the test rules discourage. - Use a `role=\"region\"` with a label, or `within` on the heading's parent.\n- [nit] src/pages/__tests__/Dashboard.test.tsx - No test asserts that the chart card appears after the progress-bar card, or that the loading skeleton shows the new placeholder. Both are optional.\n- [nit] src/pages/Dashboard.tsx:~231 - `Boolean(taskDistribution) && hasTasks` has a formatting slip (`=Boolean`). This is not a test issue.\n\nThe tests behave as real behaviour tests. They would fail if the chart, aria-label or empty state broke. The tooltip criterion has no test, so I'm marking this as failing under the \"criterion with no test\" rule.\n\nTESTS: fail\n"
+    }
+  },
+  "approver": {
+    "model": "sonnet",
+    "output": {
+      "decision": "changes",
+      "risk": "medium",
+      "summary": "The Dashboard bar chart matches the spec, and the code reviewer passed it. The tests reviewer reported TESTS: fail because acceptance criterion 3 (the hover tooltip shows the status label and count) has no test. The spec requires a test per criterion, so the builder needs to add one. Risk is medium because the diff is 219 changed lines, which falls in the 200–400 range. Security review was skipped, and the change touches no sensitive paths.",
+      "blocking_findings": [
+        "src/pages/__tests__/Dashboard.test.tsx: Criterion 3 (hover tooltip shows the status label and count) has no test. Add a test that hovers a bar and asserts the tooltip text. If jsdom can't trigger the hover reliably, render ChartTooltipContent directly with a sample payload and assert the label and count."
+      ]
+    },
+    "agent": {
+      "model": "claude-sonnet-5-5",
+      "num_turns": 7,
+      "duration_ms": 5212,
+      "total_cost_usd": 0.027035200000000002
+    }
+  },
+  "action": "fix",
+  "sensitive_paths": false,
+  "risk_upgrade": {
+    "from": "low",
+    "to": "medium",
+    "added_reviewers": [
+      "tests"
+    ],
+    "first_approver": {
+      "model": "sonnet",
+      "output": {
+        "decision": "approve",
+        "risk": "medium",
+        "summary": "Adds a \"Task Distribution Chart\" bar chart card to the bottom of Dashboard.tsx. It uses the existing recharts and chart.tsx helpers and the existing taskDistribution data, so there are no new packages or API changes. The code reviewer passed it with nits only: a missing space in `showChart =Boolean`, and no tooltip test. The security and tests reviewers were skipped for low risk. I rated risk medium because 219 changed lines is over the 200-line mark.",
+        "blocking_findings": []
+      },
+      "agent": {
+        "model": "claude-sonnet-5-5",
+        "num_turns": 7,
+        "duration_ms": 4905,
+        "total_cost_usd": 0.0233062
+      }
+    }
+  }
+}
