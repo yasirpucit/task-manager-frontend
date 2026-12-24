@@ -154,7 +154,10 @@ describe("Dashboard page", () => {
     });
   });
 
+  // Tests for the bar chart card at the bottom of the Dashboard.
   describe("Task Distribution Chart", () => {
+    // Finds the chart card by its title so queries stay inside it and don't
+    // clash with the progress-bar "Task Distribution" card.
     const chartCard = async () =>
       (await screen.findByText("Task Distribution Chart")).closest(
         ".rounded-lg"

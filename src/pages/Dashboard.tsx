@@ -53,7 +53,11 @@ const DISTRIBUTION_BAR_COLORS: Record<TaskStatus, string> = {
   [TaskStatus.CANCELLED]: "bg-destructive dark:bg-red-500",
 };
 
-// Same colour meaning as DISTRIBUTION_BAR_COLORS, via the HSL tokens.
+// Settings for the bar chart: one entry per status, with the label shown in
+// the tooltip and the bar colour. Uses the same colour meaning as
+// DISTRIBUTION_BAR_COLORS, but through the HSL tokens in src/index.css so the
+// colours follow light and dark mode. ChartContainer turns each entry into a
+// CSS variable named `--color-<status>` (for example `--color-pending`).
 const DISTRIBUTION_CHART_CONFIG: ChartConfig = {
   [TaskStatus.PENDING]: {
     label: TASK_STATUS_LABELS[TaskStatus.PENDING],
@@ -74,6 +78,7 @@ const DISTRIBUTION_CHART_CONFIG: ChartConfig = {
 };
 
 // Null-safe count for a status; missing or non-numeric values become 0.
+// This keeps all four bars on the chart even when the API omits a status.
 const toCount = (
   distribution: Record<string, number> | undefined,
   status: TaskStatus
@@ -144,6 +149,7 @@ const DashboardSkeleton = () => (
         </Card>
       ))}
     </div>
+    {/* Placeholder for the Task Distribution Chart card while loading. */}
     <Card>
       <CardHeader>
         <Skeleton data-testid="skeleton" className="h-6 w-48" />
@@ -214,15 +220,21 @@ export default function Dashboard() {
   const taskDistribution = taskAnalytics?.taskDistribution;
   const latestTasks = taskAnalytics?.latestTasks ?? [];
   const recentTasks = latestTasks.slice(0, RECENT_TASKS_LIMIT);
+  // Data for the bar chart: one row per status, always in DISTRIBUTION_ORDER
+  // (Pending, In progress, Completed, Cancelled). `label` is the x-axis text
+  // and `count` is the bar height.
   const chartData = DISTRIBUTION_ORDER.map((status) => ({
     status,
     label: TASK_STATUS_LABELS[status],
     count: toCount(taskDistribution, status),
   }));
+  // Screen readers can't read the SVG bars, so the chart gets a text summary,
+  // e.g. "Task distribution: Pending 2, In progress 3, Completed 5, Cancelled 0".
   const chartAriaLabel = `Task distribution: ${chartData
     .map((item) => `${item.label} ${item.count}`)
     .join(", ")}`;
-  const showChart = Boolean(taskDistribution) && hasTasks;
+  // Only draw the chart when there is data; otherwise show the empty state.
+  const showChart =Boolean(taskDistribution) && hasTasks;
 
   const statCards = [
     {
@@ -454,16 +466,21 @@ export default function Dashboard() {
         </Card>
       </div>
 
+      {/* Full-width bar chart card at the bottom of the page. It is separate
+          from the progress-bar "Task Distribution" card above. */}
       <Card>
         <CardHeader>
           <CardTitle>Task Distribution Chart</CardTitle>
         </CardHeader>
         <CardContent>
           {!showChart ? (
+            // Empty state: no tasks yet, or the API sent no distribution.
             <div className="text-center text-muted-foreground py-4">
               No tasks to display
             </div>
           ) : (
+            // ChartContainer (shadcn helper) sizes the chart, applies the theme
+            // colours and passes role="img" + aria-label to assistive tech.
             <ChartContainer
               config={DISTRIBUTION_CHART_CONFIG}
               role="img"
@@ -471,14 +488,19 @@ export default function Dashboard() {
               className="aspect-auto h-64 w-full"
             >
               <BarChart data={chartData} margin={{ left: -20, right: 8 }}>
+                {/* Horizontal guide lines only, to keep the chart clean. */}
                 <CartesianGrid vertical={false} />
+                {/* X axis: one status label under each bar. */}
                 <XAxis
                   dataKey="label"
                   tickLine={false}
                   axisLine={false}
                   tickMargin={8}
                 />
+                {/* Y axis: task counts, whole numbers only (no "1.5 tasks"). */}
                 <YAxis allowDecimals={false} tickLine={false} axisLine={false} />
+                {/* Hover tooltip: the status label as the title, then
+                    "Tasks <count>". The formatter replaces the default row. */}
                 <ChartTooltip
                   cursor={false}
                   content={
@@ -495,6 +517,8 @@ export default function Dashboard() {
                     />
                   }
                 />
+                {/* The bars: height comes from `count`. Each <Cell> colours one
+                    bar with its status colour from DISTRIBUTION_CHART_CONFIG. */}
                 <Bar dataKey="count" name="Tasks" radius={4}>
                   {chartData.map((item) => (
                     <Cell key={item.status} fill={`var(--color-${item.status})`} />
