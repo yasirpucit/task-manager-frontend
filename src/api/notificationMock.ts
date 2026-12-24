@@ -10,13 +10,16 @@ import { Notification, NotificationService } from "@/types/notification";
  * This module makes no HTTP calls.
  */
 
+// How often the mock "socket" pushes a new notification (exported for tests).
 export const MOCK_NOTIFICATION_INTERVAL_MS = 60_000;
 
 const MINUTE = 60_000;
 
+// ISO timestamp `minutes` before now, used to spread the seed data over time.
 const minutesAgo = (minutes: number) =>
   new Date(Date.now() - minutes * MINUTE).toISOString();
 
+// Templates the timer cycles through when it emits a new mock notification.
 const MOCK_MESSAGES: Array<Pick<Notification, "title" | "message" | "link">> = [
   { title: "Task updated", message: "A task you follow changed status.", link: "/tasks" },
   { title: "New comment", message: "Someone commented on one of your tasks.", link: "/tasks" },
@@ -24,9 +27,12 @@ const MOCK_MESSAGES: Array<Pick<Notification, "title" | "message" | "link">> = [
   { title: "Team update", message: "A new member joined your workspace.", link: "/users" },
 ];
 
+// Module-level counter: picks the next template and keeps generated ids unique.
 let mockCounter = 0;
 
 export const notificationMock: NotificationService = {
+  // Seed list shown on load: one read item and two unread ones with links.
+  // Real implementation: fetch the user's notifications from the API.
   getInitial: () => [
     {
       id: "seed-1",
@@ -53,6 +59,8 @@ export const notificationMock: NotificationService = {
     },
   ],
 
+  // Simulates a live feed by emitting one unread notification per interval.
+  // Real implementation: listen on the socket and call `cb` for each event.
   subscribe: (cb) => {
     const timer = setInterval(() => {
       const template = MOCK_MESSAGES[mockCounter % MOCK_MESSAGES.length];
@@ -65,6 +73,7 @@ export const notificationMock: NotificationService = {
       });
     }, MOCK_NOTIFICATION_INTERVAL_MS);
 
+    // Unsubscribe: the provider calls this on unmount to stop the timer.
     return () => clearInterval(timer);
   },
 };

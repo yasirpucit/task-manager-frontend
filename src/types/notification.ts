@@ -1,3 +1,4 @@
+/** A single in-app notification shown in the Navbar bell. */
 export interface Notification {
   id: string;
   title: string;
@@ -7,6 +8,11 @@ export interface Notification {
   link?: string; // Internal route, e.g. "/tasks"
 }
 
+/**
+ * Contract for a notification data source. `notificationMock` implements it
+ * today; the real API + socket client should implement the same shape so
+ * `NotificationProvider` needs no changes.
+ */
 export interface NotificationService {
   /** Notifications available when the app starts. */
   getInitial: () => Notification[];
@@ -14,6 +20,7 @@ export interface NotificationService {
   subscribe: (cb: (notification: Notification) => void) => () => void;
 }
 
+/** Value exposed by `NotificationProvider` through `useNotifications`. */
 export interface NotificationContextType {
   notifications: Notification[]; // newest first
   unreadCount: number;

@@ -17,14 +17,22 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { formatRelativeTime } from "@/utils/timeUtils";
 
+// Badge text: the exact count up to 9, then "9+" so the badge stays small.
 const formatBadge = (count: number) => (count > 9 ? "9+" : String(count));
 
+/**
+ * Navbar bell button with an unread-count badge. Opens a popover listing
+ * notifications (newest first) with mark-read, mark-all-read and dismiss
+ * actions. Data comes from `NotificationProvider`.
+ */
 export const NotificationBell = () => {
   const { notifications, unreadCount, markAsRead, markAllAsRead, dismiss } =
     useNotifications();
+  // Popover is controlled so it can be closed after an item is selected.
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
 
+  // Clicking an item marks it read, closes the popover and follows its link.
   const handleSelect = (notification: Notification) => {
     markAsRead(notification.id);
     setOpen(false);
@@ -43,6 +51,7 @@ export const NotificationBell = () => {
           aria-label="Notifications"
         >
           <Bell className="h-5 w-5" />
+          {/* Badge is hidden entirely when nothing is unread. */}
           {unreadCount > 0 && (
             <Badge
               data-testid="notification-badge"
@@ -67,6 +76,7 @@ export const NotificationBell = () => {
           </Button>
         </div>
 
+        {/* Empty state, otherwise a scrollable list capped at max-h-80. */}
         {notifications.length === 0 ? (
           <p className="px-4 py-8 text-center text-sm text-muted-foreground">
             No notifications
@@ -82,6 +92,7 @@ export const NotificationBell = () => {
                     !notification.read && "bg-muted/60"
                   )}
                 >
+                  {/* Decorative unread dot; screen readers get the sr-only "Unread" text instead. */}
                   <span
                     aria-hidden="true"
                     className={cn(
@@ -89,6 +100,7 @@ export const NotificationBell = () => {
                       notification.read ? "bg-transparent" : "bg-primary"
                     )}
                   />
+                  {/* Main clickable area: title, message and relative time. */}
                   <button
                     type="button"
                     className="min-w-0 flex-1 rounded-sm text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -117,6 +129,7 @@ export const NotificationBell = () => {
                       {formatRelativeTime(notification.createdAt)}
                     </time>
                   </button>
+                  {/* Icon-only dismiss button, labelled with the item's title. */}
                   <Button
                     variant="ghost"
                     size="icon"

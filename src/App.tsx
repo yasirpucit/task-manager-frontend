@@ -37,6 +37,8 @@ const App = () => (
                 <Route path="/signup" element={<Signup />} />
               </Route>
               <Route element={<ProtectedRoute />}>
+                {/* NotificationProvider wraps only the signed-in layout, so the
+                    mock feed runs only for authenticated users. */}
                 <Route
                   element={
                     <NotificationProvider>
