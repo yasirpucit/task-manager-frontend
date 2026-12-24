@@ -1,0 +1,22 @@
+{
+  "issue": 65,
+  "stage": "intake",
+  "round": null,
+  "timestamp": "2026-12-24T13:12:45Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/51592111624",
+  "decision": "ready",
+  "risk": "low",
+  "spec": "## Goal\nAdd a \"Task Distribution\" bar chart as a new full-width card at the bottom of the Dashboard, with one bar per task status.\n\n## Acceptance criteria\n1. Below the existing Recent Tasks / Task Distribution grid, the Dashboard shows a new full-width card titled \"Task Distribution Chart\" (it must be distinct from the existing progress-bar card, which stays as is).\n2. The card contains a bar chart with one bar for each status in `DISTRIBUTION_ORDER` (Pending, In Progress, Completed, Cancelled). Each bar is labelled with `TASK_STATUS_LABELS`, and its height is the count from `taskAnalytics.taskDistribution[status]`. A missing or non-numeric count shows as 0, so all four statuses always appear.\n3. Hovering a bar shows a tooltip with the status label and the count.\n4. The chart is accessible. The chart container has `role=\"img\"` and an `aria-label` that summarises the counts, for example \"Task distribution: Pending 2, In Progress 3, Completed 5, Cancelled 0\".\n5. Empty state: if `taskDistribution` is missing or `totalTasks` is 0, the card shows the text \"No tasks to display\" and no chart.\n6. Loading and error behaviour is unchanged. The skeleton may get a third placeholder card, but the page-level error message stays the same.\n7. The chart works in light and dark mode. Use the existing HSL tokens or the existing status colours, with no hardcoded hex values.\n\n## Plan\n- `src/pages/Dashboard.tsx`:\n  - Build `chartData` from `DISTRIBUTION_ORDER`, as `{ status, label, count }`, with the same null-safe `Number(...)` handling the existing card uses.\n  - Add a `<Card>` after the current 2-column grid. Use the `ChartContainer` and `ChartTooltip` / `ChartTooltipContent` helpers from `@/components/ui/chart` with `recharts` `BarChart`, `Bar`, `XAxis`, `YAxis` (integer ticks, `allowDecimals={false}`) and `CartesianGrid`.\n  - Colour each bar by status, using `Cell` or a ChartConfig with CSS variables. Reuse the same colour meaning as `DISTRIBUTION_BAR_COLORS`.\n  - Add the aria-label and the empty state.\n  - Optionally add one more skeleton card to `DashboardSkeleton`.\n- `recharts` and `src/components/ui/chart.tsx` already exist, so no new packages are needed. Do not hand-edit `chart.tsx` unless it turns out to be required.\n\n## Tests to add or update\n- Update `src/pages/__tests__/Dashboard.test.tsx`, or create it following the `Tasks.test.tsx` pattern. Mock `@/api/dashboardApi`.\n- jsdom has no layout, so `ResponsiveContainer` renders nothing. Mock `ResizeObserver` in the test, or mock `recharts`' `ResponsiveContainer` to a fixed size.\n- Test that the chart card heading renders.\n- Test that the `role=\"img\"` aria-label contains all four statuses with the right counts.\n- Test that a missing status shows as 0.\n- Test that the empty state shows \"No tasks to display\" when `totalTasks` is 0 or `taskDistribution` is undefined.\n- Make sure the existing Dashboard tests still pass. In particular, queries for the existing progress bars must not collide with the new chart's text. Scope queries if needed.\n- The Dashboard route already exists in `e2e/smoke.spec.ts`, so no change is needed there.\n\n## Out of scope\n- Changes to the API or to the shape of the data.\n- Changes to the existing progress-bar Task Distribution card, the stat cards or the Recent Tasks card.\n- Chart filters, date ranges, click-through to the Tasks page, and charts for priority or users.\n- Adding packages.",
+  "reason": "The goal is clear: one bar chart at the bottom of the Dashboard showing every task status. The data (`taskDistribution`) is already fetched in `Dashboard.tsx`. `recharts` and the shadcn `chart.tsx` helper are already in the repo, so no new package is needed. The change touches one page and stays well under 200 lines, so risk is low.",
+  "surfaces": [
+    "ui"
+  ],
+  "rescoped": false,
+  "follow_ups": [],
+  "agent": {
+    "model": "claude-sonnet-5-5",
+    "num_turns": 5,
+    "duration_ms": 13628,
+    "total_cost_usd": 0.050487000000000004
+  }
+}
