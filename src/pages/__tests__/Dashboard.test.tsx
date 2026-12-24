@@ -1,3 +1,4 @@
+import { cloneElement, type ReactElement } from "react";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
@@ -16,6 +17,16 @@ vi.mock("@/api/dashboardApi", () => ({
     getTaskAnalytics: vi.fn(),
   },
 }));
+
+// jsdom has no layout, so give the chart a fixed size to render into.
+vi.mock("recharts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("recharts")>();
+  return {
+    ...actual,
+    ResponsiveContainer: ({ children }: { children: ReactElement }) =>
+      cloneElement(children, { width: 600, height: 300 }),
+  };
+});
 
 const mockedDashboardApi = vi.mocked(dashboardApi);
 
@@ -140,6 +151,82 @@ describe("Dashboard page", () => {
       });
       expect(screen.getByText("Pending · 0 tasks · 0%")).toBeInTheDocument();
       expect(screen.queryByText(/NaN|Infinity/)).not.toBeInTheDocument();
+    });
+  });
+
+  describe("Task Distribution Chart", () => {
+    const chartCard = async () =>
+      (await screen.findByText("Task Distribution Chart")).closest(
+        ".rounded-lg"
+      ) as HTMLElement;
+
+    it("renders a chart card summarising every status count", async () => {
+      mockDashboard(stats({ totalTasks: 10 }), {
+        latestTasks: [sampleTask],
+        taskDistribution: {
+          pending: 2,
+          "in-progress": 3,
+          completed: 5,
+          cancelled: 0,
+        },
+      });
+      renderDashboard();
+
+      const card = await chartCard();
+      const chart = within(card).getByRole("img", {
+        name: "Task distribution: Pending 2, In progress 3, Completed 5, Cancelled 0",
+      });
+      expect(chart).toBeInTheDocument();
+      // One axis label per status, in order.
+      for (const label of ["Pending", "In progress", "Completed", "Cancelled"]) {
+        expect(within(chart).getByText(label)).toBeInTheDocument();
+      }
+      expect(within(card).queryByText("No tasks to display")).not.toBeInTheDocument();
+      // The progress-bar card is still there and unchanged.
+      expect(screen.getAllByRole("progressbar")).toHaveLength(4);
+    });
+
+    it("shows a missing or non-numeric status as 0", async () => {
+      mockDashboard(stats({ totalTasks: 4 }), {
+        latestTasks: [sampleTask],
+        taskDistribution: {
+          pending: 3,
+          completed: 1,
+          cancelled: "oops" as unknown as number,
+        },
+      });
+      renderDashboard();
+
+      const card = await chartCard();
+      expect(
+        within(card).getByRole("img", {
+          name: "Task distribution: Pending 3, In progress 0, Completed 1, Cancelled 0",
+        })
+      ).toBeInTheDocument();
+    });
+
+    it("shows the empty state when there are 0 tasks", async () => {
+      mockDashboard(stats({ totalTasks: 0 }), {
+        latestTasks: [],
+        taskDistribution: {},
+      });
+      renderDashboard();
+
+      const card = await chartCard();
+      expect(within(card).getByText("No tasks to display")).toBeInTheDocument();
+      expect(within(card).queryByRole("img")).not.toBeInTheDocument();
+    });
+
+    it("shows the empty state when the distribution is missing", async () => {
+      mockDashboard(stats({ totalTasks: 3 }), {
+        latestTasks: [sampleTask],
+        taskDistribution: undefined as unknown as Record<string, number>,
+      });
+      renderDashboard();
+
+      const card = await chartCard();
+      expect(within(card).getByText("No tasks to display")).toBeInTheDocument();
+      expect(within(card).queryByRole("img")).not.toBeInTheDocument();
     });
   });
 

@@ -18,6 +18,13 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  ChartConfig,
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+} from "@/components/ui/chart";
+import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from "recharts";
 
 import {
   TaskStatus,
@@ -44,6 +51,35 @@ const DISTRIBUTION_BAR_COLORS: Record<TaskStatus, string> = {
   [TaskStatus.IN_PROGRESS]: "bg-warning",
   [TaskStatus.COMPLETED]: "bg-accent",
   [TaskStatus.CANCELLED]: "bg-destructive dark:bg-red-500",
+};
+
+// Same colour meaning as DISTRIBUTION_BAR_COLORS, via the HSL tokens.
+const DISTRIBUTION_CHART_CONFIG: ChartConfig = {
+  [TaskStatus.PENDING]: {
+    label: TASK_STATUS_LABELS[TaskStatus.PENDING],
+    color: "hsl(var(--muted-foreground))",
+  },
+  [TaskStatus.IN_PROGRESS]: {
+    label: TASK_STATUS_LABELS[TaskStatus.IN_PROGRESS],
+    color: "hsl(var(--warning))",
+  },
+  [TaskStatus.COMPLETED]: {
+    label: TASK_STATUS_LABELS[TaskStatus.COMPLETED],
+    color: "hsl(var(--accent))",
+  },
+  [TaskStatus.CANCELLED]: {
+    label: TASK_STATUS_LABELS[TaskStatus.CANCELLED],
+    color: "hsl(var(--destructive))",
+  },
+};
+
+// Null-safe count for a status; missing or non-numeric values become 0.
+const toCount = (
+  distribution: Record<string, number> | undefined,
+  status: TaskStatus
+): number => {
+  const raw = Number(distribution?.[status] ?? 0);
+  return Number.isFinite(raw) ? raw : 0;
 };
 
 // Whole-number share of the total, safe against 0 / missing values.
@@ -108,6 +144,14 @@ const DashboardSkeleton = () => (
         </Card>
       ))}
     </div>
+    <Card>
+      <CardHeader>
+        <Skeleton data-testid="skeleton" className="h-6 w-48" />
+      </CardHeader>
+      <CardContent>
+        <Skeleton data-testid="skeleton" className="h-64 w-full" />
+      </CardContent>
+    </Card>
   </div>
 );
 
@@ -170,6 +214,15 @@ export default function Dashboard() {
   const taskDistribution = taskAnalytics?.taskDistribution;
   const latestTasks = taskAnalytics?.latestTasks ?? [];
   const recentTasks = latestTasks.slice(0, RECENT_TASKS_LIMIT);
+  const chartData = DISTRIBUTION_ORDER.map((status) => ({
+    status,
+    label: TASK_STATUS_LABELS[status],
+    count: toCount(taskDistribution, status),
+  }));
+  const chartAriaLabel = `Task distribution: ${chartData
+    .map((item) => `${item.label} ${item.count}`)
+    .join(", ")}`;
+  const showChart = Boolean(taskDistribution) && hasTasks;
 
   const statCards = [
     {
@@ -400,6 +453,58 @@ export default function Dashboard() {
           </CardContent>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Task Distribution Chart</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {!showChart ? (
+            <div className="text-center text-muted-foreground py-4">
+              No tasks to display
+            </div>
+          ) : (
+            <ChartContainer
+              config={DISTRIBUTION_CHART_CONFIG}
+              role="img"
+              aria-label={chartAriaLabel}
+              className="aspect-auto h-64 w-full"
+            >
+              <BarChart data={chartData} margin={{ left: -20, right: 8 }}>
+                <CartesianGrid vertical={false} />
+                <XAxis
+                  dataKey="label"
+                  tickLine={false}
+                  axisLine={false}
+                  tickMargin={8}
+                />
+                <YAxis allowDecimals={false} tickLine={false} axisLine={false} />
+                <ChartTooltip
+                  cursor={false}
+                  content={
+                    <ChartTooltipContent
+                      hideIndicator
+                      formatter={(value) => (
+                        <div className="flex w-full justify-between gap-4">
+                          <span className="text-muted-foreground">Tasks</span>
+                          <span className="font-mono font-medium tabular-nums text-foreground">
+                            {String(value)}
+                          </span>
+                        </div>
+                      )}
+                    />
+                  }
+                />
+                <Bar dataKey="count" name="Tasks" radius={4}>
+                  {chartData.map((item) => (
+                    <Cell key={item.status} fill={`var(--color-${item.status})`} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ChartContainer>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }
