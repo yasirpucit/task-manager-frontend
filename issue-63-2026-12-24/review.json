@@ -1,0 +1,85 @@
+{
+  "issue": 63,
+  "stage": "review",
+  "round": 1,
+  "timestamp": "2026-12-24T12:41:34Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/51586710721",
+  "routing": "code (sonnet), tests (sonnet); skipped: security (risk medium)",
+  "reviewers": {
+    "code": {
+      "ran": true,
+      "outcome": "success",
+      "model": "sonnet",
+      "agent": {
+        "model": "claude-sonnet-5-5",
+        "num_turns": 6,
+        "duration_ms": 12213,
+        "total_cost_usd": 0.1104063
+      },
+      "findings": "No findings. I read the diff and the spec, and checked the `Navbar` and `scroll-area` code the diff touches. I did not run the tests, lint or typecheck.\n\n**Acceptance criteria**\n- **1–6:** `NotificationBell.tsx` covers the bell's `aria-label`, the badge with its \"9+\" cap, the newest-first list, read and dismiss, \"Mark all as read\" and \"No notifications\". The \"Mark all as read\" button is disabled when the unread count is 0. Unread items are marked with a dot, bold text and an sr-only \"Unread:\" prefix.\n- **7:** The mock source emits an unread item every 60 seconds. The provider's `useEffect` returns the unsubscribe function, so the interval is cleared on unmount. The list is capped at 20.\n- **8:** `notificationMock.ts` exposes `getInitial()` and `subscribe(cb)` behind a `NotificationService` type. It carries a \"replace with real API and socket\" comment and makes no HTTP calls.\n- **Tests:** `NotificationBell.test.tsx` has one test per criterion 1–7. The `Navbar` test now renders inside `NotificationProvider`.\n- **Scope:** `timeUtils.ts` and its test are extra files, but the relative-time display in criterion 2 needs them. Nothing else goes beyond the spec.\n\n**Correctness and fit**\n- **Context and hook:** The provider sits inside the router and the protected route, so `useNavigate` works. The context and hook follow the existing auth pattern.\n- **Scroll area:** The `ScrollArea` max-height selector matches the Radix viewport structure in `src/components/ui/scroll-area.tsx`.\n- **Navbar:** `Button` is still used in `Navbar.tsx` for the user menu, so removing the `Bell` import leaves no dead import.\n- **Hooks and markup:** Hooks are used correctly and list keys are stable. The markup is accessible, with real buttons, an `aria-label` on the icon-only dismiss button, and a `<time>` element.\n\nVERDICT: pass\n"
+    },
+    "security": {
+      "ran": true,
+      "outcome": "success",
+      "model": "sonnet",
+      "agent": {
+        "model": "claude-sonnet-5-5",
+        "num_turns": 3,
+        "duration_ms": 6778,
+        "total_cost_usd": 0.08263999999999999
+      },
+      "findings": "[low] src/components/common/NotificationBell.tsx:193 - `navigate(notification.link)` uses `link` without checking it. The mock data only uses hardcoded internal routes, so this isn't exploitable today. Once real sockets or APIs supply `link`, a server-supplied or user-influenced value could send users to an unexpected route. React Router's `navigate` doesn't run `javascript:` URLs. Suggested fix: when the real source is wired in, only navigate if `link` starts with a single `/` and not `//`.\n\nI found nothing else:\n- All notification text renders as plain React text. There is no `dangerouslySetInnerHTML`, `innerHTML` or `eval`.\n- There are no new packages, env variables, HTTP calls, storage use, logging, external links, iframes or `postMessage` listeners.\n- The only config-adjacent change is `App.tsx`, where `NotificationProvider` wraps `Layout` inside the existing `ProtectedRoute`. The guard itself is unchanged.\n- The interval timer is cleared on unmount.\n\nSECURITY: clean\n"
+    },
+    "tests": {
+      "ran": true,
+      "outcome": "success",
+      "model": "sonnet",
+      "agent": {
+        "model": "claude-sonnet-5-5",
+        "num_turns": 4,
+        "duration_ms": 10226,
+        "total_cost_usd": 0.10564060000000002
+      },
+      "findings": "## Criterion coverage\n\n| # | Criterion | Test | Covered |\n|---|---|---|---|\n| 1 | Bell `aria-label`, numeric badge, \"9+\" cap, no badge at 0 | `shows the unread count badge, caps it at 9+ and hides it at 0` | yes |\n| 2 | Dropdown lists items newest first with title, message and time. Unread items are distinct. | `opens a dropdown listing notifications newest first…`. It checks order, text, \"5m ago\" and \"2h ago\", and the sr-only \"Unread:\" marker. | yes |\n| 3 | Click marks read (badge drops by 1), navigates to `link`, closes the dropdown | `marks a notification read on click and navigates to its link` | yes |\n| 4 | \"Mark all as read\" sets the count to 0 and is disabled when nothing is unread | `marks all as read and disables the button…`. The empty-state test also checks it is disabled. | yes |\n| 5 | Dismiss button with `aria-label` removes the item | `dismisses a notification` | yes |\n| 6 | \"No notifications\" when empty | `shows 'No notifications' when the list is empty` | yes |\n| 7 | Timer adds an unread item and the badge increments. The timer is cleaned up on unmount. | `adds a pushed notification…` checks unsubscribe on unmount. `the mock source adds a new unread notification on its timer…` uses fake timers, then checks `clearInterval` and `getTimerCount() === 0`. | yes |\n| 8 | Mock source behind a `getInitial`/`subscribe` interface, with a replace-me comment, no HTTP | No test. I checked `src/api/notificationMock.ts` and `src/types/notification.ts` by inspection. The interface and the TODO comment are there, and there are no HTTP imports. | yes (by inspection) |\n\n## Checks\n`.factory/checks-results.txt` shows lint clean, 13 test files and 142 tests passing, build OK, and exit code 0. The existing Navbar test now renders inside `NotificationProvider`, and it passes. Nothing is skipped, and no assertions were removed or weakened.\n\n## Findings\n- [nit] `src/components/common/__tests__/NotificationBell.test.tsx` (whole file) - The 20-item cap (`MAX_NOTIFICATIONS`, in the spec's data decisions) has no test. Add a test that seeds 20 items, emits one more, and asserts the list stays at 20.\n- [nit] `src/components/common/__tests__/NotificationBell.test.tsx:366` - The badge is found with `data-testid`, not by role or text. This works, but it is less user-facing. The badge text is only reachable through the bell, so this is acceptable.\n- [nit] `src/components/common/__tests__/NotificationBell.test.tsx:536` - The timer test runs against the real `notificationMock` through the provider, which is a good integration check. It relies on the module-level `mockCounter`, which is harmless here.\n\nNo blockers. Every criterion has a behavioural test that would fail if the feature broke. No real backend is called.\n\nTESTS: pass\n"
+    }
+  },
+  "approver": {
+    "model": "opus",
+    "output": {
+      "decision": "approve",
+      "risk": "high",
+      "summary": "I'm approving this change. It replaces the static Navbar bell with a mock notification center: an unread badge capped at \"9+\", a newest-first dropdown, mark one read and navigate, mark all read, dismiss, an empty state, and a 60-second mock timer that is cleaned up on unmount.\n\n- **Reviewers:** Code passed with all 8 acceptance criteria met. Tests passed: criteria 1–7 have behavioural tests, criterion 8 was checked by reading the code, and lint, tests and build are green. Security came back clean with one low note: `link` is not checked before `navigate()`. That is harmless with the hardcoded mock routes, but it should be restricted to internal paths starting with a single `/` when the real backend source is wired in.\n- **No backend change:** The new `src/api/notificationMock.ts` and `src/types/notification.ts` add a local mock behind a swappable interface, which the spec requires. No HTTP calls or endpoints are added, so no backend change is needed first.\n- **Why high risk:** The diff has 635 changed lines, over the 400-line threshold. It also touches routing in `App.tsx` and adds a new context. A human should merge it.\n\nThere are two minor test gaps, neither blocking: the 20-item cap has no test, and the badge is found by `data-testid` rather than by role or text.",
+      "blocking_findings": []
+    },
+    "agent": {
+      "model": "claude-opus-5-5",
+      "num_turns": 8,
+      "duration_ms": 9652,
+      "total_cost_usd": 0.22048279999999998
+    }
+  },
+  "action": "human",
+  "sensitive_paths": false,
+  "risk_upgrade": {
+    "from": "medium",
+    "to": "high",
+    "added_reviewers": [
+      "security"
+    ],
+    "first_approver": {
+      "model": "sonnet",
+      "output": {
+        "decision": "approve",
+        "risk": "high",
+        "summary": "The change adds a mock notification center. The Navbar bell now has an unread badge and a dropdown with mark-read, mark-all and dismiss actions. A 60s timer adds new items. State sits in a new NotificationProvider, wrapped around Layout in App.tsx. The mock source is behind a getInitial/subscribe interface with a replace-me comment, and it makes no HTTP calls. Code and test reviewers both passed. Every acceptance criterion has a test, and lint, 142 tests and build all passed. Only nits remain, such as no test for the 20-item cap. Risk is high only because the diff is 635 changed lines, over the 400-line threshold. It also adds a context, touches the shared Navbar and routing in App.tsx. It adds no packages and no sensitive paths.",
+        "blocking_findings": []
+      },
+      "agent": {
+        "model": "claude-sonnet-5-5",
+        "num_turns": 8,
+        "duration_ms": 6264,
+        "total_cost_usd": 0.10655319999999999
+      }
+    }
+  }
+}
