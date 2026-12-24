@@ -1,0 +1,22 @@
+{
+  "issue": 61,
+  "stage": "build",
+  "round": null,
+  "timestamp": "2026-12-24T09:21:18Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/51554123214",
+  "mode": "new",
+  "pr": 62,
+  "files_changed": 2,
+  "lines_added": 145,
+  "lines_removed": 1,
+  "status": "done",
+  "pr_title": "Show total user count badge beside Users heading",
+  "summary": "The Users screen now shows a \"Total: N\" badge next to its heading, the same way the Tasks screen does. N is `pagination.total` from the API, so it counts all users, not just the rows on the current page. All checks passed (lint, typecheck, 132 tests, build).\n\n**What changed in `src/pages/Users.tsx`**\n- Added a `showTotal` check copied from Tasks. The badge only appears once users have loaded and the list isn't empty. It stays hidden while loading, when the first load fails, and when there are no users.\n- Put the heading and the badge on one row (`flex items-center gap-3`). The badge sits next to the h1, not inside it, so the heading's accessible name is still \"Users\". The subtitle stays below.\n- The badge uses exactly the same purple pill classes as Tasks. Nothing on the Tasks screen changed.\n\n**Tests:** 7 new tests in `src/pages/__tests__/Users.test.tsx`, with `@/api/userApi` mocked:\n- The badge shows the API total (12) when only 2 rows come back, uses the same classes as Tasks, and sits next to the h1, not inside it.\n- The heading's accessible name is still \"Users\".\n- No badge while loading, on an empty list, or when the first load fails.\n- The badge still shows the overall total after moving to page 2.\n- After deleting a user, the list is fetched again and the badge drops from 12 to 11.\n\n**Edge case:** as on Tasks, if the list loaded fine and a later reload fails, the badge keeps showing the last good total. That's because the page keeps the old rows when a fetch fails.",
+  "checks_passed": true,
+  "agent": {
+    "model": "claude-opus-5-5",
+    "num_turns": 14,
+    "duration_ms": 75324,
+    "total_cost_usd": 0.4382502
+  }
+}
