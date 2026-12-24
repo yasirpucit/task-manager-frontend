@@ -9,6 +9,7 @@ import { ProtectedRoute } from "./components/ProtectedRoute";
 import { PublicRoute } from "./components/PublicRoute";
 
 import { AuthProvider } from "@/contexts/AuthContext";
+import { NotificationProvider } from "@/contexts/NotificationContext";
 import { Layout } from "@/components/Layout";
 import Landing from "./pages/Landing";
 import Login from "./pages/Login";
@@ -36,7 +37,13 @@ const App = () => (
                 <Route path="/signup" element={<Signup />} />
               </Route>
               <Route element={<ProtectedRoute />}>
-                <Route element={<Layout />}>
+                <Route
+                  element={
+                    <NotificationProvider>
+                      <Layout />
+                    </NotificationProvider>
+                  }
+                >
                   <Route path="/dashboard" element={<Dashboard />} />
                   <Route path="/tasks" element={<Tasks />} />
                   <Route path="/users" element={<Users />} />
