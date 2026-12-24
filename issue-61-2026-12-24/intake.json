@@ -1,0 +1,22 @@
+{
+  "issue": 61,
+  "stage": "intake",
+  "round": null,
+  "timestamp": "2026-12-24T09:19:11Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/51553943403",
+  "decision": "ready",
+  "risk": "low",
+  "spec": "## Goal\nShow the total number of users as a pill badge beside the \"Users\" heading, matching the badge on the Tasks screen.\n\n## Acceptance criteria\n1. After users load successfully and the list is non-empty, a badge reading `Total: N` appears beside the \"Users\" heading. N is `pagination.total` from the API, not the number of rows on the page.\n2. The badge is not shown while loading, after a failed load, or when the list is empty.\n3. The h1's accessible name stays \"Users\", so the badge sits beside the h1, not inside it.\n4. The badge uses the same classes as Tasks.\n5. The badge value is still the overall total after changing page, and it updates after a user is added or deleted (the list is re-fetched).\n\n## Plan\n- `src/pages/Users.tsx`:\n  - Compute `showTotal = !usersLoading && users.length > 0 && typeof pagination.total === \"number\"`, as `Tasks.tsx` does at about line 245.\n  - Wrap the h1 in `<div className=\"flex items-center gap-3\">`.\n  - Add the same `<span>` pill badge as `Tasks.tsx` lines 256-262, rendering `{`Total: ${pagination.total}`}`.\n  - Keep the subtitle `<p>` below the heading row.\n\n## Tests to add or update\nUpdate `src/pages/__tests__/Users.test.tsx`, following the Tasks test pattern and mocking `@/api/userApi`:\n- Badge shows `Total: <pagination.total>` when `total` is larger than the rows returned.\n- No badge on the empty list.\n- No badge when the fetch fails.\n- `getByRole(\"heading\", {name: \"Users\"})` still matches.\n\n## Out of scope\n- Changes to the Tasks screen.\n- New API fields or endpoints.\n- Extracting a shared badge component.",
+  "reason": "The ticket is clear. Users.tsx already holds `pagination.total`, and Tasks.tsx has a badge to copy. The change is one page, about 15 lines, with no new packages or API changes.",
+  "surfaces": [
+    "ui"
+  ],
+  "rescoped": false,
+  "follow_ups": [],
+  "agent": {
+    "model": "claude-sonnet-5-5",
+    "num_turns": 8,
+    "duration_ms": 10634,
+    "total_cost_usd": 0.0669388
+  }
+}
