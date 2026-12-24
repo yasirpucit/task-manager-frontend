@@ -164,10 +164,8 @@ describe("Dashboard page", () => {
   describe("Task Distribution Chart", () => {
     // Finds the chart card by its title so queries stay inside it and don't
     // clash with the progress-bar "Task Distribution" card.
-    const chartCard = async () =>
-      (await screen.findByText("Task Distribution Chart")).closest(
-        ".rounded-lg"
-      ) as HTMLElement;
+    const chartCard = () =>
+      screen.findByRole("region", { name: "Task Distribution Chart" });
 
     it("renders a chart card summarising every status count", async () => {
       mockDashboard(stats({ totalTasks: 10 }), {
@@ -205,22 +203,25 @@ describe("Dashboard page", () => {
           cancelled: 0,
         },
       });
-      const { container } = renderDashboard();
+      renderDashboard();
 
       const card = await chartCard();
-      within(card).getByRole("img");
-      const wrapper = container.querySelector(
-        ".recharts-wrapper"
-      ) as HTMLElement;
+      const chart = within(card).getByRole("img");
+      const wrapper = chart.querySelector(".recharts-wrapper") as HTMLElement;
       expect(wrapper).not.toBeNull();
 
-      // The chart is 600px wide with 4 categories; move over the third
-      // (Completed) band in the plot area.
+      // Hover at the centre of the "Completed" band: the x-axis tick for that
+      // status is drawn at the band's centre, so read its position from the
+      // rendered chart instead of hardcoding pixel values.
+      const tick = within(chart).getByText("Completed").closest("text");
+      expect(tick).not.toBeNull();
+      const x = Number(tick?.getAttribute("x"));
+      expect(Number.isFinite(x)).toBe(true);
       fireEvent.mouseMove(wrapper, {
-        clientX: 380,
-        clientY: 150,
-        pageX: 380,
-        pageY: 150,
+        clientX: x,
+        clientY: 100,
+        pageX: x,
+        pageY: 100,
       });
 
       const tooltip = await waitFor(() => {

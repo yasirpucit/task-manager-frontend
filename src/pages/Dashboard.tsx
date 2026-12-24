@@ -468,9 +468,11 @@ export default function Dashboard() {
 
       {/* Full-width bar chart card at the bottom of the page. It is separate
           from the progress-bar "Task Distribution" card above. */}
-      <Card>
+      <Card role="region" aria-labelledby="task-distribution-chart-title">
         <CardHeader>
-          <CardTitle>Task Distribution Chart</CardTitle>
+          <CardTitle id="task-distribution-chart-title">
+            Task Distribution Chart
+          </CardTitle>
         </CardHeader>
         <CardContent>
           {!showChart ? (
