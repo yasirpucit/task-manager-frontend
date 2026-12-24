@@ -1,0 +1,59 @@
+{
+  "issue": 65,
+  "stage": "review",
+  "round": 4,
+  "timestamp": "2026-12-24T13:39:00Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/51596125781",
+  "routing": "code (sonnet), tests (sonnet); skipped: security (risk medium)",
+  "reviewers": {
+    "code": {
+      "ran": true,
+      "outcome": "success",
+      "model": "sonnet",
+      "agent": {
+        "model": "claude-sonnet-5-5",
+        "num_turns": 6,
+        "duration_ms": 11653,
+        "total_cost_usd": 0.0607733
+      },
+      "findings": "I found no blockers. The diff meets all seven acceptance criteria, and I found only one minor and one nit.\n\nChecked against the spec:\n- **Criterion 1:** A new full-width \"Task Distribution Chart\" card sits after the existing grid. The existing progress-bar card is untouched.\n- **Criterion 2:** `chartData` is built from `DISTRIBUTION_ORDER` with `TASK_STATUS_LABELS`. `toCount` turns a missing or non-numeric count into 0, so all four bars always appear.\n- **Criterion 3:** The tooltip shows the status label as its title and \"Tasks <count>\" below it. A test covers this.\n- **Criterion 4:** `ChartContainer` gets `role=\"img\"` and an `aria-label` that lists every count. The card is also a labelled region.\n- **Criterion 5:** `showChart` is true only when `taskDistribution` exists and `totalTasks` is above 0. Otherwise the card shows \"No tasks to display\" and no chart. Both cases are tested.\n- **Criterion 6:** Loading and error handling are unchanged. A third skeleton card was added, which the spec allows.\n- **Criterion 7:** Bar colours use HSL tokens and match the colours in `DISTRIBUTION_BAR_COLORS`. There are no hex values.\n\nTests cover the heading, the aria-label counts, missing and non-numeric counts to 0, both empty cases, and the tooltip. No new packages were added and `chart.tsx` was not edited.\n\n- [minor] src/pages/__tests__/Dashboard.test.tsx:262 - The tooltip test depends on recharts internals. It reads the `x` attribute of an axis tick and looks for `.recharts-wrapper` and `.recharts-tooltip-wrapper`, which may break on a recharts upgrade or be flaky in jsdom. This is the only test that does it. I did not run the suite. Keep the test only if it passes reliably; otherwise assert on the `ChartTooltipContent` output some other way.\n- [nit] src/pages/Dashboard.tsx:110 - `Card role=\"region\"` combined with `aria-labelledby` is fine. The card title is a div, not a heading, so the \"chart card heading\" is not a real heading, though `CardTitle` is the repo's usual pattern. No change needed.\n\nThe code comments and the spec example say \"In Progress\" while the test and `TASK_STATUS_LABELS` use \"In progress\". The tests follow the constant, which is correct.\n\nVERDICT: pass\n"
+    },
+    "security": {
+      "ran": false,
+      "outcome": "skipped",
+      "model": null,
+      "agent": null,
+      "findings": "SKIPPED: not routed for this risk level\n"
+    },
+    "tests": {
+      "ran": true,
+      "outcome": "success",
+      "model": "sonnet",
+      "agent": {
+        "model": "claude-sonnet-5-5",
+        "num_turns": 4,
+        "duration_ms": 12806,
+        "total_cost_usd": 0.0671901
+      },
+      "findings": "## Criterion coverage\n\n| # | Criterion | Test | Covered |\n|---|---|---|---|\n| 1 | Full-width \"Task Distribution Chart\" card below the grid, distinct from the progress-bar card | \"renders a chart card summarising every status count\". It finds the card by `region` name and checks that 4 `progressbar` elements remain. | Yes. Full width and position aren't asserted, which is acceptable. |\n| 2 | One bar per status, with labels and counts, and missing or non-numeric values shown as 0 | \"renders a chart card…\" checks the four axis labels. \"shows a missing or non-numeric status as 0\" checks the aria-label with a missing key and `\"oops\"`. | Partly. Labels and counts are covered through the aria-label and axis text. No test reads actual bar heights or the number of bars (`.recharts-bar-rectangle`). |\n| 3 | Hover tooltip shows the status label and the count | \"shows the status label and count in a tooltip on hover\" | Yes. It asserts \"Completed\", \"Tasks\" and \"5\" in the tooltip. It relies on recharts DOM classes and the tick's `x` attribute, so it is somewhat brittle. It passed. |\n| 4 | `role=\"img\"` with an `aria-label` summary | The aria-label is checked through `getByRole(\"img\", { name })` in two tests. | Yes |\n| 5 | Empty state for `totalTasks` 0 or `taskDistribution` missing | \"shows the empty state when there are 0 tasks\" and \"…when the distribution is missing\". Both also assert there is no `img`. | Yes |\n| 6 | Loading and error behaviour unchanged | The existing loading and error tests still pass. The new skeleton reuses `data-testid=\"skeleton\"`. | Yes, through the existing tests |\n| 7 | Light and dark mode, using tokens and no hex values | None. | No test. The implementation uses `hsl(var(--…))` tokens and `var(--color-…)`, and jsdom can't verify theming. I'm not treating this as a blocker. |\n\n## Test quality\n- The tests query by role, text and `within(card)`, so they use user-facing behaviour. The only internals are `.recharts-wrapper` and `.recharts-tooltip-wrapper`, which the tooltip test needs.\n- `@/api/dashboardApi` is mocked, so no test calls the backend.\n- The `recharts` `ResponsiveContainer` mock gives the chart a fixed size, as the spec suggests.\n- I found no `.skip`, no removed assertions and no snapshot-only tests. The diff only adds to the existing Dashboard tests.\n- A broken feature would make these tests fail. The aria-label counts and the empty-state tests would catch wrong data, and the tooltip test would catch a missing tooltip.\n\n## Checks\nLint, tests and build all ran. 13 test files and 147 tests passed, including 17 in `Dashboard.test.tsx`. The recorded exit code is 0.\n\n## Findings\n- [minor] `src/pages/__tests__/Dashboard.test.tsx:234` - The test only asserts axis labels, not that four bars render or how tall they are, so criterion 2's \"bar height = count\" is only covered through the aria-label. Suggested fix: assert `chart.querySelectorAll(\".recharts-bar-rectangle\")` has length 4, or check each bar's `height` attribute.\n- [nit] `src/pages/__tests__/Dashboard.test.tsx:256` - The tooltip test depends on recharts class names and the tick's `x` position, so a recharts upgrade could break it. Suggested fix: none needed now.\n- [nit] `src/pages/__tests__/Dashboard.test.tsx` - The \"missing or non-numeric\" test omits `in-progress` and sets `cancelled` to `\"oops\"`. A `null` value isn't covered. Suggested fix: optional.\n\nTESTS: pass\n"
+    }
+  },
+  "approver": {
+    "model": "sonnet",
+    "output": {
+      "decision": "approve",
+      "risk": "medium",
+      "summary": "The Dashboard now has a full-width \"Task Distribution Chart\" card. It shows one bar per status, a hover tooltip, a role=\"img\" aria-label with the counts, and a \"No tasks to display\" empty state. Colours use HSL tokens. The diff meets all 7 acceptance criteria. Code review passed and tests passed (147 tests, lint and build clean). The only findings are one minor and a few nits, all about the tooltip test relying on recharts internals and bar counts not being asserted. The change touches only Dashboard.tsx and its test, uses no new packages and no new API fields, and touches no sensitive paths. Risk is medium because it changes 271 lines, which falls in the 200-400 range. The meta file says \"round 4 of 3\", but that doesn't change the decision.",
+      "blocking_findings": []
+    },
+    "agent": {
+      "model": "claude-sonnet-5-5",
+      "num_turns": 8,
+      "duration_ms": 6188,
+      "total_cost_usd": 0.052552100000000004
+    }
+  },
+  "action": "human",
+  "sensitive_paths": false,
+  "risk_upgrade": null
+}
