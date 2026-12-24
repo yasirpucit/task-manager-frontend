@@ -4,6 +4,7 @@ Newest first. Times in Asia/Qatar. Cost is the estimated API-equivalent cost (no
 
 | Issue | Title | Outcome | Risk | Rounds | Started | Finished | Est. cost | Report |
 |---|---|---|---|---|---|---|---|---|
+| [#61](https://github.com/yasirpucit/task-manager-frontend/issues/61) | Users Total Count Update | Merged | low | 1 | 24 Dec 2026, 12:19 | 24 Dec 2026, 12:23 | $0.63 | [REPORT.md](issue-61-2026-12-24/REPORT.md) |
 | [#58](https://github.com/yasirpucit/task-manager-frontend/issues/58) | Users Screen Subtitle Update | Merged | low | 1 | 23 Dec 2026, 14:19 | 23 Dec 2026, 14:25 | $0.17 | [REPORT.md](issue-58-2026-12-23/REPORT.md) |
 | [#56](https://github.com/yasirpucit/task-manager-frontend/issues/56) | Settings Sub Title Text Update | Merged | low | 1 | 23 Dec 2026, 14:01 | 23 Dec 2026, 14:05 | $0.30 | [REPORT.md](issue-56-2026-12-23/REPORT.md) |
 | [#53](https://github.com/yasirpucit/task-manager-frontend/issues/53) | Total Tasks Count Update | Merged | low | 2 | 23 Dec 2026, 11:03 | 23 Dec 2026, 11:21 | $1.14 | [REPORT.md](issue-53-2026-12-23/REPORT.md) |
