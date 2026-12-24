@@ -1,5 +1,11 @@
 import { cloneElement, type ReactElement } from "react";
-import { render, screen, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -187,6 +193,47 @@ describe("Dashboard page", () => {
       expect(within(card).queryByText("No tasks to display")).not.toBeInTheDocument();
       // The progress-bar card is still there and unchanged.
       expect(screen.getAllByRole("progressbar")).toHaveLength(4);
+    });
+
+    it("shows the status label and count in a tooltip on hover", async () => {
+      mockDashboard(stats({ totalTasks: 10 }), {
+        latestTasks: [sampleTask],
+        taskDistribution: {
+          pending: 2,
+          "in-progress": 3,
+          completed: 5,
+          cancelled: 0,
+        },
+      });
+      const { container } = renderDashboard();
+
+      const card = await chartCard();
+      within(card).getByRole("img");
+      const wrapper = container.querySelector(
+        ".recharts-wrapper"
+      ) as HTMLElement;
+      expect(wrapper).not.toBeNull();
+
+      // The chart is 600px wide with 4 categories; move over the third
+      // (Completed) band in the plot area.
+      fireEvent.mouseMove(wrapper, {
+        clientX: 380,
+        clientY: 150,
+        pageX: 380,
+        pageY: 150,
+      });
+
+      const tooltip = await waitFor(() => {
+        const el = card.querySelector(
+          ".recharts-tooltip-wrapper"
+        ) as HTMLElement | null;
+        expect(el).not.toBeNull();
+        expect(el).toHaveTextContent("Completed");
+        return el as HTMLElement;
+      });
+      expect(within(tooltip).getByText("Completed")).toBeInTheDocument();
+      expect(within(tooltip).getByText("Tasks")).toBeInTheDocument();
+      expect(within(tooltip).getByText("5")).toBeInTheDocument();
     });
 
     it("shows a missing or non-numeric status as 0", async () => {

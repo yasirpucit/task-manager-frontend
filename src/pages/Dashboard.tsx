@@ -234,7 +234,7 @@ export default function Dashboard() {
     .map((item) => `${item.label} ${item.count}`)
     .join(", ")}`;
   // Only draw the chart when there is data; otherwise show the empty state.
-  const showChart =Boolean(taskDistribution) && hasTasks;
+  const showChart = Boolean(taskDistribution) && hasTasks;
 
   const statCards = [
     {
