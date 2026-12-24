@@ -1,0 +1,64 @@
+{
+  "issue": 63,
+  "stage": "review",
+  "round": 2,
+  "timestamp": "2026-12-24T12:48:38Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/51587888840",
+  "routing": "code (sonnet), tests (sonnet), security (sonnet); skipped: none (risk high)",
+  "reviewers": {
+    "code": {
+      "ran": true,
+      "outcome": "success",
+      "model": "sonnet",
+      "agent": {
+        "model": "claude-sonnet-5-5",
+        "num_turns": 5,
+        "duration_ms": 9744,
+        "total_cost_usd": 0.0813882
+      },
+      "findings": "Every acceptance criterion (1–8) is met, and I found no blockers. I read the diff and the spec, and checked `Navbar.tsx` and the `ui/scroll-area.tsx` primitive. I did not run the tests, lint or typecheck.\n\n- [minor] src/contexts/NotificationContext.tsx:626-636 - The list is sorted twice. It is sorted in the subscribe handler and again in the `notifications` memo. That is redundant work, and keeping `items` in sorted order would be simpler. Fix: sort in one place only, ideally the memo, and drop `.sort` from the handler. Keep the `.slice` there, since sorting before slicing is what makes the cap drop the oldest items.\n- [nit] src/types/notification.ts:2 - The exported `Notification` interface shares its name with the global DOM `Notification`. Importing it explicitly works, but a missed import would silently resolve to the DOM type. Fix: rename it to `AppNotification`.\n- [nit] src/components/common/NotificationBell.tsx:258 - The `[&>[data-radix-scroll-area-viewport]]:max-h-80` selector depends on Radix internals. Radix sets that attribute on the viewport, and the viewport is a direct child of the root, so it should work. No test covers it. Fix: check it visually with a list long enough to scroll.\n\nVERDICT: pass\n"
+    },
+    "security": {
+      "ran": true,
+      "outcome": "success",
+      "model": "sonnet",
+      "agent": {
+        "model": "claude-sonnet-5-5",
+        "num_turns": 3,
+        "duration_ms": 7228,
+        "total_cost_usd": 0.0730573
+      },
+      "findings": "[low] src/components/common/NotificationBell.tsx:212 - `navigate(notification.link)` trusts `link` without checking it. The link values in this diff are hardcoded internal routes, so nothing is exploitable now. When the mock is swapped for a real API or socket, the link will come from server data. React Router treats the value as an in-app path, so this is not a true open redirect. A path-only check would still be a cheap guard. Suggested fix: when the real source is wired in, accept only values that start with a single `/` and not `//`, and keep enforcing this in the backend.\n\nEverything else I checked is clean:\n- **XSS:** Notification title and message render as React text. There is no `dangerouslySetInnerHTML`, `innerHTML` or `eval`, and no `href` or `src` is built from data.\n- **Network:** The mock source makes no HTTP calls, so there are no new domains or endpoints.\n- **Secrets and logging:** There are no secrets and no `console.log`. Nothing touches tokens or storage, and state is in memory only.\n- **Dependencies and config:** No packages were added. `vite.config.ts`, `index.html`, `.env*` and CI files are unchanged.\n- **Route guard:** `ProtectedRoute` itself is untouched. `src/App.tsx` only wraps `Layout` in `NotificationProvider`, inside the existing `ProtectedRoute`.\n- **Browser APIs and prompt injection:** There are no iframes, no `postMessage` listeners, and no text aimed at AI agents.\n\nSECURITY: clean\n"
+    },
+    "tests": {
+      "ran": true,
+      "outcome": "success",
+      "model": "sonnet",
+      "agent": {
+        "model": "claude-sonnet-5-5",
+        "num_turns": 4,
+        "duration_ms": 9026,
+        "total_cost_usd": 0.0942681
+      },
+      "findings": "**Criteria to tests**\n\n| # | Criterion | Test | Covered |\n|---|---|---|---|\n| 1 | The bell has the `aria-label` \"Notifications\". The badge shows the count, caps at \"9+\" and is hidden at 0. | \"shows the unread count badge, caps it at 9+ and hides it at 0\" | yes |\n| 2 | The dropdown lists items newest first with title, message and time. Unread items are distinct. | \"opens a dropdown listing notifications newest first…\" | yes. The unread check uses sr-only \"Unread:\" text, not the visual styling. |\n| 3 | Clicking an item marks it read, the badge drops by 1 and the app navigates to the link. | \"marks a notification read on click and navigates to its link\" | yes. The test also checks that the dropdown closes. |\n| 4 | \"Mark all as read\" sets the count to 0 and is disabled when nothing is unread. | \"marks all as read and disables the button…\" | yes |\n| 5 | Each item has a dismiss button with an `aria-label` that removes it. | \"dismisses a notification\" | yes |\n| 6 | An empty list shows \"No notifications\". | \"shows 'No notifications' when the list is empty\" | yes |\n| 7 | The timer adds an unread item, the badge goes up, and the timer is cleaned up on unmount. | \"the mock source adds a new unread notification on its timer and cleans up on unmount\", plus \"adds a pushed notification…\" | yes. Fake timers drive the real mock, and the test checks `getTimerCount() === 0`. |\n| 8 | The mock source sits behind a small interface, has a replace-with-real-BE comment and makes no HTTP calls. | None. It is structural, and the tests inject `NotificationService`. | yes (by inspection). `notificationMock.ts` has the TODO comment and no HTTP imports. |\n\n**Checks:** `.factory/checks-results.txt` shows 13 test files and 142 tests passing. Lint and build ran, and the exit code is 0. There are no `.skip` or `xit` tests, and no assertions were removed. The existing Navbar test now renders inside `NotificationProvider`. The timeUtils tests are extra.\n\n**Test quality:** The tests use `getByRole`, `userEvent` and the visible text. `NotificationBell` doesn't call `@/api/*` for real. Its only data source is the mock service, which makes no HTTP calls. None of the tests are snapshot-only.\n\n**Findings**\n- [nit] `src/components/common/__tests__/NotificationBell.test.tsx:390` - The badge is found with `data-testid`, not by role or text. This is acceptable because the badge has no role. Optionally add `aria-label` text such as \"N unread\" and query by it.\n- [nit] `src/components/common/__tests__/NotificationBell.test.tsx:560` - The 20-item cap (`MAX_NOTIFICATIONS`) isn't tested. The spec states it but doesn't list it as a criterion. Optionally add a test.\n- [nit] `src/components/common/__tests__/NotificationBell.test.tsx:462` - \"Unread items are visually distinct\" is checked only through the sr-only text. Nothing asserts the visual styling. This is fine because tests shouldn't assert CSS classes.\n\nTESTS: pass\n"
+    }
+  },
+  "approver": {
+    "model": "opus",
+    "output": {
+      "decision": "approve",
+      "risk": "high",
+      "summary": "Approved, high risk. The change replaces the static Navbar bell with a mock notification center: an unread badge capped at \"9+\", a popover list sorted newest first, mark-read, mark-all-read, dismiss, an empty state, and a timer feed that cleans up on unmount. The mock sits behind an injectable NotificationService interface. It makes no HTTP calls, adds no endpoints or packages, and touches no sensitive paths. The new file in src/api/ and the new types are client-side only and the spec asked for them, so no backend change is needed.\n\nAll three reviewers passed:\n- **Code:** VERDICT pass. Only a minor redundant double sort plus nits: the type name shadows the DOM `Notification`, and the ScrollArea selector depends on Radix internals.\n- **Security:** clean. One low suggestion: check that `link` is a path once real server data feeds it.\n- **Tests:** pass. Criteria 1–7 each have a test, and criterion 8 was confirmed by reading the code. The checks file shows 142 tests passing, and lint and build exited 0.\n\nRisk is high only because the diff is 692 changed lines (over 400). It also changes App.tsx routing and adds a new context, which on their own would be medium.",
+      "blocking_findings": []
+    },
+    "agent": {
+      "model": "claude-opus-5-5",
+      "num_turns": 8,
+      "duration_ms": 9522,
+      "total_cost_usd": 0.17056929999999998
+    }
+  },
+  "action": "human",
+  "sensitive_paths": false,
+  "risk_upgrade": null
+}
