@@ -1,0 +1,59 @@
+{
+  "issue": 65,
+  "stage": "review",
+  "round": 3,
+  "timestamp": "2026-12-24T13:29:45Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/51594670265",
+  "routing": "code (sonnet), tests (sonnet); skipped: security (risk medium)",
+  "reviewers": {
+    "code": {
+      "ran": true,
+      "outcome": "success",
+      "model": "sonnet",
+      "agent": {
+        "model": "claude-sonnet-5-5",
+        "num_turns": 6,
+        "duration_ms": 12181,
+        "total_cost_usd": 0.0586979
+      },
+      "findings": "The diff meets every acceptance criterion in the spec, and I found nothing at 80% confidence or higher. I didn't run the tests; I judged the diff by reading it and the code around it.\n\n- **Chart card:** The \"Task Distribution Chart\" card sits full-width below the existing grid, and the progress-bar card is untouched.\n- **Bars:** The chart has one bar per status in `DISTRIBUTION_ORDER`. Counts go through a null-safe `Number(...)` check, so a missing or non-numeric status shows as 0.\n- **Tooltip:** Hovering a bar shows the status label and the count.\n- **Accessibility:** The container has `role=\"img\"` and an `aria-label` that lists all four counts.\n- **Empty state:** \"No tasks to display\" shows when `taskDistribution` is missing or `totalTasks` is 0, and no chart renders.\n- **Loading:** The skeleton gets a third placeholder card. The existing skeleton test only asserts `length > 0`, so it still passes.\n- **Colours:** Bars use HSL tokens through `ChartConfig` and `--color-<status>`, with no hex values. Each status keeps the same colour meaning as `DISTRIBUTION_BAR_COLORS`.\n- **Scope:** Only `Dashboard.tsx` and its test file changed. There are no new packages and no hand edits to `chart.tsx`.\n\nI checked two details against the repo:\n- The label is \"In progress\", not \"In Progress\" as in the spec's example. It comes from `TASK_STATUS_LABELS`, which the spec says to use, and the tests assert the same text.\n- The new tests add the `ResponsiveContainer` mock, scope queries to the chart card, and cover the criteria from the spec's test list.\n\n[nit] src/pages/Dashboard.tsx:136 - The tooltip row reads \"Tasks <count>\". That satisfies \"label and count\", but the label sits in the tooltip title rather than beside the count. This is acceptable as is.\n\nVERDICT: pass\n"
+    },
+    "security": {
+      "ran": false,
+      "outcome": "skipped",
+      "model": null,
+      "agent": null,
+      "findings": "SKIPPED: not routed for this risk level\n"
+    },
+    "tests": {
+      "ran": true,
+      "outcome": "success",
+      "model": "sonnet",
+      "agent": {
+        "model": "claude-sonnet-5-5",
+        "num_turns": 4,
+        "duration_ms": 14360,
+        "total_cost_usd": 0.0679481
+      },
+      "findings": "## Criterion coverage\n\n| # | Criterion | Test(s) | Covered |\n|---|---|---|---|\n| 1 | Full-width \"Task Distribution Chart\" card below the grid, separate from the progress-bar card | \"renders a chart card summarising every status count\". It finds the card by its title and checks that the 4 progress bars are still there. | Yes. Placement and full width are not asserted. |\n| 2 | One bar per status, labelled, with a null-safe count, so all four always appear | \"renders a chart card…\" checks the 4 axis labels and the counts in the aria-label. \"shows a missing or non-numeric status as 0\" covers a missing key and the string `\"oops\"`. | Yes. Bar heights are not asserted directly. The counts are checked only through the aria-label, which is built from the same `chartData`. |\n| 3 | Hover tooltip with status label and count | \"shows the status label and count in a tooltip on hover\" fires `mouseMove` and asserts \"Completed\", \"Tasks\" and \"5\" in the tooltip. | Yes |\n| 4 | `role=\"img\"` with a summarising `aria-label` | `getByRole(\"img\", { name: … })` in the first and third tests | Yes |\n| 5 | Empty state (\"No tasks to display\", no chart) when `totalTasks` is 0 or `taskDistribution` is missing | Two tests, one for `totalTasks: 0` and one for an undefined distribution. Both assert the text is present and that there is no `img` role. | Yes |\n| 6 | Loading and error behaviour unchanged | The existing Dashboard tests still pass. Nothing new covers the added skeleton card. | Yes. The skeleton placeholder is optional in the spec and has no test. |\n| 7 | Light and dark mode, using HSL tokens and no hex values | None. The diff uses `hsl(var(--…))` tokens and has no hex values. | No. This is a visual criterion and jsdom can't check it, so I'm not treating it as a blocker. |\n\n## Test quality\n- The tests assert what a user sees: roles, text and the accessible name. The API is mocked through `@/api/dashboardApi`. No test is skipped or weakened, and the existing assertions are untouched.\n- The chart tests would fail if the feature broke. A wrong count, a missing status or a wrong empty-state condition would change the aria-label or the visible text.\n- The `recharts` `ResponsiveContainer` mock is the approach the spec allows.\n\n## Checks\n`.factory/checks-results.txt` shows lint clean, 13 test files and 147 tests passed, a successful build, and exit code 0. The `Users.test.tsx` \"Error: boom\" stderr output comes from a test that expects a failure, so it isn't a problem.\n\n## Findings\n- [nit] `src/pages/__tests__/Dashboard.test.tsx:211-214` - `chartCard` locates the card with `.closest(\".rounded-lg\")`, which depends on a CSS class from the shadcn Card. A restyle would break it. Suggested fix: give the card an `aria-labelledby` or `data-testid`, or use `closest(\"section\")`.\n- [nit] `src/pages/__tests__/Dashboard.test.tsx:262-268` - The tooltip test uses hard-coded pixel coordinates (380, 150) tied to the mocked 600px chart width. It passes now but is brittle if the margins change. Optionally assert that the Cancelled bar shows 0, or keep the test as it is.\n- [nit] No test covers the new skeleton placeholder. The spec marks it optional, so this isn't a blocker.\n- [nit] `src/pages/Dashboard.tsx:39` - The Completed bar uses `--accent`. The existing progress-bar card most likely uses a success colour for Completed, which would match criterion 7's \"same colour meaning\" better. This is an implementation point, not a test gap.\n\nNo blockers. Every testable criterion has a behavioural test, and the suite passes.\n\nTESTS: pass\n"
+    }
+  },
+  "approver": {
+    "model": "sonnet",
+    "output": {
+      "decision": "approve",
+      "risk": "medium",
+      "summary": "Adds a full-width \"Task Distribution Chart\" bar chart card to Dashboard.tsx. It has four bars with null-safe counts, a tooltip, role=\"img\" with an aria-label, an empty state and a skeleton placeholder. It uses the existing recharts and chart.tsx, with existing data and HSL tokens. Code review passed and tests passed. Lint, tests and build are green, and the only findings are nits. Security review was skipped for this risk level. No backend or API change is needed and no sensitive paths are touched. Risk is medium only because the change is 268 lines.",
+      "blocking_findings": []
+    },
+    "agent": {
+      "model": "claude-sonnet-5-5",
+      "num_turns": 8,
+      "duration_ms": 6168,
+      "total_cost_usd": 0.0502501
+    }
+  },
+  "action": "human",
+  "sensitive_paths": false,
+  "risk_upgrade": null
+}
