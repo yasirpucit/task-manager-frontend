@@ -1,0 +1,22 @@
+{
+  "issue": 65,
+  "stage": "build",
+  "round": 3,
+  "timestamp": "2026-12-24T13:36:24Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/51595574759",
+  "mode": "fix",
+  "pr": 66,
+  "files_changed": 2,
+  "lines_added": 270,
+  "lines_removed": 1,
+  "status": "done",
+  "pr_title": "Add task distribution bar chart to the Dashboard",
+  "checks_passed": true,
+  "summary": "The fix request didn't say which test issues were found. I couldn't see the PR's CI results or run the Playwright smoke tests here: both `gh` and `playwright` needed approval. Before my change, `bash scripts/checks.sh` already passed locally (lint, typecheck, 147 tests, build). So I can't confirm I fixed the problem that was reported.\n\nWhat I changed is the weakest test I found:\n\n- **Tooltip test:** it moved the mouse to a fixed pixel position (x=380) and relied on recharts' internal layout to land on the \"Completed\" bar. That breaks if the chart margins or axis widths change. It now reads the position of the \"Completed\" x-axis label from the rendered chart and hovers there. It still checks that the tooltip shows \"Completed\", \"Tasks\" and 5.\n- **Finding the chart card:** the tests found the card through its `.rounded-lg` CSS class. The card is now a labelled region (`role=\"region\"` with `aria-labelledby` pointing at the \"Task Distribution Chart\" title), and the tests look it up by that name. This also helps screen-reader users and doesn't change how the page looks.\n\nI also re-checked the chart code. The status colours match the existing tokens in `src/index.css`, and `main` hasn't moved since the branch was created.\n\n`bash scripts/checks.sh` passes after the change: lint, typecheck, 13 test files / 147 tests, and the build. The \"Error: boom\" in the test output comes from an existing Users test that deliberately makes the API fail; it isn't related to this change.\n\nIf CI is still failing, please paste the failing job's log so the next run can target it.",
+  "agent": {
+    "model": "claude-opus-5-5",
+    "num_turns": 30,
+    "duration_ms": 147891,
+    "total_cost_usd": 0.5996176
+  }
+}
