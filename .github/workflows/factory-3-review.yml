@@ -127,9 +127,48 @@ jobs:
           bash "$RUNNER_TEMP/board.sh" "$ISSUE" --status Checking "${ROUND[@]}" --clear-waiting --mark "Checks=⏳" \
             --only-from "Intake,Building,Checking,Ready to merge"
 
+  # A closed issue is a stopped ticket (see factory-stop.yml). "review" and "gate-failed" wait on
+  # this job, and a skipped job counts as a success, so the run ends quietly: no comment, no label.
+  guard:
+    if: >
+      startsWith(github.event.pull_request.head.ref, 'factory/') &&
+      !github.event.pull_request.draft &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      open: ${{ steps.open.outputs.open }}
+    steps:
+      - name: Mint factory app token
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.FACTORY_APP_CLIENT_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+
+      - name: Check the issue is open
+        id: open
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          ISSUE=$( { grep -oE 'Closes #[0-9]+' <<<"$PR_BODY" || true; } | head -1 | tr -dc '0-9')
+          if [ -z "$ISSUE" ]; then
+            echo "No issue found in the PR body, nothing to check."
+            echo "open=true" >> "$GITHUB_OUTPUT"
+          elif [ "$(gh issue view "$ISSUE" --json state --jq .state)" = OPEN ]; then
+            echo "open=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Issue #$ISSUE is closed, stopping."
+            echo "open=false" >> "$GITHUB_OUTPUT"
+          fi
+
   review:
-    needs: tests
-    if: needs.tests.outputs.passed == 'true'
+    needs: [tests, guard]
+    if: needs.tests.outputs.passed == 'true' && needs.guard.outputs.open == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
@@ -934,8 +973,8 @@ jobs:
           bash "$RUNNER_TEMP/record.sh" "$ISSUE" review "$RUNNER_TEMP/record.json"
 
   gate-failed:
-    needs: tests
-    if: needs.tests.outputs.passed == 'false'
+    needs: [tests, guard]
+    if: needs.tests.outputs.passed == 'false' && needs.guard.outputs.open == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -1053,7 +1092,7 @@ jobs:
           bash "$RUNNER_TEMP/record.sh" "$ISSUE" gate "$RUNNER_TEMP/record.json"
 
   report-failure:
-    needs: [tests, review, gate-failed]
+    needs: [tests, guard, review, gate-failed]
     if: failure()
     runs-on: ubuntu-latest
     timeout-minutes: 5
