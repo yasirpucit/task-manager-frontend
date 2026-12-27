@@ -1,0 +1,138 @@
+# Closing a factory issue stops the factory for that ticket.
+#   - queued and running factory workflows of the ticket are cancelled (intake, build,
+#     review, followups; never the board, report or metrics workflows, nor this run),
+#   - its factory PR, if still open, gets a comment and is closed (the branch is kept),
+#   - the working labels come off the issue and the PR (`factory` and `risk:*` stay).
+# A merged factory PR is the normal finish: then nothing is done.
+# Intake, build and review also check that the issue is open before they start.
+name: "Factory - Stop"
+
+on:
+  issues:
+    types: [closed]
+
+permissions: {}
+
+concurrency:
+  group: factory-stop-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  stop:
+    if: contains(github.event.issue.labels.*.name, 'factory')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+      issues: read
+      pull-requests: read
+    env:
+      GH_REPO: ${{ github.repository }}
+      ISSUE: ${{ github.event.issue.number }}
+    steps:
+      - name: Look at the ticket
+        id: ticket
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # The issue may have been reopened since the event.
+          if [ "$(gh issue view "$ISSUE" --json state --jq .state)" != CLOSED ]; then
+            echo "Issue #$ISSUE is open again, nothing to stop."
+            echo "stop=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          gh pr list --head "factory/issue-$ISSUE" --state all --json number,title,state > "$RUNNER_TEMP/prs.json"
+          if jq -e 'any(.[]; .state == "MERGED")' "$RUNNER_TEMP/prs.json" >/dev/null; then
+            echo "A factory PR of #$ISSUE was merged: normal finish, nothing to stop."
+            echo "stop=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "stop=true" >> "$GITHUB_OUTPUT"
+
+      - name: Cancel the factory runs of the ticket
+        if: steps.ticket.outputs.stop == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          BRANCH="factory/issue-$ISSUE"
+          # Runs of pull_request events carry the branch. Runs of issues and issue_comment events
+          # carry no issue number in the API, only their title: the issue's title, or the title of
+          # the PR for a comment on the PR.
+          TITLES=$(jq -c --arg issue_title "$(gh issue view "$ISSUE" --json title --jq .title)" \
+            '[$issue_title] + map(.title) | unique' "$RUNNER_TEMP/prs.json")
+          : > "$RUNNER_TEMP/runs.jsonl"
+          for WORKFLOW in factory-1-intake.yml factory-2-build.yml factory-3-review.yml factory-followups.yml; do
+            gh run list --workflow "$WORKFLOW" --limit 100 \
+              --json databaseId,status,event,headBranch,displayTitle,workflowName >> "$RUNNER_TEMP/runs.jsonl"
+          done
+          RUNS=$(jq -s -c --arg branch "$BRANCH" --argjson titles "$TITLES" --argjson self "$GITHUB_RUN_ID" '
+            add | map(select(
+              (.status | IN("queued", "in_progress", "waiting", "pending", "requested"))
+              and .databaseId != $self
+              and (.headBranch == $branch
+                   or ((.event == "issues" or .event == "issue_comment") and (.displayTitle | IN($titles[]))))))' \
+            "$RUNNER_TEMP/runs.jsonl")
+
+          if [ "$(jq 'length' <<<"$RUNS")" -eq 0 ]; then
+            echo "No queued or running factory runs for #$ISSUE."
+            exit 0
+          fi
+          while IFS=$'\t' read -r ID NAME EVENT TITLE; do
+            echo "Cancelling run $ID ($NAME, $EVENT): $TITLE"
+            gh run cancel "$ID" || echo "::warning::could not cancel run $ID"
+          done < <(jq -r '.[] | [.databaseId, .workflowName, .event, .displayTitle] | @tsv' <<<"$RUNS")
+
+          # Cancelling is asynchronous. Wait, so a run that is finishing cannot put labels back.
+          PENDING=0
+          for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            PENDING=0
+            for ID in $(jq -r '.[].databaseId' <<<"$RUNS"); do
+              if [ "$(gh run view "$ID" --json status --jq .status)" != completed ]; then PENDING=$((PENDING + 1)); fi
+            done
+            if [ "$PENDING" -eq 0 ]; then break; fi
+            sleep 5
+          done
+          if [ "$PENDING" -ne 0 ]; then echo "::warning::$PENDING run(s) had not stopped after 60 s"; fi
+
+      # The factory bot closes the PR and edits the labels, like the other factory workflows.
+      - name: Mint factory app token
+        id: app
+        if: steps.ticket.outputs.stop == 'true'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.FACTORY_APP_CLIENT_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+
+      - name: Close the open PR
+        if: always() && steps.ticket.outputs.stop == 'true' && steps.app.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          set -euo pipefail
+          # The branch is kept.
+          for PR in $(jq -r '.[] | select(.state == "OPEN") | .number' "$RUNNER_TEMP/prs.json"); do
+            gh pr close "$PR" --comment "Issue #$ISSUE was closed, so the factory stopped. Reopen the issue and re-add the factory label to start again."
+          done
+
+      - name: Remove the working labels
+        if: always() && steps.ticket.outputs.stop == 'true' && steps.app.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          set -euo pipefail
+          WORKING="factory:ready factory:building factory:in-review factory:needs-human factory:changes-requested factory:error"
+          # strip <issue|pr> <number>: removes the working labels it has, nothing else.
+          strip() {
+            local present args=() label
+            present=$(gh "$1" view "$2" --json labels --jq '.labels[].name')
+            for label in $WORKING; do
+              if grep -qxF "$label" <<<"$present"; then args+=(--remove-label "$label"); fi
+            done
+            if [ "${#args[@]}" -gt 0 ]; then gh "$1" edit "$2" "${args[@]}"; fi
+          }
+          strip issue "$ISSUE"
+          for PR in $(jq -r '.[].number' "$RUNNER_TEMP/prs.json"); do
+            strip pr "$PR"
+          done

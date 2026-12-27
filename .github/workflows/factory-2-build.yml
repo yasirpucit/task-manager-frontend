@@ -40,8 +40,37 @@ jobs:
           client-id: ${{ vars.FACTORY_APP_CLIENT_ID }}
           private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
 
+      # A closed issue is a stopped ticket (see factory-stop.yml). The next step waits on this one
+      # and every later step waits on that one, so the run ends successfully, with no comment and no
+      # label. In fix mode the ticket's issue is the one the PR closes.
+      - name: Check the issue is open
+        id: open
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          GH_REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = issues ]; then
+            ISSUE=$NUMBER
+          else
+            BODY=$(gh pr view "$NUMBER" --json body --jq .body)
+            ISSUE=$( { grep -oE 'Closes #[0-9]+' <<<"$BODY" || true; } | head -1 | tr -dc '0-9')
+          fi
+          if [ -z "$ISSUE" ]; then
+            echo "No issue found for #$NUMBER, nothing to check."
+            echo "open=true" >> "$GITHUB_OUTPUT"
+          elif [ "$(gh issue view "$ISSUE" --json state --jq .state)" = OPEN ]; then
+            echo "open=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Issue #$ISSUE is closed, stopping."
+            echo "open=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Require an approved intake spec
         id: proof
+        if: steps.open.outputs.open == 'true'
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           GH_REPO: ${{ github.repository }}
@@ -186,6 +215,11 @@ jobs:
           APP_SLUG: ${{ steps.app.outputs.app-slug }}
         run: |
           set -euo pipefail
+          # The agent can run for a long time: the issue may have been closed meanwhile.
+          if [ "$(gh issue view "$ISSUE" --json state --jq .state)" != OPEN ]; then
+            echo "Issue #$ISSUE is closed, stopping."
+            exit 0
+          fi
           if [ -z "$OUT" ]; then echo "Agent returned no result"; exit 1; fi
           STATUS=$(jq -r '.status' <<<"$OUT")
           SUMMARY=$(jq -r '.summary' <<<"$OUT")
