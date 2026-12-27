@@ -181,7 +181,7 @@ export default function Settings() {
       <div>
         <h1 className="text-3xl font-bold text-foreground">Settings</h1>
         <p className="text-muted-foreground mt-1">
-          Manage your account preferences
+          Manage your account settings
         </p>
       </div>
 

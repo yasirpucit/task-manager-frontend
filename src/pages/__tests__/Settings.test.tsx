@@ -158,6 +158,15 @@ describe("Settings page", () => {
     expect(headings[0]).toHaveTextContent("Settings");
   });
 
+  it("shows the updated subtitle", () => {
+    renderSettings();
+
+    expect(screen.getByText("Manage your account settings")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Manage your account preferences"),
+    ).not.toBeInTheDocument();
+  });
+
   it("shows skeletons while the user is loading", () => {
     mockAuth({ user: null, isLoading: true });
     renderSettings();

@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Navbar } from "@/components/Navbar";
+import { NotificationProvider } from "@/contexts/NotificationContext";
 import { useAuth } from "@/hooks/useAuth";
 import { UserRole, UserStatus } from "@/constants/enum";
 import { AuthContextType } from "@/types/auth";
@@ -44,7 +45,9 @@ const renderNavbar = () =>
   render(
     <ThemeProvider attribute="class" defaultTheme="light">
       <MemoryRouter>
-        <Navbar sidebarCollapsed={false} />
+        <NotificationProvider>
+          <Navbar sidebarCollapsed={false} />
+        </NotificationProvider>
       </MemoryRouter>
     </ThemeProvider>
   );

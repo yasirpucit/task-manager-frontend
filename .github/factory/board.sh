@@ -3,12 +3,14 @@
 #   board.sh <issue-number> [--status S] [--round N | --clear-round] [--risk R]
 #            [--waiting W | --clear-waiting] [--outcome O | --clear-outcome]
 #            [--results TEXT] [--mark STATION=SYMBOL]... [--last TEXT] [--reopened]
-#            [--only-from "A,B,C"]
+#            [--only-from "A,B,C"] [--only-from-if-newer "D"]
 # Adds the issue to the project if it isn't there, then sets only the fields given.
 # Status columns: Intake, Building, Checking, Reviewing, Ready to merge, Closed.
 # "Waiting on you" is set only when a human must act; "Outcome" only in Closed.
 # --only-from applies the update only if the card's Status is one of those names
 #   or empty, so a late step can't move a card backwards.
+# --only-from-if-newer names more statuses the card may leave, but only if --round
+#   is higher than the card's Round. Without both rounds the card stays.
 # --mark keeps the Results marks for this job in $BOARD_MARKS (default
 #   $RUNNER_TEMP/board-marks) and sets Results from them, for example
 #   --mark Code=⏳ gives "Checks – · Code ⏳ · Security – · Tests – · Approver –".
@@ -82,13 +84,13 @@ main() {
 
   # The edits, in order: field name, kind (select, number, text, clear) and value.
   local -a names=() kinds=() values=() marks=()
-  local reopened=false only_from="" value
+  local reopened=false only_from="" if_newer="" round="" value
   add() { names+=("$1"); kinds+=("$2"); values+=("$3"); }
   while [ $# -gt 0 ]; do
     value=${2:-}
     case "$1" in
       --status)        add "Status" select "$value"; shift ;;
-      --round)         add "Round" number "$value"; shift ;;
+      --round)         round=$value; add "Round" number "$value"; shift ;;
       --clear-round)   add "Round" clear "" ;;
       --risk)          add "Risk" select "$value"; shift ;;
       --waiting)       add "Waiting on you" select "$value"; shift ;;
@@ -100,6 +102,7 @@ main() {
       --last)          value=${value//[$'\n\r\t']/ }; add "Last" text "${value:0:100}"; shift ;;
       --reopened)      reopened=true ;;
       --only-from)     only_from=$value; shift ;;
+      --only-from-if-newer) if_newer=$value; shift ;;
       *)               warn "unknown option '$1', ignored" ;;
     esac
     shift
@@ -107,7 +110,7 @@ main() {
   [ ${#marks[@]} -gt 0 ] && add "Results" text "$(results_from_marks "${marks[@]}")"
   [ ${#names[@]} -gt 0 ] || { warn "nothing to set for #$issue"; return; }
 
-  local project_id item_id current fields out
+  local project_id item_id current="" card_round="" fields out
   if ! project_id=$(gh project view "$number" --owner "$owner" --format json --jq .id 2>&1); then
     warn "could not read project $owner/$number: $project_id"
     return
@@ -119,18 +122,34 @@ main() {
   fi
 
   # Closed is final, unless the issue was reopened.
-  current=$(gh api graphql -f id="$item_id" -f query='
+  if out=$(gh api graphql -f id="$item_id" -f query='
     query($id: ID!) { node(id: $id) { ... on ProjectV2Item {
-      fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { name } } } } }' \
-    --jq '.data.node.fieldValueByName.name // ""' 2>/dev/null) || current=""
+      status: fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { name } }
+      round: fieldValueByName(name: "Round") { ... on ProjectV2ItemFieldNumberValue { number } } } } }' \
+    --jq '.data.node | (.status.name // ""), (.round.number // "")' 2>/dev/null); then
+    { read -r current; read -r card_round; } <<<"$out"
+  fi
   if [ "$(norm "$current")" = "closed" ] && [ "$reopened" != true ]; then
     echo "board: #$issue is $current, left as it is"
     return
   fi
 
+  # --only-from-if-newer: such a card may be left only for a newer round.
+  local allowed found=false
+  if [ -n "$if_newer" ] && [ -n "$(norm "$current")" ]; then
+    IFS=',' read -ra allowed <<<"$if_newer"
+    for value in "${allowed[@]}"; do
+      [ "$(norm "$value")" = "$(norm "$current")" ] || continue
+      if ! [[ "$round" =~ ^[0-9]+$ && "$card_round" =~ ^[0-9]+$ ]] || [ "$round" -le "$card_round" ]; then
+        echo "board: #$issue is in $current for round ${card_round:-unknown}, not changed by this step"
+        return
+      fi
+      found=true
+    done
+  fi
+
   # --only-from: leave a card that has already moved past this step alone.
-  if [ -n "$only_from" ] && [ -n "$(norm "$current")" ]; then
-    local allowed found=false
+  if [ -n "$only_from" ] && [ "$found" != true ] && [ -n "$(norm "$current")" ]; then
     IFS=',' read -ra allowed <<<"$only_from"
     for value in "${allowed[@]}"; do
       if [ "$(norm "$value")" = "$(norm "$current")" ]; then found=true; break; fi

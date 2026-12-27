@@ -205,33 +205,12 @@ describe("DataTable pagination", () => {
     expect(nextButton()).not.toBeInTheDocument();
   });
 
-  it("shows the total on the left of the footer when total is passed", () => {
-    render(
-      <DataTable<Row>
-        columns={columns}
-        data={rows}
-        loading={false}
-        pagination={{
-          currentPage: 1,
-          totalPages: 2,
-          skip: 0,
-          limit: 10,
-          total: 12,
-          totalLabel: "Total Tasks",
-          setPagination: vi.fn(),
-        }}
-      />
-    );
-
-    const total = screen.getByText("Total Tasks: 12");
-    const bar = prevButton()?.parentElement?.parentElement;
-    expect(bar?.firstElementChild).toContainElement(total);
-    expect(bar?.firstElementChild).toContainElement(pageSizeSelect());
-  });
-
-  it("does not show a total when total is not passed", () => {
+  it("does not render any total count in the footer", () => {
     renderTable();
 
+    const bar = prevButton()?.parentElement?.parentElement;
+    expect(bar).toContainElement(pageSizeSelect());
+    expect(bar).not.toHaveTextContent(/Total/);
     expect(screen.queryByText(/Total/)).not.toBeInTheDocument();
   });
 

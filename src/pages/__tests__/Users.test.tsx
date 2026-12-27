@@ -86,6 +86,29 @@ const stubClipboard = (writeText: unknown) => {
   });
 };
 
+describe("Users page: header", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockedUserApi.getAllPaginated.mockReturnValue(
+      resolved(usersResponse(sampleUsers)),
+    );
+  });
+
+  it("shows the 'Manage Your Users' subtitle under the unchanged heading", async () => {
+    renderUsers();
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Users" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Manage Your Users")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Manage team members and permissions"),
+    ).not.toBeInTheDocument();
+    // Let the initial fetch settle before the test ends.
+    expect(await screen.findByText("alice@example.com")).toBeInTheDocument();
+  });
+});
+
 describe("Users page: copy email", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -168,5 +191,136 @@ describe("Users page: copy email", () => {
     );
 
     expect(await screen.findByText("Could not copy email")).toBeInTheDocument();
+  });
+});
+
+describe("Users page: total count badge", () => {
+  const pagedResponse = (users: User[], total: number, skip = 0) => ({
+    data: {
+      users,
+      pagination: {
+        skip,
+        limit: 10,
+        total,
+        totalPages: Math.ceil(total / 10),
+        page: Math.floor(skip / 10) + 1,
+      },
+    },
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("shows the overall total from the API beside the heading", async () => {
+    mockedUserApi.getAllPaginated.mockReturnValue(
+      resolved(pagedResponse(sampleUsers, 12)),
+    );
+    renderUsers();
+
+    const badge = await screen.findByText("Total: 12");
+    expect(badge).toHaveClass(
+      "inline-flex",
+      "items-center",
+      "whitespace-nowrap",
+      "rounded-full",
+      "bg-purple-100",
+      "px-2.5",
+      "py-0.5",
+      "text-xs",
+      "font-medium",
+      "text-purple-700",
+      "dark:bg-purple-500/20",
+      "dark:text-purple-300",
+    );
+    const heading = screen.getByRole("heading", { level: 1 });
+    expect(heading).not.toContainElement(badge);
+    expect(badge.parentElement).toBe(heading.parentElement);
+    expect(badge.parentElement).toHaveClass("flex", "items-center", "gap-3");
+  });
+
+  it("keeps the heading's accessible name as 'Users'", async () => {
+    mockedUserApi.getAllPaginated.mockReturnValue(
+      resolved(pagedResponse(sampleUsers, 2)),
+    );
+    renderUsers();
+
+    expect(await screen.findByText("Total: 2")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Users" }),
+    ).toBeInTheDocument();
+  });
+
+  it("does not show the count while loading", async () => {
+    mockedUserApi.getAllPaginated.mockImplementation(
+      () => new Promise(() => {}),
+    );
+    renderUsers();
+
+    expect(await screen.findByText("Loading...")).toBeInTheDocument();
+    expect(screen.queryByText(/Total/)).not.toBeInTheDocument();
+  });
+
+  it("does not show the count when there are no users", async () => {
+    mockedUserApi.getAllPaginated.mockReturnValue(
+      resolved(pagedResponse([], 0)),
+    );
+    renderUsers();
+
+    await screen.findByText("No users available");
+    expect(screen.queryByText(/Total/)).not.toBeInTheDocument();
+  });
+
+  it("does not show the count when loading fails", async () => {
+    mockedUserApi.getAllPaginated.mockRejectedValue(new Error("boom"));
+    renderUsers();
+
+    await screen.findByText("Failed to fetch users");
+    expect(screen.queryByText(/^Total:/)).not.toBeInTheDocument();
+  });
+
+  it("keeps the overall total after changing page", async () => {
+    const user = userEvent.setup();
+    const pageTwoUser: User = {
+      ...sampleUsers[0],
+      _id: "u11",
+      name: "Kim",
+      email: "kim@example.com",
+    };
+    mockedUserApi.getAllPaginated.mockImplementation((skip?: number) =>
+      resolved(
+        skip === 10
+          ? pagedResponse([pageTwoUser], 11, 10)
+          : pagedResponse(sampleUsers, 11),
+      ),
+    );
+    renderUsers();
+
+    expect(await screen.findByText("Total: 11")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "2" }));
+
+    expect(await screen.findByText("kim@example.com")).toBeInTheDocument();
+    expect(screen.getByText("Total: 11")).toBeInTheDocument();
+    expect(mockedUserApi.getAllPaginated).toHaveBeenLastCalledWith(10, 10);
+  });
+
+  it("updates the total after a user is deleted", async () => {
+    const user = userEvent.setup();
+    mockedUserApi.getAllPaginated
+      .mockReturnValueOnce(resolved(pagedResponse(sampleUsers, 12)))
+      .mockReturnValue(resolved(pagedResponse([sampleUsers[1]], 11)));
+    mockedUserApi.delete.mockReturnValue(resolved({ data: null }));
+    renderUsers();
+
+    expect(await screen.findByText("Total: 12")).toBeInTheDocument();
+    const row = screen.getByText("alice@example.com").closest("tr");
+    expect(row).not.toBeNull();
+    const buttons = within(row as HTMLElement).getAllByRole("button");
+    // Row actions: copy email, edit, delete (last).
+    await user.click(buttons[buttons.length - 1]);
+    await user.click(await screen.findByRole("button", { name: "Delete" }));
+
+    expect(await screen.findByText("Total: 11")).toBeInTheDocument();
+    expect(mockedUserApi.delete).toHaveBeenCalledWith("u1");
   });
 });
