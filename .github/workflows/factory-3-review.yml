@@ -112,20 +112,24 @@ jobs:
           FACTORY_PROJECT_NUMBER: ${{ vars.FACTORY_PROJECT_NUMBER }}
           PR: ${{ github.event.pull_request.number }}
           PR_BODY: ${{ github.event.pull_request.body }}
+          EVENT_AT: ${{ github.event.pull_request.updated_at }}
           BOT: ${{ vars.FACTORY_BOT_NAME }}
         run: |
           ISSUE=$( { grep -oE 'Closes #[0-9]+' <<<"$PR_BODY" || true; } | head -1 | tr -dc '0-9')
           # The round, counted as in the review job: the bot's review comments so far, plus one.
+          # Only comments from before this event: if this job starts late, this round's own review
+          # may already be posted, and counting it would make the round look newer than it is.
           ROUND=()
           if REVIEWS=$(GH_TOKEN="$READ_TOKEN" gh pr view "$PR" --repo "$GITHUB_REPOSITORY" --json comments \
-            | jq --arg bot "$BOT" '
+            | jq --arg bot "$BOT" --arg before "$EVENT_AT" '
               def norm: sub("\\[bot\\]$"; "");
-              [.comments[] | select((.author.login // "") != "" and (.author.login | norm) == ($bot | norm)) | select(.body | contains("<!-- factory-review -->"))] | length'); then
+              [.comments[] | select(.createdAt <= $before) | select((.author.login // "") != "" and (.author.login | norm) == ($bot | norm)) | select(.body | contains("<!-- factory-review -->"))] | length'); then
             ROUND=(--round "$((REVIEWS + 1))")
           fi
-          # Only from these columns: a late run must not pull a card back from Reviewing or Closed.
+          # Only from these columns: a late run must not pull a card back from Reviewing or Closed,
+          # nor from Ready to merge unless this is a newer round.
           bash "$RUNNER_TEMP/board.sh" "$ISSUE" --status Checking "${ROUND[@]}" --clear-waiting --mark "Checks=⏳" \
-            --only-from "Intake,Building,Checking,Ready to merge"
+            --only-from "Intake,Building,Checking" --only-from-if-newer "Ready to merge"
 
   # A closed issue is a stopped ticket (see factory-stop.yml). "review" and "gate-failed" wait on
   # this job, and a skipped job counts as a success, so the run ends quietly: no comment, no label.
@@ -893,7 +897,7 @@ jobs:
             else
               LAST="Approved, risk $RISK"
             fi
-            bash "$RUNNER_TEMP/board.sh" "$ISSUE" --status "Ready to merge" --mark "Approver=✅" \
+            bash "$RUNNER_TEMP/board.sh" "$ISSUE" --status "Ready to merge" --round "$ROUND" --mark "Approver=✅" \
               --clear-waiting --last "$LAST"
           else
             # Escalated: the card stays in Reviewing and Last says why.

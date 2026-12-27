@@ -343,6 +343,17 @@ def build_section(build):
     return text + details("Build summary", build.get("summary"))
 
 
+def upgrade_section(upgrade):
+    """The risk upgrade of a review: who else ran, and what the first approver said."""
+    if not isinstance(upgrade, dict):
+        return ""
+    added = ", ".join(upgrade.get("added_reviewers") or []) or "no further reviewers"
+    first = get(upgrade, "first_approver", "output") or {}
+    decision = f"**Decision:** `{first.get('decision') or 'no result'}`, risk {first.get('risk') or '?'}"
+    return (f"\nRisk raised by the approver: {upgrade.get('from') or '?'} -> {upgrade.get('to') or '?'}; also ran: {added}\n\n"
+            + details("First approver, before the risk was raised", f"{decision}\n\n{first.get('summary') or ''}"))
+
+
 def review_section(review):
     out = []
     if review.get("routing"):
@@ -359,6 +370,7 @@ def review_section(review):
         for name, rv in reviewers.items():
             if isinstance(rv, dict) and rv.get("ran"):
                 out.append(details(f"Findings: {name}", rv.get("findings")))
+    out.append(upgrade_section(review.get("risk_upgrade")))
     approver = review.get("approver") or {}
     output = approver.get("output") if isinstance(approver, dict) else None
     if isinstance(output, dict):

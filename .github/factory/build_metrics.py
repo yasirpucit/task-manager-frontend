@@ -125,6 +125,7 @@ def analyse(issue, folders, records, fact):
         "round1_approved": bool(decisions) and decisions[0][1] == "approve",
         "ai_fix_rounds": sum(1 for b in builds if b.get("_requested_by") == "approver"),
         "your_requests": sum(1 for b in builds if b.get("_requested_by") == "human"),
+        "risk_upgrades": sum(1 for r in reviews if r.get("risk_upgrade")),
         "escalations": sum(1 for _, d in decisions if d == "escalate"),
         "change_requests": sum(1 for _, d in decisions if d == "changes"),
         "to_approval": span(first_intake, approved_at),
@@ -196,6 +197,7 @@ def measure(tickets):
         "reviewed": len(in_review),
         "worst_ai_rounds": worst if worst and worst["ai_fix_rounds"] else None,
         "your_requests": [t for t in tickets if t["your_requests"]],
+        "risk_upgrades": [t for t in tickets if t["risk_upgrades"]],
         "questions": sum(t["questions"] for t in tickets),
         "with_questions": sum(1 for t in tickets if t["questions"]),
         "to_approval": [t["to_approval"] for t in tickets if t["to_approval"] is not None],
@@ -220,8 +222,8 @@ def ticket_link(ticket):
     return f"[{label}]({ticket['url']})" if ticket["url"] else label
 
 
-def request_count(ticket):
-    n = ticket["your_requests"]
+def request_count(ticket, key="your_requests"):
+    n = ticket[key]
     return ticket_link(ticket) + (f" ×{n}" if n > 1 else "")
 
 
@@ -259,9 +261,11 @@ def results_table(columns):
         t = m["worst_ai_rounds"]
         return f"{ticket_link(t)}, {br.plural(t['ai_fix_rounds'], 'round')}" if t else "–"
 
-    def yours(m):
-        total = sum(t["your_requests"] for t in m["your_requests"])
-        return f"{total} ({', '.join(request_count(t) for t in m['your_requests'])})" if total else "0"
+    def total_and_tickets(key):
+        def show(m):
+            total = sum(t[key] for t in m[key])
+            return f"{total} ({', '.join(request_count(t, key) for t in m[key])})" if total else "0"
+        return show
 
     rows = [
         row("Tickets started", lambda m: m["started"]),
@@ -277,7 +281,8 @@ def results_table(columns):
         row("AI fix rounds, average (tickets that reached review)",
             lambda m: f"{m['avg_ai_rounds']:.2f} (n={m['reviewed']})" if m["avg_ai_rounds"] is not None else "–"),
         row("AI fix rounds, worst ticket", worst),
-        row("Your change requests", yours),
+        row("Your change requests", total_and_tickets("your_requests")),
+        row("Risk upgrades by the approver", total_and_tickets("risk_upgrades")),
         row("Intake questions per ticket",
             lambda m: f"{m['questions'] / m['started']:.1f} ({m['questions']} on {br.plural(m['with_questions'], 'ticket')})"
             if m["started"] else "–"),
