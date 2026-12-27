@@ -1,0 +1,23 @@
+{
+  "issue": 78,
+  "stage": "build",
+  "round": null,
+  "timestamp": "2026-12-27T22:13:46Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/52179336442",
+  "mode": "new",
+  "pr": 79,
+  "files_changed": 2,
+  "lines_added": 16,
+  "lines_removed": 1,
+  "status": "done",
+  "pr_title": "Change Tasks page helper text to \"All your tasks in one place\"",
+  "summary": "The Tasks page now shows \"All your tasks in one place\" under its heading. This replaces the old \"Manage and track all your tasks\", which was the replace option the intake spec chose.\n\n- `src/pages/Tasks.tsx`: only the text inside the helper `<p>` changed. Its styling (`text-muted-foreground mt-1`) and the layout are unchanged.\n- `src/pages/__tests__/Tasks.test.tsx`: added a test checking that the new text appears in a `<p>` right after the heading row, keeps its styling, and that the old text is gone. No existing test used the old text.\n- `e2e/smoke.spec.ts`: has no reference to the old text, so it didn't need changing.\n\n`bash scripts/checks.sh` passed: lint, all 148 tests in 13 files, and the build. The build gives the usual warnings about a large bundle and old browser data.",
+  "checks_passed": true,
+  "agent": {
+    "model": "claude-opus-5-5",
+    "num_turns": 9,
+    "duration_ms": 31740,
+    "total_cost_usd": 0.2712537
+  },
+  "requested_by": null
+}
