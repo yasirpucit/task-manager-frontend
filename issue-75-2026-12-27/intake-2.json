@@ -1,0 +1,22 @@
+{
+  "issue": 75,
+  "stage": "intake",
+  "round": null,
+  "timestamp": "2026-12-27T20:42:20Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/52168542029",
+  "decision": "ready",
+  "risk": "low",
+  "surfaces": [
+    "ui"
+  ],
+  "rescoped": false,
+  "follow_ups": [],
+  "reason": "The requester delegated the design choice (\"improve it the way you want\"). The spec fixes concrete, testable improvements to the existing chart in Dashboard.tsx. It is one file with no new packages, so risk is low.",
+  "spec": "## Goal\nMake the Task Distribution bar chart on the Dashboard clearer and more polished by adding value labels, rounded bars, a hover highlight and better spacing. It stays a vertical chart with the status colours.\n\n## Acceptance criteria\n1. Each bar shows its task count above it, including a `0` for statuses with no tasks. The chart still sets `role=\"img\"`, and its aria-label is unchanged.\n2. The bars have rounded top corners only (`radius={[6, 6, 0, 0]}`), a capped width (`maxBarSize` of about 56) and a gap between bars (`barCategoryGap`).\n3. Bars keep their status colours via `--color-<status>`. These match the existing status colour meaning in light and dark mode.\n4. Hovering a bar shows a light highlight band (a `cursor` fill using a muted token) instead of `cursor={false}`. The tooltip still shows the status label and \"Tasks <count>\".\n5. The Y axis stays whole numbers only. The chart margins are adjusted so the value labels and axis ticks are not clipped, and the Y axis has a `width` of about 32 in place of the `left: -20` hack.\n6. The grid lines are dashed and subtle (`strokeDasharray=\"3 3\"`, horizontal only).\n7. The chart animates on load (Recharts default animation, about 600–800 ms). Animation must not break tests.\n8. The empty state (\"No tasks to display\") and the loading skeleton are unchanged.\n9. Below the chart, add a small legend row with a colour dot and the label for each status. Use `ChartLegend` and `ChartLegendContent` if they already exist in `@/components/ui/chart`. Otherwise use simple markup built from `DISTRIBUTION_CHART_CONFIG`.\n\n## Plan\n- `src/pages/Dashboard.tsx` (the chart card, about lines 469–533 and the imports):\n  - Import `LabelList` from `recharts`.\n  - Add `<LabelList dataKey=\"count\" position=\"top\" className=\"fill-foreground text-xs font-medium\" />` inside `<Bar>`.\n  - Change `radius`, `maxBarSize`, `barCategoryGap`, `cursor`, `CartesianGrid` and the axis and margin props as listed above.\n  - Add the legend.\n- Reuse the existing `ChartContainer` config and colours. Don't edit `src/components/ui/chart.tsx` unless the legend component is missing. Add no packages.\n\n## Tests to add or update\n- Update `src/pages/__tests__/Dashboard.test.tsx`, following the existing mocking pattern. Mock `@/api/*` and render the page with `<Toaster />`.\n- Assert the chart region's aria-label still lists all four statuses with their counts.\n- Assert the legend shows all four status labels.\n- Assert the empty state still renders when there are no tasks.\n- jsdom has no layout, so the Recharts SVG may not render. If the existing tests already mock `ResponsiveContainer` or `ChartContainer`, follow that. Don't add brittle SVG assertions. Cover the value labels only if the existing test setup can render them.\n\n## Out of scope\n- Switching to horizontal bars.\n- Changing the palette or status colours.\n- Changes to the other dashboard cards, to the API or to types.\n- Adding packages or touching `src/components/ui/` beyond what's needed for the legend.",
+  "agent": {
+    "model": "claude-sonnet-5-5",
+    "num_turns": 8,
+    "duration_ms": 15542,
+    "total_cost_usd": 0.04465380000000001
+  }
+}
