@@ -152,6 +152,21 @@ describe("Tasks page", () => {
     expect(mockedTasksApi.getTasks).toHaveBeenCalledWith(0, 10);
   });
 
+  it("shows the helper text directly under the heading", async () => {
+    renderTasks();
+    await rowFor("Write report");
+
+    const helper = screen.getByText("All your tasks in one place");
+    expect(helper.tagName).toBe("P");
+    expect(helper).toHaveClass("text-muted-foreground", "mt-1");
+    // The helper sits right after the heading row that holds the h1.
+    const heading = screen.getByRole("heading", { level: 1 });
+    expect(helper.previousElementSibling).toBe(heading.parentElement);
+    expect(
+      screen.queryByText("Manage and track all your tasks")
+    ).not.toBeInTheDocument();
+  });
+
   describe("rows per page", () => {
     // Mirrors the server: pages a fixed set of 45 tasks by skip/limit.
     const TOTAL = 45;

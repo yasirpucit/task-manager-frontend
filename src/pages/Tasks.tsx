@@ -262,7 +262,7 @@ export default function Tasks() {
             )}
           </div>
           <p className="text-muted-foreground mt-1">
-            Manage and track all your tasks
+            All your tasks in one place
           </p>
         </div>
 
