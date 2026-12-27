@@ -118,3 +118,10 @@ factory-reports and posts an issue labelled `factory-metrics`, closing the
 previous one. That label marks a report, not a ticket: never add `factory` to
 it. The intake, build, review, board and followups workflows only react to
 `factory` labels, so it starts nothing.
+Closing a factory issue stops the factory for that ticket: "Factory - Stop"
+cancels its queued and running workflows, comments on and closes its open PR
+(the branch stays) and removes the working labels (`factory:ready`, `building`,
+`in-review`, `needs-human`, `changes-requested`, `error`). A merged PR is the
+normal finish, so nothing is stopped then. Intake, build and review also check
+that the issue is open before they start, and build checks again before it
+pushes. To start again, reopen the issue and re-add `factory`.
