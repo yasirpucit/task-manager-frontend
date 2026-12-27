@@ -1,0 +1,22 @@
+{
+  "issue": 78,
+  "stage": "intake",
+  "round": null,
+  "timestamp": "2026-12-27T22:12:09Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/52179218561",
+  "decision": "ready",
+  "risk": "low",
+  "spec": "## Goal\nThe Tasks page shows the helper text \"All your tasks in one place\" under its heading (replacing the old \"Manage and track all your tasks\").\n\nDecision note: the human answered \"do whatever you prefer\", so we chose option (a), replace. Two similar helper lines would be redundant.\n\n## Acceptance criteria\n1. The Tasks page renders the text \"All your tasks in one place\" directly under the \"Tasks\" h1.\n2. The old text \"Manage and track all your tasks\" is no longer rendered.\n3. The helper text keeps its existing styling (`text-muted-foreground mt-1`).\n\n## Plan\n- `src/pages/Tasks.tsx` (about line 265): change the `<p>` content from \"Manage and track all your tasks\" to \"All your tasks in one place\". Change nothing else.\n\n## Tests to add or update\n- `src/pages/__tests__/Tasks.test.tsx`: add a test that renders the page and asserts `getByText(\"All your tasks in one place\")` is present and `queryByText(\"Manage and track all your tasks\")` is absent. Update any existing assertion on the old text.\n- Check e2e/smoke.spec.ts for references to the old text and update them if found.\n\n## Out of scope\n- Any other page headings or copy.\n- Layout or style changes.",
+  "reason": "The human delegated the open copy question. We chose to replace the existing text. It is a one-line change on one page.",
+  "surfaces": [
+    "ui"
+  ],
+  "rescoped": false,
+  "follow_ups": [],
+  "agent": {
+    "model": "claude-sonnet-5-5",
+    "num_turns": 4,
+    "duration_ms": 7535,
+    "total_cost_usd": 0.0189351
+  }
+}
