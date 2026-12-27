@@ -1,0 +1,22 @@
+{
+  "issue": 68,
+  "stage": "intake",
+  "round": null,
+  "timestamp": "2026-12-27T19:33:18Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/52160313469",
+  "decision": "ready",
+  "risk": "high",
+  "spec": "## Goal\nThe login page's password field label reads \"Your password\" instead of \"Password\".\n\n## Acceptance criteria\n1. On the login page, the label linked to the password input (`htmlFor=\"password\"`) has text \"Your password\". Test: `getByLabelText(\"Your password\")` finds the input.\n2. The input keeps `id=\"password\"` and `type=\"password\"` (it toggles to text only via the show/hide button). The placeholder is unchanged.\n3. The label is still associated with the input. Test: `getByLabelText(\"Your password\")` returns the input element.\n4. No changes to auth logic, API calls, token handling, validation, or the show/hide button's aria-label (\"Show password\"/\"Hide password\").\n5. Existing login tests pass and `scripts/checks.sh` passes.\n\n## Plan\n- `src/pages/Login.tsx` line ~100: change `<Label htmlFor=\"password\">Password</Label>` to `<Label htmlFor=\"password\">Your password</Label>`. Make no other edits.\n- `src/pages/__tests__/Login.test.tsx`: replace every `getByLabelText(\"Password\")` with `getByLabelText(\"Your password\")`. These are at lines 59, 82, 97, 112, 123, 148 and 165. The string match is exact, so the old queries would fail after the change. In the first test (\"renders the heading, fields and submit button\"), also assert that the input has `type=\"password\"`.\n\n## Tests to add or update\n- Update the existing login tests as above. The label-text and type assertion in the first test covers the new label.\n- Do not use a regex like /password/i. It would also match the \"Show password\" button's aria-label.\n\n## Out of scope\n- Changes to the signup page or other password labels.\n- Changes to the placeholder, validation, or auth logic.\n- Changes to the \"Email\" label or to the show/hide button text.",
+  "reason": "The ticket is a one-line label text change with clear, testable criteria, and the code location is known (Login.tsx, `<Label htmlFor=\"password\">`). Risk is high only because Login.tsx is on the high-risk file list. The change is cosmetic and touches no auth logic. The existing tests query the old label text and must be updated.",
+  "surfaces": [
+    "ui"
+  ],
+  "rescoped": false,
+  "follow_ups": [],
+  "agent": {
+    "model": "claude-sonnet-5-5",
+    "num_turns": 6,
+    "duration_ms": 9837,
+    "total_cost_usd": 0.06540080000000001
+  }
+}
