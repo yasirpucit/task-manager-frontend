@@ -147,7 +147,24 @@ def read_records(folder):
     # By timestamp; records without one go last, in file name order.
     far = dt.datetime.max.replace(tzinfo=dt.timezone.utc)
     records.sort(key=lambda r: (r["_time"] or far, r["_file"]))
+    add_requesters(records)
     return records
+
+
+def add_requesters(records):
+    """Sets "_requested_by" on every fix build: "approver", "human" or None (unknown).
+
+    Records from before "requested_by" existed get it from the action of the
+    last review before the build: "fix" = approver, "human" or "merge" = human.
+    """
+    action = None
+    for r in records:
+        stage = stage_of(r)
+        if stage == "review":
+            action = r.get("action") or action  # a cancelled review has no action
+        elif stage == "build" and r.get("mode") == "fix":
+            inferred = {"fix": "approver", "human": "human", "merge": "human"}.get(action)
+            r["_requested_by"] = r.get("requested_by") or inferred
 
 
 def stage_of(record):
@@ -295,6 +312,25 @@ def round_sections(records):
 # ---------------------------------------------------------------- report
 
 
+def round_heading(section, first):
+    """"Round N" and who asked for it."""
+    heading = f"Round {round_text(section['round'])}"
+    fixes = [b for b in section["builds"] if b.get("mode") == "fix"]
+    if not fixes:
+        # E.g. the PR was closed and reopened: reviewed again, nothing asked for.
+        return heading if first or section["builds"] else f"{heading} (re-review, no changes asked for)"
+    asked = fixes[-1]
+    if asked["_requested_by"] == "approver":
+        return f"{heading} (approver asked for changes)"
+    if asked["_requested_by"] == "human":
+        text = " ".join(str(asked.get("instructions") or "").split())
+        if len(text) > 120:
+            text = text[:119].rstrip() + "…"
+        text = text.replace("<", "&lt;").replace(">", "&gt;")
+        return f"{heading} (you asked: '{text}')" if text else f"{heading} (you asked for changes)"
+    return heading
+
+
 def build_section(build):
     lines = [f"**Build ({build.get('mode') or '?'}), {local(build['_time'])}:** {result_of(build)}"]
     if build.get("pr_title"):
@@ -395,8 +431,8 @@ def write_report(folder, records, summary):
 
     # Rounds
     sections, later_builds = round_sections(records)
-    for section in sections:
-        out.append(f"\n## Round {round_text(section['round'])}\n\n")
+    for i, section in enumerate(sections):
+        out.append(f"\n## {round_heading(section, i == 0)}\n\n")
         for b in section["builds"]:
             out.append(build_section(b) + "\n")
         for g in section["gates"]:

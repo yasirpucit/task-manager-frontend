@@ -246,6 +246,9 @@ jobs:
           PR: ${{ steps.ctx.outputs.pr }}
           BOT: ${{ vars.FACTORY_BOT_NAME }}
           BASE: ${{ github.event.repository.default_branch }}
+          EVENT: ${{ github.event_name }}
+          COMMENT: ${{ github.event.comment.body }}
+          COMMENTER: ${{ github.event.comment.user.login }}
         run: |
           # From the base branch, read only now: the builder ran code from this branch.
           git fetch origin "$BASE" --depth=50
@@ -267,7 +270,10 @@ jobs:
           fi
           STAT=$(git diff --shortstat "origin/$BASE...HEAD")
           count() { grep -oE "[0-9]+ $1" <<<"$STAT" | grep -oE '^[0-9]+' || echo 0; }
+          # requested_by: a fix build starts from a human's /factory fix comment or from the
+          # factory:changes-requested label (the approver, or the check gate).
           jq --arg issue "$ISSUE" --arg mode "$MODE" --arg pr "$PR" --arg round "$ROUND" \
+            --arg event "$EVENT" --arg comment "$COMMENT" --arg commenter "$COMMENTER" \
             --arg files "$(count file)" --arg added "$(count insertion)" --arg removed "$(count deletion)" \
             --slurpfile agent "$RUNNER_TEMP/metrics.json" \
             --arg timestamp "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
@@ -275,7 +281,12 @@ jobs:
             '{issue: ($issue | tonumber? // null), stage: "build", round: ($round | tonumber? // null),
               timestamp: $timestamp, run_url: $run_url, mode: $mode, pr: ($pr | tonumber? // null),
               files_changed: ($files | tonumber), lines_added: ($added | tonumber), lines_removed: ($removed | tonumber)}
-             + (. // {}) + {agent: $agent[0]}' <<<"${OUT:-null}" > "$RUNNER_TEMP/record.json"
+             + (. // {}) + {agent: $agent[0]}
+             + (if $mode != "fix" then {requested_by: null}
+                elif $event == "issue_comment" then
+                  {requested_by: "human", requested_login: $commenter,
+                   instructions: ($comment | ltrimstr("/factory fix") | gsub("^\\s+|\\s+$"; "") | .[0:300])}
+                else {requested_by: "approver"} end)' <<<"${OUT:-null}" > "$RUNNER_TEMP/record.json"
           bash "$RUNNER_TEMP/record.sh" "$ISSUE" build "$RUNNER_TEMP/record.json"
 
       - name: Record refused build

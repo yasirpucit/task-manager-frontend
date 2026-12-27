@@ -185,6 +185,19 @@ jobs:
               def norm: sub("\\[bot\\]$"; "");
               [.comments[] | select((.author.login // "") != "" and (.author.login | norm) == ($bot | norm)) | select(.body | contains("<!-- factory-review -->"))] | length') + 1 ))
 
+          # AI fix rounds: the factory's own send-backs in a row (a review "changes -> fix", or a
+          # failed check gate). A human /factory fix, or any other review result, starts again at 0.
+          AI_ROUNDS=$(gh pr view "$PR" --json comments \
+            | jq --arg bot "$BOT" --argjson max "$MAX_ROUNDS" '
+              def norm: sub("\\[bot\\]$"; "");
+              reduce .comments[] as $c (0;
+                ($c.author.login // "") as $login
+                | if $login != "" and ($login | norm) == ($bot | norm) and ($c.body | startswith("<!-- factory-review -->")) then
+                    if $c.body | test("^<!-- factory-review -->\\r?\\n### Factory (review, round [0-9]+: `changes` [^\\n]*-> `fix`|check gate, round [0-9]+: FAIL)")
+                    then ([. + 1, $max] | min) else 0 end
+                  elif ($c.authorAssociation | IN("OWNER", "MEMBER", "COLLABORATOR")) and ($c.body | startswith("/factory fix")) then 0
+                  else . end)')
+
           # Policy files come from the BASE branch, so a PR can't weaken its own gate.
           git show "origin/$BASE:.github/factory-sensitive-paths.txt" > .factory/sensitive.txt 2>/dev/null || echo '^\.github/' > .factory/sensitive.txt
           # Reviewer and approver instructions also come from BASE, so a PR can't rewrite its reviewers.
@@ -194,9 +207,10 @@ jobs:
             SENSITIVE=true
           fi
 
-          { echo "Review round: $ROUND of $MAX_ROUNDS"; echo "Changed lines: $LINES"; echo "Sensitive paths touched: $SENSITIVE"; echo; echo "Changed files:"; cat .factory/files.txt; } > .factory/meta.md
+          { echo "Review round: $ROUND"; echo "AI fix rounds: $AI_ROUNDS of $MAX_ROUNDS"; echo "Changed lines: $LINES"; echo "Sensitive paths touched: $SENSITIVE"; echo; echo "Changed files:"; cat .factory/files.txt; } > .factory/meta.md
           echo "issue=$ISSUE" >> "$GITHUB_OUTPUT"
           echo "round=$ROUND" >> "$GITHUB_OUTPUT"
+          echo "ai_rounds=$AI_ROUNDS" >> "$GITHUB_OUTPUT"
           echo "sensitive=$SENSITIVE" >> "$GITHUB_OUTPUT"
 
       - name: Route reviewers
@@ -747,6 +761,7 @@ jobs:
           ADDED: ${{ steps.upgrade.outputs.missing }}
           ISSUE: ${{ steps.meta.outputs.issue }}
           ROUND: ${{ steps.meta.outputs.round }}
+          AI_ROUNDS: ${{ steps.meta.outputs.ai_rounds }}
           SENSITIVE: ${{ steps.meta.outputs.sensitive }}
           ROUTE: ${{ steps.route.outputs.summary }}
         run: |
@@ -771,7 +786,7 @@ jobs:
             ACTION=merge
           elif [ "$DECISION" = "approve" ]; then
             ACTION=human
-          elif [ "$DECISION" = "changes" ] && [ "$ROUND" -lt "$MAX_ROUNDS" ]; then
+          elif [ "$DECISION" = "changes" ] && [ "$AI_ROUNDS" -lt "$MAX_ROUNDS" ]; then
             ACTION=fix
           fi
           echo "action=$ACTION" >> "$GITHUB_OUTPUT"
@@ -954,6 +969,19 @@ jobs:
               def norm: sub("\\[bot\\]$"; "");
               [.comments[] | select((.author.login // "") != "" and (.author.login | norm) == ($bot | norm)) | select(.body | contains("<!-- factory-review -->"))] | length') + 1 ))
 
+          # AI fix rounds: the factory's own send-backs in a row (a review "changes -> fix", or a
+          # failed check gate). A human /factory fix, or any other review result, starts again at 0.
+          AI_ROUNDS=$(gh pr view "$PR" --json comments \
+            | jq --arg bot "$BOT" --argjson max "$MAX_ROUNDS" '
+              def norm: sub("\\[bot\\]$"; "");
+              reduce .comments[] as $c (0;
+                ($c.author.login // "") as $login
+                | if $login != "" and ($login | norm) == ($bot | norm) and ($c.body | startswith("<!-- factory-review -->")) then
+                    if $c.body | test("^<!-- factory-review -->\\r?\\n### Factory (review, round [0-9]+: `changes` [^\\n]*-> `fix`|check gate, round [0-9]+: FAIL)")
+                    then ([. + 1, $max] | min) else 0 end
+                  elif ($c.authorAssociation | IN("OWNER", "MEMBER", "COLLABORATOR")) and ($c.body | startswith("/factory fix")) then 0
+                  else . end)')
+
           {
             echo "<!-- factory-review -->"
             echo "### Factory check gate, round $ROUND: FAIL"
@@ -963,10 +991,11 @@ jobs:
             echo '``````'
           } > gate-comment.md
           echo "round=$ROUND" >> "$GITHUB_OUTPUT"
+          echo "ai_rounds=$AI_ROUNDS" >> "$GITHUB_OUTPUT"
           gh pr comment "$PR" --body-file gate-comment.md
 
           gh pr edit "$PR" --remove-label "factory:in-review" || true
-          if [ "$ROUND" -lt "$MAX_ROUNDS" ]; then
+          if [ "$AI_ROUNDS" -lt "$MAX_ROUNDS" ]; then
             gh pr edit "$PR" --add-label "factory:changes-requested" || true
           else
             gh pr edit "$PR" --add-label "factory:needs-human" || true
@@ -988,12 +1017,12 @@ jobs:
           FACTORY_PROJECT_OWNER: ${{ vars.FACTORY_PROJECT_OWNER }}
           FACTORY_PROJECT_NUMBER: ${{ vars.FACTORY_PROJECT_NUMBER }}
           PR_BODY: ${{ github.event.pull_request.body }}
-          ROUND: ${{ steps.sendback.outputs.round }}
+          AI_ROUNDS: ${{ steps.sendback.outputs.ai_rounds }}
           MAX_ROUNDS: ${{ vars.FACTORY_MAX_ROUNDS || '3' }}
         run: |
           ISSUE=$( { grep -oE 'Closes #[0-9]+' <<<"$PR_BODY" || true; } | head -1 | tr -dc '0-9')
           LINE=$( { grep -m1 -iE 'error|fail|✗|×' checks-results.txt || true; } | sed 's/^[[:space:]]*//')
-          if [[ "$ROUND" =~ ^[0-9]+$ ]] && [ "$ROUND" -ge "$MAX_ROUNDS" ]; then
+          if [[ "$AI_ROUNDS" =~ ^[0-9]+$ ]] && [ "$AI_ROUNDS" -ge "$MAX_ROUNDS" ]; then
             # Round limit reached: the gate asked for a human, as an escalation does.
             bash "$RUNNER_TEMP/board.sh" "$ISSUE" --status Reviewing --mark "Checks=❌" \
               --waiting "🛡️ Escalated" --last "Checks failed, round limit reached"

@@ -123,7 +123,8 @@ def analyse(issue, folders, records, fact):
         "questions": sum(len(r.get("questions") or []) for r in intakes),
         "reviewed": bool(reviews),
         "round1_approved": bool(decisions) and decisions[0][1] == "approve",
-        "fix_builds": sum(1 for b in builds if b.get("mode") == "fix"),
+        "ai_fix_rounds": sum(1 for b in builds if b.get("_requested_by") == "approver"),
+        "your_requests": sum(1 for b in builds if b.get("_requested_by") == "human"),
         "escalations": sum(1 for _, d in decisions if d == "escalate"),
         "change_requests": sum(1 for _, d in decisions if d == "changes"),
         "to_approval": span(first_intake, approved_at),
@@ -155,12 +156,12 @@ def median(values):
 
 
 def exceptions(ticket):
-    """Why a merged low-risk ticket was not 1 round with no fix build."""
+    """Why a merged low-risk ticket did not pass first time. Your own requests don't count."""
     reasons = []
-    if ticket["rounds"] != 1:
-        reasons.append(f"{br.plural(ticket['rounds'], 'review round')}")
-    if ticket["fix_builds"]:
-        reasons.append(br.plural(ticket["fix_builds"], "fix build"))
+    if not ticket["reviewed"]:
+        reasons.append("no review recorded")
+    if ticket["ai_fix_rounds"]:
+        reasons.append(br.plural(ticket["ai_fix_rounds"], "AI fix round"))
     if ticket["escalations"]:
         reasons.append(f"escalated by the approver {br.plural(ticket['escalations'], 'time')}")
     if ticket["change_requests"]:
@@ -173,7 +174,7 @@ def measure(tickets):
     merged = [t for t in tickets if t["outcome"] == "Merged"]
     reviewed_merged = [t for t in merged if t["reviewed"]]
     in_review = [t for t in tickets if t["rounds"] >= 1]
-    most = max(in_review, key=lambda t: (t["rounds"], -t["issue"]), default=None)
+    worst = max(in_review, key=lambda t: (t["ai_fix_rounds"], -t["issue"]), default=None)
     low = [t for t in merged if t["risk"] == "low"]
     clean = [t for t in low if not exceptions(t)]
     by_agent = {}
@@ -191,9 +192,10 @@ def measure(tickets):
         "open": count("Still open"),
         "unknown": count("Unknown"),
         "round1": (sum(1 for t in reviewed_merged if t["round1_approved"]), len(reviewed_merged)),
-        "avg_rounds": (sum(t["rounds"] for t in in_review) / len(in_review)) if in_review else None,
+        "avg_ai_rounds": (sum(t["ai_fix_rounds"] for t in in_review) / len(in_review)) if in_review else None,
         "reviewed": len(in_review),
-        "most_rounds": most if most and most["rounds"] > 1 else None,
+        "worst_ai_rounds": worst if worst and worst["ai_fix_rounds"] else None,
+        "your_requests": [t for t in tickets if t["your_requests"]],
         "questions": sum(t["questions"] for t in tickets),
         "with_questions": sum(1 for t in tickets if t["questions"]),
         "to_approval": [t["to_approval"] for t in tickets if t["to_approval"] is not None],
@@ -204,6 +206,7 @@ def measure(tickets):
         "cost_by_agent": by_agent,
         "low_merged": len(low),
         "low_clean": len(clean),
+        "low_you_asked": [t for t in clean if t["your_requests"]],
         "low_exceptions": [(t, exceptions(t)) for t in low if exceptions(t)],
         "low_not_merged": sum(1 for t in tickets if t["risk"] == "low" and t["outcome"] != "Merged"),
     }
@@ -215,6 +218,11 @@ def measure(tickets):
 def ticket_link(ticket):
     label = f"#{ticket['issue']}"
     return f"[{label}]({ticket['url']})" if ticket["url"] else label
+
+
+def request_count(ticket):
+    n = ticket["your_requests"]
+    return ticket_link(ticket) + (f" ×{n}" if n > 1 else "")
 
 
 def table(headers, rows):
@@ -247,9 +255,13 @@ def results_table(columns):
     def row(label, fn):
         return [label] + [fn(m) for _, m in columns]
 
-    def most(m):
-        t = m["most_rounds"]
-        return f"{ticket_link(t)}, {t['rounds']} rounds" if t else "–"
+    def worst(m):
+        t = m["worst_ai_rounds"]
+        return f"{ticket_link(t)}, {br.plural(t['ai_fix_rounds'], 'round')}" if t else "–"
+
+    def yours(m):
+        total = sum(t["your_requests"] for t in m["your_requests"])
+        return f"{total} ({', '.join(request_count(t) for t in m['your_requests'])})" if total else "0"
 
     rows = [
         row("Tickets started", lambda m: m["started"]),
@@ -262,9 +274,10 @@ def results_table(columns):
         rows.append(row("Outcome unknown (no issue facts)", lambda m: m["unknown"]))
     rows += [
         row("Merged tickets approved in review round 1", lambda m: percent(m["round1"])),
-        row("Average review rounds (tickets that reached review)",
-            lambda m: f"{m['avg_rounds']:.1f} (n={m['reviewed']})" if m["avg_rounds"] is not None else "–"),
-        row("Ticket with the most rounds", most),
+        row("AI fix rounds, average (tickets that reached review)",
+            lambda m: f"{m['avg_ai_rounds']:.2f} (n={m['reviewed']})" if m["avg_ai_rounds"] is not None else "–"),
+        row("AI fix rounds, worst ticket", worst),
+        row("Your change requests", yours),
         row("Intake questions per ticket",
             lambda m: f"{m['questions'] / m['started']:.1f} ({m['questions']} on {br.plural(m['with_questions'], 'ticket')})"
             if m["started"] else "–"),
@@ -273,7 +286,7 @@ def results_table(columns):
         row("Cost per merged ticket (merged tickets only)", lambda m: br.money(m["cost_merged_only"])),
         row("Cost per merged ticket (all spending ÷ merged)", lambda m: br.money(m["cost_all_in"])),
         row("Low-risk tickets merged", lambda m: m["low_merged"]),
-        row("…of those, 1 round and no fix build", lambda m: f"{m['low_clean']} of {m['low_merged']}" if m["low_merged"] else "–"),
+        row("…of those, passed first time (no AI fix round)", lambda m: f"{m['low_clean']} of {m['low_merged']}" if m["low_merged"] else "–"),
     ]
     return table([""] + [h for h, _ in columns], rows)
 
@@ -297,10 +310,11 @@ def ticket_table(tickets):
     return table(["Ticket", "Title", "Outcome", "Risk", "Rounds", "Est. cost"], rows)
 
 
-def exception_lines(m):
-    if not m["low_exceptions"]:
-        return "None.\n"
-    return "".join(f"- {ticket_link(t)}: {', '.join(reasons)}\n" for t, reasons in m["low_exceptions"])
+def low_risk_lines(m):
+    failed = "".join(f"- {ticket_link(t)}: {', '.join(reasons)}\n" for t, reasons in m["low_exceptions"])
+    asked = ", ".join(request_count(t) for t in m["low_you_asked"])
+    return (f"Did not pass first time:{chr(10) * 2 + failed if failed else ' none.' + chr(10)}\n"
+            f"Passed first time, but you asked for changes: {asked or 'none'}.\n")
 
 
 def sentence(label, m):
@@ -350,10 +364,10 @@ def build_body(week, this, since, repo_url, now):
         low_note = ""
         if since["low_not_merged"]:
             low_note = f"{br.plural(since['low_not_merged'], 'other low-risk ticket')} since the start did not merge (not planned, rejected or still open).\n\n"
-        out.append("\n### Low-risk tickets merged in more than 1 round, or with a fix build\n\n")
+        out.append("\n### Low-risk tickets merged: AI fix rounds and your change requests\n\n")
         if week and this["started"]:
-            out.append(f"**This week:**\n\n{exception_lines(this)}\n")
-        out.append(f"**Since the start:**\n\n{exception_lines(since)}\n{low_note}")
+            out.append(f"**This week:**\n\n{low_risk_lines(this)}\n")
+        out.append(f"**Since the start:**\n\n{low_risk_lines(since)}\n{low_note}")
 
     out.append("\n" + (" · ".join(links) + "\n" if links else ""))
     return "".join(out).rstrip("\n") + "\n"
