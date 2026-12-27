@@ -53,8 +53,11 @@ describe("Login page", () => {
       screen.getByRole("heading", { level: 1, name: "Welcome back" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Sign in to your account to continue"),
+      screen.getByText("Sign in to manage your tasks and stay on track."),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Sign in to your account to continue"),
+    ).not.toBeInTheDocument();
     expect(screen.getByLabelText("Email")).toBeInTheDocument();
     expect(screen.getByLabelText("Password")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Sign In" })).toBeInTheDocument();

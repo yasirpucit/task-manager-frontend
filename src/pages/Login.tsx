@@ -79,7 +79,7 @@ export default function Login() {
           <div className="mb-8 text-center">
             <h1 className="text-3xl font-bold text-foreground">Welcome back</h1>
             <p className="mt-2 text-muted-foreground">
-              Sign in to your account to continue
+              Sign in to manage your tasks and stay on track.
             </p>
           </div>
 
