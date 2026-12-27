@@ -4,6 +4,7 @@ Newest first. Times in Asia/Qatar. Cost is the estimated API-equivalent cost (no
 
 | Issue | Title | Outcome | Risk | Rounds | Started | Finished | Est. cost | Report |
 |---|---|---|---|---|---|---|---|---|
+| [#75](https://github.com/yasirpucit/task-manager-frontend/issues/75) | Dashboard Bar Chart Update | Not planned | low | 1 | 27 Dec 2026, 23:39 | 27 Dec 2026, 23:46 | $0.42 | [REPORT.md](issue-75-2026-12-27/REPORT.md) |
 | [#73](https://github.com/yasirpucit/task-manager-frontend/issues/73) | Login Page Text Update | Not planned | high | 1 | 27 Dec 2026, 23:30 | 27 Dec 2026, 23:34 | $0.33 | [REPORT.md](issue-73-2026-12-27/REPORT.md) |
 | [#70](https://github.com/yasirpucit/task-manager-frontend/issues/70) | Sign In Page Update | Not planned | high | 0 | 27 Dec 2026, 22:41 | 27 Dec 2026, 22:41 | $0.02 | [REPORT.md](issue-70-2026-12-27/REPORT.md) |
 | [#68](https://github.com/yasirpucit/task-manager-frontend/issues/68) | Change the password field label on the login page | Not planned | high | 1 | 27 Dec 2026, 22:33 | 27 Dec 2026, 22:36 | $0.30 | [REPORT.md](issue-68-2026-12-27/REPORT.md) |
