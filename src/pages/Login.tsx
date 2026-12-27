@@ -97,7 +97,7 @@ export default function Login() {
             </div>
 
             <div className="relative space-y-2">
-              <Label htmlFor="password">Password</Label>
+              <Label htmlFor="password">Your password</Label>
               <Input
                 id="password"
                 type={showPassword ? "text" : "password"}

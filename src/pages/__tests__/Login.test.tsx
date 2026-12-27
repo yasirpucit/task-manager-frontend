@@ -56,7 +56,10 @@ describe("Login page", () => {
       screen.getByText("Sign in to your account to continue"),
     ).toBeInTheDocument();
     expect(screen.getByLabelText("Email")).toBeInTheDocument();
-    expect(screen.getByLabelText("Password")).toBeInTheDocument();
+    const password = screen.getByLabelText("Your password");
+    expect(password).toBeInTheDocument();
+    expect(password).toHaveAttribute("type", "password");
+    expect(password).toHaveAttribute("id", "password");
     expect(screen.getByRole("button", { name: "Sign In" })).toBeInTheDocument();
   });
 
@@ -79,7 +82,7 @@ describe("Login page", () => {
     renderLogin();
 
     await user.type(screen.getByLabelText("Email"), VALID_EMAIL);
-    await user.type(screen.getByLabelText("Password"), VALID_PASSWORD);
+    await user.type(screen.getByLabelText("Your password"), VALID_PASSWORD);
     await user.click(screen.getByRole("button", { name: "Sign In" }));
 
     await waitFor(() =>
@@ -94,7 +97,7 @@ describe("Login page", () => {
 
     await user.type(screen.getByLabelText("Email"), VALID_EMAIL);
     await user.type(
-      screen.getByLabelText("Password"),
+      screen.getByLabelText("Your password"),
       `${VALID_PASSWORD}{Enter}`,
     );
 
@@ -109,7 +112,7 @@ describe("Login page", () => {
     renderLogin();
 
     await user.type(screen.getByLabelText("Email"), VALID_EMAIL);
-    await user.type(screen.getByLabelText("Password"), VALID_PASSWORD);
+    await user.type(screen.getByLabelText("Your password"), VALID_PASSWORD);
     await user.click(screen.getByRole("button", { name: "Sign In" }));
 
     expect(await screen.findByText("Login failed")).toBeInTheDocument();
@@ -120,7 +123,7 @@ describe("Login page", () => {
     renderLogin();
 
     await user.type(screen.getByLabelText("Email"), VALID_EMAIL);
-    await user.type(screen.getByLabelText("Password"), "weakpassword");
+    await user.type(screen.getByLabelText("Your password"), "weakpassword");
     await user.click(screen.getByRole("button", { name: "Sign In" }));
 
     expect(await screen.findByText("Invalid input")).toBeInTheDocument();
@@ -145,7 +148,7 @@ describe("Login page", () => {
     const user = userEvent.setup();
     renderLogin();
 
-    const password = screen.getByLabelText("Password");
+    const password = screen.getByLabelText("Your password");
     expect(password).toHaveAttribute("type", "password");
 
     await user.click(screen.getByRole("button", { name: "Show password" }));
@@ -162,7 +165,7 @@ describe("Login page", () => {
     await user.tab();
     expect(screen.getByLabelText("Email")).toHaveFocus();
     await user.tab();
-    expect(screen.getByLabelText("Password")).toHaveFocus();
+    expect(screen.getByLabelText("Your password")).toHaveFocus();
     await user.tab();
     expect(screen.getByRole("button", { name: "Show password" })).toHaveFocus();
     await user.tab();
