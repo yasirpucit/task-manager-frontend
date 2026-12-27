@@ -24,7 +24,15 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
-import { Bar, BarChart, CartesianGrid, Cell, XAxis, YAxis } from "recharts";
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  LabelList,
+  XAxis,
+  YAxis,
+} from "recharts";
 
 import {
   TaskStatus,
@@ -489,9 +497,13 @@ export default function Dashboard() {
               aria-label={chartAriaLabel}
               className="aspect-auto h-64 w-full"
             >
-              <BarChart data={chartData} margin={{ left: -20, right: 8 }}>
-                {/* Horizontal guide lines only, to keep the chart clean. */}
-                <CartesianGrid vertical={false} />
+              <BarChart
+                data={chartData}
+                margin={{ top: 24, right: 8, bottom: 0, left: 0 }}
+                barCategoryGap="20%"
+              >
+                {/* Subtle dashed horizontal guide lines only. */}
+                <CartesianGrid vertical={false} strokeDasharray="3 3" />
                 {/* X axis: one status label under each bar. */}
                 <XAxis
                   dataKey="label"
@@ -500,11 +512,16 @@ export default function Dashboard() {
                   tickMargin={8}
                 />
                 {/* Y axis: task counts, whole numbers only (no "1.5 tasks"). */}
-                <YAxis allowDecimals={false} tickLine={false} axisLine={false} />
+                <YAxis
+                  allowDecimals={false}
+                  tickLine={false}
+                  axisLine={false}
+                  width={32}
+                />
                 {/* Hover tooltip: the status label as the title, then
                     "Tasks <count>". The formatter replaces the default row. */}
                 <ChartTooltip
-                  cursor={false}
+                  cursor={{ fill: "hsl(var(--muted))", opacity: 0.6 }}
                   content={
                     <ChartTooltipContent
                       hideIndicator
@@ -521,13 +538,46 @@ export default function Dashboard() {
                 />
                 {/* The bars: height comes from `count`. Each <Cell> colours one
                     bar with its status colour from DISTRIBUTION_CHART_CONFIG. */}
-                <Bar dataKey="count" name="Tasks" radius={4}>
+                <Bar
+                  dataKey="count"
+                  name="Tasks"
+                  radius={[6, 6, 0, 0]}
+                  maxBarSize={56}
+                  animationDuration={700}
+                >
                   {chartData.map((item) => (
                     <Cell key={item.status} fill={`var(--color-${item.status})`} />
                   ))}
+                  {/* The count above each bar, including 0. */}
+                  <LabelList
+                    dataKey="count"
+                    position="top"
+                    className="fill-foreground text-xs font-medium"
+                  />
                 </Bar>
               </BarChart>
             </ChartContainer>
+          )}
+          {showChart && (
+            // Legend: a colour dot and label per status. Built from the chart
+            // config because the single <Bar> would give only one legend entry.
+            <ul
+              aria-label="Chart legend"
+              className="mt-4 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-muted-foreground"
+            >
+              {DISTRIBUTION_ORDER.map((status) => (
+                <li key={status} className="flex items-center gap-2">
+                  <span
+                    aria-hidden="true"
+                    className="h-2.5 w-2.5 shrink-0 rounded-full"
+                    style={{
+                      backgroundColor: DISTRIBUTION_CHART_CONFIG[status]?.color,
+                    }}
+                  />
+                  {DISTRIBUTION_CHART_CONFIG[status]?.label}
+                </li>
+              ))}
+            </ul>
           )}
         </CardContent>
       </Card>

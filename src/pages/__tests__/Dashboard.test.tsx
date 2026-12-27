@@ -237,6 +237,49 @@ describe("Dashboard page", () => {
       expect(within(tooltip).getByText("5")).toBeInTheDocument();
     });
 
+    it("shows a legend with every status label below the chart", async () => {
+      mockDashboard(stats({ totalTasks: 10 }), {
+        latestTasks: [sampleTask],
+        taskDistribution: {
+          pending: 2,
+          "in-progress": 3,
+          completed: 5,
+          cancelled: 0,
+        },
+      });
+      renderDashboard();
+
+      const card = await chartCard();
+      // The aria-label still lists all four statuses with their counts.
+      expect(
+        within(card).getByRole("img", {
+          name: "Task distribution: Pending 2, In progress 3, Completed 5, Cancelled 0",
+        })
+      ).toBeInTheDocument();
+      const legend = within(card).getByRole("list", { name: "Chart legend" });
+      const items = within(legend).getAllByRole("listitem");
+      expect(items.map((item) => item.textContent)).toEqual([
+        "Pending",
+        "In progress",
+        "Completed",
+        "Cancelled",
+      ]);
+    });
+
+    it("shows no legend in the empty state", async () => {
+      mockDashboard(stats({ totalTasks: 0 }), {
+        latestTasks: [],
+        taskDistribution: {},
+      });
+      renderDashboard();
+
+      const card = await chartCard();
+      expect(within(card).getByText("No tasks to display")).toBeInTheDocument();
+      expect(
+        within(card).queryByRole("list", { name: "Chart legend" })
+      ).not.toBeInTheDocument();
+    });
+
     it("shows a missing or non-numeric status as 0", async () => {
       mockDashboard(stats({ totalTasks: 4 }), {
         latestTasks: [sampleTask],
