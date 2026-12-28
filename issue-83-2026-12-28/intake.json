@@ -1,0 +1,22 @@
+{
+  "issue": 83,
+  "stage": "intake",
+  "round": null,
+  "timestamp": "2026-12-28T21:18:03Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/52387441843",
+  "decision": "ready",
+  "risk": "low",
+  "spec": "## Goal\nThe Settings page subtitle reads \"Manage your account and preferences\" instead of \"Manage your account settings\".\n\n## Acceptance criteria\n1. The `<p>` under the Settings `<h1>` shows exactly \"Manage your account and preferences\".\n2. Heading, layout, classes and everything else on the page are unchanged.\n3. The old text \"Manage your account settings\" no longer appears.\n4. A test asserts the new subtitle text.\n5. `scripts/checks.sh` passes.\n\n## Plan\n- `src/pages/Settings.tsx` (line ~184): change the subtitle text only.\n- `src/pages/__tests__/Settings.test.tsx` (test \"shows the updated subtitle\", line ~161): update it to expect `getByText(\"Manage your account and preferences\")`. Make the negative assertion check that \"Manage your account settings\" is absent. The old negative check was for \"Manage your account preferences\", which is a different string.\n\n## Tests to add or update\n- Update the existing subtitle test as described above. No new test file is needed.\n\n## Out of scope\n- Any other text, styles, or layout changes.\n- Other pages.\n- API changes.",
+  "reason": "This is a one-line copy change on a single page. The exact text is given and the location is found. An existing test needs updating to match.",
+  "surfaces": [
+    "ui"
+  ],
+  "rescoped": false,
+  "follow_ups": [],
+  "agent": {
+    "model": "claude-sonnet-5-5",
+    "num_turns": 9,
+    "duration_ms": 15992,
+    "total_cost_usd": 0.032677
+  }
+}
