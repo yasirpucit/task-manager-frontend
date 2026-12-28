@@ -1,0 +1,22 @@
+{
+  "issue": 84,
+  "stage": "intake",
+  "round": null,
+  "timestamp": "2026-12-28T21:25:33Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/52388743419",
+  "decision": "ready",
+  "risk": "low",
+  "spec": "## Goal\nThe Settings page subtitle reads \"Manage your account and preferences\".\n\n## Acceptance criteria\n1. The `<p>` under the Settings `<h1>` shows \"Manage your account and preferences\".\n2. The old text \"Manage your account settings\" no longer appears.\n3. Heading, layout, classes and everything else on the page are unchanged.\n4. The Settings test checks the new subtitle text.\n5. `scripts/checks.sh` passes.\n\n## Plan\n- `src/pages/Settings.tsx` (about line 184): change the text \"Manage your account settings\" to \"Manage your account and preferences\". Don't change anything else.\n- `src/pages/__tests__/Settings.test.tsx` (test \"shows the updated subtitle\", about lines 161-168): assert that `getByText(\"Manage your account and preferences\")` is present and that `queryByText(\"Manage your account settings\")` is absent.\n\n## Tests to add or update\nUpdate the existing subtitle test as described above. No new test file is needed.\n\n## Out of scope\nAny other copy, styles or layout changes, and any API or backend changes.",
+  "reason": "This is a one-line copy change on a single page. The file and the existing test are both identified, and the acceptance criteria are testable.",
+  "surfaces": [
+    "ui"
+  ],
+  "rescoped": false,
+  "follow_ups": [],
+  "agent": {
+    "model": "claude-sonnet-5-5",
+    "num_turns": 8,
+    "duration_ms": 9166,
+    "total_cost_usd": 0.027528000000000004
+  }
+}
