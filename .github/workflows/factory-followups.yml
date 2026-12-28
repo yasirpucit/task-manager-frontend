@@ -1,5 +1,4 @@
-# Creates the follow-up issues intake suggested for a rescoped ticket, when a
-# human comments `/factory followups`. No agent runs here.
+# Calls the software factory. Keep this file's name and "name:": the factory looks runs up by them.
 name: "Factory - Create follow-ups"
 
 on:
@@ -8,92 +7,9 @@ on:
 
 jobs:
   followups:
-    if: >
-      !github.event.issue.pull_request &&
-      startsWith(github.event.comment.body, '/factory followups') &&
-      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association) &&
-      contains(github.event.issue.labels.*.name, 'factory:rescoped')
-    concurrency:
-      group: factory-followups-${{ github.event.issue.number }}
-      cancel-in-progress: false
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
     permissions:
       issues: write
-    env:
-      ISSUE: ${{ github.event.issue.number }}
-      GH_REPO: ${{ github.repository }}
-    steps:
-      - name: Mint factory app token
-        id: app
-        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
-        with:
-          client-id: ${{ vars.FACTORY_APP_CLIENT_ID }}
-          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
-
-      - name: Create follow-up issues
-        env:
-          GH_TOKEN: ${{ steps.app.outputs.token }}
-          BOT: ${{ vars.FACTORY_BOT_NAME }}
-        run: |
-          set -euo pipefail
-          # The `if` above saw the labels as they were when the comment was posted.
-          LABELS=$(gh issue view "$ISSUE" --json labels --jq '.labels[].name')
-          if ! grep -qx 'factory:rescoped' <<<"$LABELS"; then echo "Already handled"; exit 0; fi
-
-          BLOCK=$(gh issue view "$ISSUE" --json comments \
-            | jq -r --arg bot "$BOT" '
-              def norm: sub("\\[bot\\]$"; "");
-              [.comments[]
-                | select((.author.login // "") != "" and (.author.login | norm) == ($bot | norm))
-                | select(.body | startswith("<!-- factory-spec -->"))]
-              | last | .body // ""
-              | capture("<!-- factory-followups: (?<data>[A-Za-z0-9+/=]+) -->\\s*\\z") | .data')
-          LIST='[]'
-          if [ -n "$BLOCK" ]; then LIST=$(base64 -d <<<"$BLOCK"); fi
-          if [ "$(jq 'length' <<<"$LIST")" -eq 0 ]; then
-            gh issue comment "$ISSUE" --body "No follow-ups found on this issue."
-            exit 0
-          fi
-
-          # A retry after a partial failure reuses the issues already created.
-          EXISTING=$(gh issue list --state all --limit 200 --json title,body,url)
-          LINKS=""
-          while IFS= read -r ITEM; do
-            TITLE=$(jq -r '.title' <<<"$ITEM")
-            URL=$(jq -r --arg title "$TITLE" --arg ref "Follow-up of #$ISSUE" \
-              '[.[] | select(.title == $title and ((.body // "") | rtrimstr("\n") | endswith($ref)))] | first | .url // ""' <<<"$EXISTING")
-            if [ -z "$URL" ]; then
-              jq -r --arg n "$ISSUE" '.body + "\n\nFollow-up of #" + $n' <<<"$ITEM" > body.md
-              URL=$(gh issue create --title "$TITLE" --body-file body.md)
-            fi
-            LINKS+="- $URL"$'\n'
-          done < <(jq -c '.[]' <<<"$LIST")
-
-          gh issue comment "$ISSUE" --body "$(printf '### Follow-up issues created\n\n%s\nAdd the `factory` label to one when you want it built.' "$LINKS")"
-          gh issue edit "$ISSUE" --remove-label "factory:rescoped"
-
-      - name: "Report failure"
-        if: failure()
-        env:
-          GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          gh issue comment "$ISSUE" --body "$(printf '### Factory - Create follow-ups failed\n\n[See the run](%s).\n\nTo retry: remove the `factory:error` label, then comment `/factory followups` again.' "$RUN_URL")" || true
-          gh issue edit "$ISSUE" --add-label "factory:error" || true
-
-      - name: Record error
-        if: failure()
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
-          BASE: ${{ github.event.repository.default_branch }}
-        run: |
-          gh api "repos/$GITHUB_REPOSITORY/contents/.github/factory/record.sh?ref=$BASE" \
-            -H "Accept: application/vnd.github.raw+json" > "$RUNNER_TEMP/record.sh"
-          jq -n --arg issue "$ISSUE" --arg workflow "$GITHUB_WORKFLOW" \
-            --arg timestamp "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-            --arg run_url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
-            '{issue: ($issue | tonumber? // null), stage: "error", round: null,
-              timestamp: $timestamp, run_url: $run_url, workflow: $workflow}' > "$RUNNER_TEMP/record.json"
-          bash "$RUNNER_TEMP/record.sh" "$ISSUE" error "$RUNNER_TEMP/record.json"
+    uses: yasirpucit/software-factory/.github/workflows/followups.yml@v0
+    with:
+      factory_ref: v0
+    secrets: inherit
