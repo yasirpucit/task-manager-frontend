@@ -161,9 +161,11 @@ describe("Settings page", () => {
   it("shows the updated subtitle", () => {
     renderSettings();
 
-    expect(screen.getByText("Manage your account settings")).toBeInTheDocument();
     expect(
-      screen.queryByText("Manage your account preferences"),
+      screen.getByText("Manage your account and preferences"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Manage your account settings"),
     ).not.toBeInTheDocument();
   });
 
