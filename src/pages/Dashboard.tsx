@@ -104,10 +104,21 @@ const PageHeader = ({ onNewTask }: { onNewTask: () => void }) => (
         Overview of your tasks and team
       </p>
     </div>
-    <Button type="button" onClick={onNewTask} className="w-full sm:w-auto">
-      <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
-      New task
-    </Button>
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            type="button"
+            onClick={onNewTask}
+            className="w-full sm:w-auto"
+          >
+            <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
+            New task
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>Create a new task</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   </div>
 );
 

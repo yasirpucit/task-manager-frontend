@@ -403,6 +403,48 @@ describe("Tasks page", () => {
     );
   });
 
+  describe("Add Task tooltip", () => {
+    it("shows 'Create a new task' when hovering the Add Task button", async () => {
+      const user = userEvent.setup();
+      renderTasks();
+      await rowFor("Write report");
+
+      const button = screen.getByRole("button", { name: "Add Task" });
+      await user.hover(button);
+
+      expect(await screen.findByRole("tooltip")).toHaveTextContent(
+        "Create a new task"
+      );
+      // The tooltip describes the button but does not replace its name.
+      expect(button).toHaveAccessibleName("Add Task");
+      expect(button).not.toHaveAttribute("aria-label");
+    });
+
+    it("shows the tooltip when the Add Task button gets keyboard focus", async () => {
+      const user = userEvent.setup();
+      renderTasks();
+      await rowFor("Write report");
+
+      await user.tab();
+
+      expect(screen.getByRole("button", { name: "Add Task" })).toHaveFocus();
+      expect(await screen.findByRole("tooltip")).toHaveTextContent(
+        "Create a new task"
+      );
+    });
+
+    it("still opens the Add New Task modal on click", async () => {
+      const user = userEvent.setup();
+      renderTasks();
+      await rowFor("Write report");
+
+      await user.click(screen.getByRole("button", { name: "Add Task" }));
+
+      const dialog = await screen.findByRole("dialog");
+      expect(within(dialog).getByText("Add New Task")).toBeInTheDocument();
+    });
+  });
+
   it("does not create a task without a title", async () => {
     const user = userEvent.setup();
     renderTasks();
