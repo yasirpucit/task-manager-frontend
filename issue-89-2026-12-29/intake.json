@@ -1,0 +1,22 @@
+{
+  "issue": 89,
+  "stage": "intake",
+  "round": null,
+  "timestamp": "2026-12-29T21:10:04Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/52614317263",
+  "decision": "ready",
+  "risk": "low",
+  "spec": "## Goal\nHovering or keyboard-focusing the \"Add User\" button on the Users page shows a tooltip above it saying \"Create a new user\".\n\n## Acceptance criteria\n1. Hovering or focusing the \"Add User\" button on `/users` shows a tooltip with the text \"Create a new user\".\n2. The tooltip appears above the button (`side=\"top\"`).\n3. Clicking the button still opens the \"Add New User\" dialog, and the button is still disabled while `usersLoading` is true.\n4. The Edit mode of `UserFormModal` is unchanged (no trigger, no tooltip).\n\n## Plan\n- `src/components/common/userFormModal.tsx`: import `Tooltip`, `TooltipContent` and `TooltipTrigger` from `@/components/ui/tooltip`. In create mode, wrap the existing trigger like this:\n  - `<Tooltip><TooltipTrigger asChild><DialogTrigger asChild><Button .../></DialogTrigger></TooltipTrigger><TooltipContent side=\"top\">Create a new user</TooltipContent></Tooltip>`\n  - Keep it inside `<Dialog>`.\n  - Follow the pattern in `src/pages/Tasks.tsx` (lines ~269-292), which does the same for the Add Task button.\n  - `TooltipProvider` already exists in `App.tsx`.\n  - Don't hand-edit `src/components/ui/`.\n\n## Tests to add or update\n- `src/pages/__tests__/Users.test.tsx` already wraps the page in `TooltipProvider`. Add a test that hovers the \"Add User\" button with `userEvent.hover` and asserts that `findByRole(\"tooltip\")` or the text \"Create a new user\" appears.\n- Add a test that clicking the button still opens the \"Add New User\" dialog.\n\n## Out of scope\n- Tooltips on other buttons.\n- Changing the Add Task tooltip.\n- Showing the tooltip on the disabled (loading) button.",
+  "reason": "The goal is clear, and the codebase already has an identical pattern in `Tasks.tsx`. The change fits one component, `userFormModal.tsx`, which only `Users.tsx` uses. The tooltip copy \"Create a new user\" mirrors the existing \"Create a new task\" copy.",
+  "surfaces": [
+    "ui"
+  ],
+  "rescoped": false,
+  "follow_ups": [],
+  "agent": {
+    "model": "claude-sonnet-5-5",
+    "num_turns": 8,
+    "duration_ms": 12866,
+    "total_cost_usd": 0.045824399999999994
+  }
+}
