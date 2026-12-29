@@ -1,0 +1,22 @@
+{
+  "issue": 87,
+  "stage": "intake",
+  "round": null,
+  "timestamp": "2026-12-29T20:53:40Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/52611477651",
+  "decision": "ready",
+  "risk": "low",
+  "spec": "## Goal\nHovering or keyboard-focusing the button that creates a task shows a tooltip \"Create a new task\".\n\nInterpretation: the ticket says \"New Task button\" and the title says \"Task Buttons\". The Dashboard has a \"New task\" button (`PageHeader`). The Tasks page has an \"Add Task\" button that does the same job. Both get the same tooltip.\n\n## Acceptance criteria\n1. On the Dashboard, hovering or focusing the \"New task\" header button shows a tooltip with the text \"Create a new task\".\n2. On the Tasks page, hovering or focusing the \"Add Task\" button shows the same tooltip.\n3. Click behaviour is unchanged. The Dashboard button still navigates to the create-task flow. The Tasks button still opens the Add New Task modal.\n4. The buttons keep their visible labels and accessible names (\"New task\" and \"Add Task\"). Do not add an `aria-label` that overrides them.\n\n## Plan\n- `src/pages/Dashboard.tsx`: in `PageHeader`, wrap the \"New task\" `Button` in `Tooltip` > `TooltipTrigger asChild` and add `TooltipContent` with \"Create a new task\". The tooltip imports are already in the file. `TooltipProvider` is already mounted in `App.tsx`.\n- `src/pages/Tasks.tsx`: wrap the `triggerButton` `Button` in the same tooltip pattern. `Tooltip`, `TooltipContent` and `TooltipTrigger` are already imported.\n- Check how `TaskFormModal` (`src/components/common/TaskFormModal.tsx`) renders `triggerButton`, probably inside `DialogTrigger asChild`. The tooltip must not break the dialog opening. If nesting `asChild` is a problem, put the tooltip inside the trigger or compose the refs correctly.\n- Do not edit `src/components/ui/*`.\n\n## Tests to add or update\n- `src/pages/__tests__/Tasks.test.tsx`: hover or focus \"Add Task\" and expect the tooltip text \"Create a new task\". The test already wraps the page in `TooltipProvider`. Also check that clicking still opens the modal.\n- Dashboard test (add one in `src/pages/__tests__/` if none exists, following the existing patterns, with `@/api/*` mocked and `TooltipProvider` wrapped around the page): hover or focus \"New task\" and expect the tooltip.\n\n## Out of scope\n- Tooltips on other buttons, including the \"Create task\" empty-state button and the Users page buttons.\n- Any change to the tooltip component styles.\n- Any change to the button labels.",
+  "reason": "The goal is clear and testable, and the change fits in one low-risk PR touching two pages. The tooltip components are already in use in the repo. The ticket is slightly ambiguous about which button it means, so the spec covers both task-creation buttons, \"New task\" on the Dashboard and \"Add Task\" on the Tasks page.",
+  "surfaces": [
+    "ui"
+  ],
+  "rescoped": false,
+  "follow_ups": [],
+  "agent": {
+    "model": "claude-sonnet-5-5",
+    "num_turns": 9,
+    "duration_ms": 15997,
+    "total_cost_usd": 0.07815810000000001
+  }
+}
