@@ -266,24 +266,30 @@ export default function Tasks() {
           </p>
         </div>
 
-        {/* Add Task Dialog */}
-        <TaskFormModal
-          open={isAddDialogOpen}
-          setOpen={setIsAddDialogOpen}
-          formData={formData}
-          setFormData={setFormData}
-          onSubmit={handleAdd}
-          loading={loadingType === "add"}
-          title="Add New Task"
-          description="Create a new task and assign it to a team member"
-          triggerButton={
-            <Button>
-              <Plus className="mr-2 h-4 w-4" />
-              Add Task
-            </Button>
-          }
-          users={users}
-        />
+        {/* Add Task Dialog. The Tooltip root wraps the modal so its trigger
+            can sit inside the modal's DialogTrigger and share the button. */}
+        <Tooltip>
+          <TaskFormModal
+            open={isAddDialogOpen}
+            setOpen={setIsAddDialogOpen}
+            formData={formData}
+            setFormData={setFormData}
+            onSubmit={handleAdd}
+            loading={loadingType === "add"}
+            title="Add New Task"
+            description="Create a new task and assign it to a team member"
+            triggerButton={
+              <TooltipTrigger asChild>
+                <Button>
+                  <Plus className="mr-2 h-4 w-4" />
+                  Add Task
+                </Button>
+              </TooltipTrigger>
+            }
+            users={users}
+          />
+          <TooltipContent>Create a new task</TooltipContent>
+        </Tooltip>
       </div>
 
       {/* Table */}

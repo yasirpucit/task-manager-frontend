@@ -370,6 +370,43 @@ describe("Dashboard page", () => {
         "/tasks?create=1"
       );
     });
+
+    it("shows a 'Create a new task' tooltip on the New task button", async () => {
+      const user = userEvent.setup();
+      mockDashboard(stats({ totalTasks: 1 }), {
+        latestTasks: [sampleTask],
+        taskDistribution: { pending: 1 },
+      });
+      renderDashboard();
+
+      await screen.findByText("Write report");
+      const button = screen.getByRole("button", { name: "New task" });
+      await user.hover(button);
+
+      expect(await screen.findByRole("tooltip")).toHaveTextContent(
+        "Create a new task"
+      );
+      // The tooltip describes the button but does not replace its name.
+      expect(button).toHaveAccessibleName("New task");
+      expect(button).not.toHaveAttribute("aria-label");
+    });
+
+    it("shows the tooltip when the New task button gets keyboard focus", async () => {
+      const user = userEvent.setup();
+      mockDashboard(stats({ totalTasks: 1 }), {
+        latestTasks: [sampleTask],
+        taskDistribution: { pending: 1 },
+      });
+      renderDashboard();
+
+      await screen.findByText("Write report");
+      await user.tab();
+
+      expect(screen.getByRole("button", { name: "New task" })).toHaveFocus();
+      expect(await screen.findByRole("tooltip")).toHaveTextContent(
+        "Create a new task"
+      );
+    });
   });
 
   describe("stat cards", () => {
