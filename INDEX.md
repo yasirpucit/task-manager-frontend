@@ -4,6 +4,7 @@ Newest first. Times in Asia/Qatar. Cost is the estimated API-equivalent cost (no
 
 | Issue | Title | Outcome | Risk | Rounds | Started | Finished | Est. cost | Report |
 |---|---|---|---|---|---|---|---|---|
+| [#87](https://github.com/yasirpucit/task-manager-frontend/issues/87) | Tooltip Addition In Task Buttons | Merged | low | 1 | 29 Dec 2026, 23:53 | 29 Dec 2026, 23:58 | $0.61 | [REPORT.md](issue-87-2026-12-29/REPORT.md) |
 | [#84](https://github.com/yasirpucit/task-manager-frontend/issues/84) | Change the Settings page subtitle | Merged | low | 1 | 29 Dec 2026, 00:25 | 29 Dec 2026, 00:28 | $0.23 | [REPORT.md](issue-84-2026-12-28/REPORT.md) |
 | [#83](https://github.com/yasirpucit/task-manager-frontend/issues/83) | Change the Settings page subtitle | Not planned | low | 0 | 29 Dec 2026, 00:18 | 29 Dec 2026, 00:19 | $0.14 | [REPORT.md](issue-83-2026-12-28/REPORT.md) |
 | [#82](https://github.com/yasirpucit/task-manager-frontend/issues/82) | Change the Settings page subtitle | Not planned | low | 0 | 28 Dec 2026, 23:59 | 29 Dec 2026, 00:00 | $0.24 | [REPORT.md](issue-82-2026-12-28/REPORT.md) |
