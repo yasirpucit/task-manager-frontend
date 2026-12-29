@@ -17,6 +17,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { Eye, EyeOff, Plus } from "lucide-react";
 import { User, UserForm } from "@/types/user";
 
@@ -50,12 +55,17 @@ export const UserFormModal = ({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {isCreate && (
-        <DialogTrigger asChild>
-          <Button disabled={triggerDisabled}>
-            <Plus className="mr-2 h-4 w-4" />
-            {triggerText || "Add User"}
-          </Button>
-        </DialogTrigger>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <DialogTrigger asChild>
+              <Button disabled={triggerDisabled}>
+                <Plus className="mr-2 h-4 w-4" />
+                {triggerText || "Add User"}
+              </Button>
+            </DialogTrigger>
+          </TooltipTrigger>
+          <TooltipContent side="top">Create a new user</TooltipContent>
+        </Tooltip>
       )}
       <DialogContent>
         <DialogHeader>

@@ -109,6 +109,87 @@ describe("Users page: header", () => {
   });
 });
 
+describe("Users page: Add User tooltip", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockedUserApi.getAllPaginated.mockReturnValue(
+      resolved(usersResponse(sampleUsers)),
+    );
+  });
+
+  it("shows 'Create a new user' above the button on hover", async () => {
+    const user = userEvent.setup();
+    renderUsers();
+    await screen.findByText("alice@example.com");
+
+    const button = screen.getByRole("button", { name: "Add User" });
+    await user.hover(button);
+
+    const tooltip = await screen.findByRole("tooltip");
+    expect(tooltip).toHaveTextContent("Create a new user");
+    // Radix marks the rendered side on the content wrapper.
+    expect(
+      screen.getAllByText("Create a new user")[0].closest("[data-side]"),
+    ).toHaveAttribute("data-side", "top");
+    expect(button).toHaveAccessibleName("Add User");
+  });
+
+  it("shows the tooltip when the Add User button gets keyboard focus", async () => {
+    renderUsers();
+    await screen.findByText("alice@example.com");
+
+    const button = screen.getByRole("button", { name: "Add User" });
+    button.focus();
+
+    expect(button).toHaveFocus();
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      "Create a new user",
+    );
+  });
+
+  it("still opens the Add New User dialog on click", async () => {
+    const user = userEvent.setup();
+    renderUsers();
+    await screen.findByText("alice@example.com");
+
+    await user.click(screen.getByRole("button", { name: "Add User" }));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Add New User")).toBeInTheDocument();
+  });
+
+  it("keeps the Add User button disabled while users are loading", async () => {
+    mockedUserApi.getAllPaginated.mockImplementation(
+      () => new Promise(() => {}),
+    );
+    renderUsers();
+
+    expect(await screen.findByText("Loading...")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add User" })).toBeDisabled();
+  });
+
+  it("does not add a trigger or tooltip to the Edit dialog", async () => {
+    const user = userEvent.setup();
+    renderUsers();
+    const row = (await screen.findByText("alice@example.com")).closest("tr");
+    expect(row).not.toBeNull();
+    const buttons = within(row as HTMLElement).getAllByRole("button");
+    // Row actions: copy email, edit, delete.
+    await user.click(buttons[1]);
+
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Edit User")).toBeInTheDocument();
+    // The page behind the open dialog is aria-hidden, so include hidden nodes.
+    expect(
+      screen.getAllByRole("button", { name: "Add User", hidden: true }),
+    ).toHaveLength(1);
+    expect(
+      within(dialog).queryByRole("button", { name: "Add User" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Create a new user")).not.toBeInTheDocument();
+  });
+});
+
 describe("Users page: copy email", () => {
   beforeEach(() => {
     vi.clearAllMocks();
