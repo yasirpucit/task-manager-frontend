@@ -1,0 +1,39 @@
+{
+  "$schema": "https://raw.githubusercontent.com/yasirpucit/software-factory/v0/schema/factory.config.schema.json",
+  "autonomy": "suggest",
+  "max_rounds": 3,
+  "timezone": "Asia/Qatar",
+  "human_reviewers": [
+    "yasirpucit"
+  ],
+  "board": {
+    "owner": "yasirpucit",
+    "number": 1
+  },
+  "sensitive_paths": [
+    "^\\.github/",
+    "^\\.claude/",
+    "^CLAUDE\\.md$",
+    "(^|/)migrations?/",
+    "(^|/)prisma/schema\\.prisma$",
+    "(^|/)auth/",
+    "(^|/)payments?/",
+    "(^|/)infra/",
+    "(^|/)terraform/",
+    "Dockerfile",
+    "docker-compose",
+    "\\.env",
+    "package\\.json$",
+    "requirements\\.txt$",
+    "^scripts/checks\\.sh$",
+    "^eslint\\.config\\.js$",
+    "^tsconfig.*\\.json$",
+    "^vitest\\.config\\.ts$",
+    "^vite\\.config\\.ts$",
+    "^package-lock\\.json$",
+    "^\\.github/factory-routing\\.json$",
+    "^playwright\\.config\\.ts$",
+    "^factory\\.config\\.json$",
+    "^\\.factory/"
+  ]
+}
