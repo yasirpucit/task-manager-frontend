@@ -1,0 +1,23 @@
+{
+  "issue": 87,
+  "stage": "build",
+  "round": null,
+  "timestamp": "2026-12-29T20:55:57Z",
+  "run_url": "https://github.com/yasirpucit/task-manager-frontend/actions/runs/52611624438",
+  "mode": "new",
+  "pr": 88,
+  "files_changed": 4,
+  "lines_added": 118,
+  "lines_removed": 22,
+  "status": "done",
+  "pr_title": "Add \"Create a new task\" tooltip to task creation buttons",
+  "summary": "Both buttons that create a task now show a \"Create a new task\" tooltip when you hover over them or tab to them. All checks pass: lint, 153 tests and the build.\n\n**What changed**\n- **Dashboard (`src/pages/Dashboard.tsx`):** the \"New task\" header button has the tooltip. The page header now has its own tooltip provider, the same way the Dashboard's existing tooltip does.\n- **Tasks page (`src/pages/Tasks.tsx`):** the \"Add Task\" button has the same tooltip. This button opens the add-task dialog, so the tooltip wraps the whole dialog component rather than just the button; wrapping only the button would have stopped the dialog from opening.\n- Clicking either button does exactly what it did before, and the buttons keep their names (\"New task\", \"Add Task\"). I didn't add any `aria-label`.\n- I didn't touch the shared UI components or the button labels.\n\n**Tests**\n- **`src/pages/__tests__/Dashboard.test.tsx`:** checks the tooltip appears on hover and on keyboard focus, and that the button is still named \"New task\" with no `aria-label`. The existing test that clicking opens the create-task flow still passes.\n- **`src/pages/__tests__/Tasks.test.tsx`:** the same hover, focus and name checks, plus a new test that clicking \"Add Task\" still opens the \"Add New Task\" dialog.",
+  "checks_passed": true,
+  "agent": {
+    "model": "claude-opus-5-5",
+    "num_turns": 14,
+    "duration_ms": 80106,
+    "total_cost_usd": 0.411376
+  },
+  "requested_by": null
+}
